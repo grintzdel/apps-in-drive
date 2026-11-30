@@ -1,0 +1,131 @@
+import Foundation
+
+public enum Provider: String, CaseIterable, Identifiable, Sendable {
+  case r2, s3, rclone, icloud
+  public var id: String { rawValue }
+
+  public var label: String {
+    switch self {
+    case .r2: "Cloudflare R2"
+    case .s3: "Autre stockage S3"
+    case .rclone: "Remote rclone existant"
+    case .icloud: "iCloud Drive"
+    }
+  }
+}
+
+public struct DriveSettings: Equatable, Sendable {
+  public var provider: Provider
+  public var endpoint: String
+  public var region: String
+  public var bucket: String
+  public var remote: String
+  public var cacheMax: String
+
+  public init(provider: Provider, endpoint: String, region: String, bucket: String, remote: String, cacheMax: String) {
+    self.provider = provider
+    self.endpoint = endpoint
+    self.region = region
+    self.bucket = bucket
+    self.remote = remote
+    self.cacheMax = cacheMax
+  }
+
+  public static let empty = DriveSettings(provider: .icloud, endpoint: "", region: "", bucket: "", remote: "", cacheMax: "20G")
+
+  public static func parse(_ text: String) -> DriveSettings {
+    var values: [String: String] = [:]
+    for line in text.split(separator: "\n") {
+      guard let eq = line.firstIndex(of: "=") else { continue }
+      values[String(line[..<eq])] = String(line[line.index(after: eq)...])
+    }
+    return DriveSettings(
+      provider: values["provider"].flatMap(Provider.init(rawValue:)) ?? .icloud,
+      endpoint: values["endpoint"] ?? "",
+      region: values["region"] ?? "",
+      bucket: values["bucket"] ?? "",
+      remote: values["remote"] ?? "",
+      cacheMax: values["cache_max"] ?? "20G")
+  }
+
+  public var serialized: String {
+    [
+      "provider=\(provider.rawValue)", "endpoint=\(endpoint)", "region=\(region)",
+      "bucket=\(bucket)", "remote=\(remote)", "cache_max=\(cacheMax)",
+    ].joined(separator: "\n") + "\n"
+  }
+
+  public var engineRemote: String? {
+    switch provider {
+    case .r2: "r2:\(bucket)"
+    case .s3: "s3:\(bucket)"
+    case .rclone: remote
+    case .icloud: nil
+    }
+  }
+
+  public var needsKeys: Bool { provider == .r2 || provider == .s3 }
+}
+
+public enum R2Address {
+  public static func parse(_ input: String) -> (endpoint: String, bucket: String?)? {
+    let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    if text.range(of: #"^[0-9a-f]{32}$"#, options: .regularExpression) != nil {
+      return ("https://\(text).r2.cloudflarestorage.com", nil)
+    }
+    guard let url = URL(string: text), url.scheme == "https", let host = url.host,
+      host.range(of: #"^[0-9a-f]{32}(\.[a-z]+)?\.r2\.cloudflarestorage\.com$"#, options: .regularExpression) != nil
+    else { return nil }
+    let bucket = url.path.split(separator: "/").first.map(String.init)
+    return ("https://\(host)", bucket)
+  }
+}
+
+public enum Slug {
+  public static func make(_ appFileName: String) -> String {
+    var base = appFileName.trimmingCharacters(in: .whitespaces)
+    if base.hasSuffix(".app") { base.removeLast(4) }
+    var out = ""
+    var pendingDash = false
+    for scalar in base.lowercased().unicodeScalars {
+      if ("a"..."z").contains(scalar) || ("0"..."9").contains(scalar) {
+        if pendingDash && !out.isEmpty { out.append("-") }
+        out.unicodeScalars.append(scalar)
+        pendingDash = false
+      } else {
+        pendingDash = true
+      }
+    }
+    return out
+  }
+}
+
+public enum RcloneProgress {
+  public static func fraction(in line: String) -> Double? {
+    guard line.contains("NOTICE:"), let match = line.range(of: #", (\d{1,3})%,"#, options: .regularExpression) else {
+      return nil
+    }
+    let digits = line[match].filter(\.isNumber)
+    return Double(digits).map { $0 / 100 }
+  }
+}
+
+public struct ImportedS3Remote: Equatable, Sendable {
+  public let endpoint: String
+  public let region: String
+  public let accessKeyID: String
+  public let secretAccessKey: String
+  public let isCloudflare: Bool
+}
+
+public enum RcloneImport {
+  public static func s3Remote(named name: String, inDump data: Data) -> ImportedS3Remote? {
+    guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: [String: String]],
+      let remote = root[name], remote["type"] == "s3",
+      let key = remote["access_key_id"], let secret = remote["secret_access_key"]
+    else { return nil }
+    return ImportedS3Remote(
+      endpoint: remote["endpoint"] ?? "", region: remote["region"] ?? "",
+      accessKeyID: key, secretAccessKey: secret, isCloudflare: remote["provider"] == "Cloudflare")
+  }
+}

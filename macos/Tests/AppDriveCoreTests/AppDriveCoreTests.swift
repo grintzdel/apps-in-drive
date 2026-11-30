@@ -1,0 +1,277 @@
+import Foundation
+import Testing
+@testable import AppDriveCore
+
+@Suite struct PorcelainTests {
+  @Test func parsesOneAppPerLine() {
+    let out = "lol\tLeague of Legends.app\t1.0\t41000000\t20000\t512\t1\t/Applications/League of Legends.app\t/Applications/Client Riot.app\tcom.riotgames.LeagueofLegends.LeagueClient\n"
+      + "goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\n"
+    let apps = Porcelain.apps(out)
+    #expect(apps.count == 2)
+    #expect(apps[0] == DriveApp(
+      name: "lol", appFile: "League of Legends.app", version: "1.0",
+      driveKB: 41_000_000, localKB: 20_000, shadowKB: 512, isMounted: true,
+      link: "/Applications/League of Legends.app", launcher: "/Applications/Client Riot.app",
+      bundleID: "com.riotgames.LeagueofLegends.LeagueClient"))
+    #expect(apps[1].link == nil)
+    #expect(apps[1].launcher == nil)
+    #expect(apps[1].isMounted == false)
+    #expect(apps[1].displayName == "GoLand")
+  }
+
+  @Test func ignoresMalformedLines() {
+    #expect(Porcelain.apps("garbage\n\n").isEmpty)
+  }
+
+  @Test func parsesTheDriveSummary() {
+    let summary = Porcelain.drive("r2\tr2:appdrive\t2420796\t20G\t54000000\n")
+    #expect(summary == DriveSummary(kind: "r2", remote: "r2:appdrive", cacheKB: 2_420_796, cacheMax: "20G", freeKB: 54_000_000))
+  }
+}
+
+@Suite struct DriveSettingsTests {
+  @Test func roundTripsThroughTheConfFile() {
+    let settings = DriveSettings(
+      provider: .r2, endpoint: "https://abc.r2.cloudflarestorage.com", region: "auto",
+      bucket: "appdrive", remote: "", cacheMax: "20G")
+    #expect(DriveSettings.parse(settings.serialized) == settings)
+  }
+
+  @Test func defaultsToICloudWhenEmpty() {
+    #expect(DriveSettings.parse("").provider == .icloud)
+  }
+
+  @Test func neverWritesSecrets() {
+    let text = DriveSettings(provider: .s3, endpoint: "e", region: "r", bucket: "b", remote: "", cacheMax: "5G").serialized
+    #expect(!text.lowercased().contains("secret"))
+    #expect(!text.lowercased().contains("key"))
+  }
+
+  @Test func exposesTheRemoteUsedByTheEngine() {
+    #expect(DriveSettings(provider: .r2, endpoint: "", region: "", bucket: "apps", remote: "", cacheMax: "").engineRemote == "r2:apps")
+    #expect(DriveSettings(provider: .s3, endpoint: "", region: "", bucket: "apps", remote: "", cacheMax: "").engineRemote == "s3:apps")
+    #expect(DriveSettings(provider: .rclone, endpoint: "", region: "", bucket: "", remote: "b2:x", cacheMax: "").engineRemote == "b2:x")
+    #expect(DriveSettings(provider: .icloud, endpoint: "", region: "", bucket: "", remote: "", cacheMax: "").engineRemote == nil)
+  }
+}
+
+@Suite struct R2AddressTests {
+  @Test func acceptsTheS3AddressWithTheBucket() {
+    let parsed = R2Address.parse("https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/appdrive")
+    #expect(parsed?.endpoint == "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com")
+    #expect(parsed?.bucket == "appdrive")
+  }
+
+  @Test func acceptsTheS3AddressAlone() {
+    let parsed = R2Address.parse("  https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/ ")
+    #expect(parsed?.endpoint == "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com")
+    #expect(parsed?.bucket == nil)
+  }
+
+  @Test func acceptsABareAccountID() {
+    #expect(R2Address.parse("0123456789abcdef0123456789abcdef")?.endpoint
+      == "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com")
+  }
+
+  @Test func acceptsAJurisdictionEndpoint() {
+    #expect(R2Address.parse("https://0123456789abcdef0123456789abcdef.eu.r2.cloudflarestorage.com")?.endpoint
+      == "https://0123456789abcdef0123456789abcdef.eu.r2.cloudflarestorage.com")
+  }
+
+  @Test func rejectsAnythingElse() {
+    #expect(R2Address.parse("https://example.com/appdrive") == nil)
+    #expect(R2Address.parse("hello") == nil)
+  }
+}
+
+@Suite struct SlugTests {
+  @Test func matchesTheEngineNaming() {
+    #expect(Slug.make("League of Legends.app") == "league-of-legends")
+    #expect(Slug.make("GoLand.app") == "goland")
+    #expect(Slug.make("  Café Crème 2.app") == "caf-cr-me-2")
+  }
+}
+
+@Suite struct RcloneProgressTests {
+  @Test func readsThePercentageOfAStatsLine() {
+    let line = "2026/11/30 15:28:47 NOTICE:     2.622 GiB / 3.856 GiB, 68%, 30.380 MiB/s, ETA 41s (xfr#333/501)"
+    #expect(RcloneProgress.fraction(in: line) == 0.68)
+  }
+
+  @Test func ignoresOtherLines() {
+    #expect(RcloneProgress.fraction(in: "Copie de l'app dans l'image…") == nil)
+  }
+}
+
+@Suite struct RcloneImportTests {
+  @Test func readsAnR2RemoteFromAConfigDump() throws {
+    let dump = """
+      {"r2":{"type":"s3","provider":"Cloudflare","endpoint":"https://abc.r2.cloudflarestorage.com","access_key_id":"AK","secret_access_key":"SK","region":"auto"}}
+      """
+    let imported = try #require(RcloneImport.s3Remote(named: "r2", inDump: Data(dump.utf8)))
+    #expect(imported.endpoint == "https://abc.r2.cloudflarestorage.com")
+    #expect(imported.accessKeyID == "AK")
+    #expect(imported.secretAccessKey == "SK")
+    #expect(imported.isCloudflare)
+  }
+
+  @Test func ignoresRemotesThatAreNotS3() {
+    let dump = #"{"gd":{"type":"drive"}}"#
+    #expect(RcloneImport.s3Remote(named: "gd", inDump: Data(dump.utf8)) == nil)
+  }
+}
+
+@Suite struct InstalledAppsTests {
+  @Test func listsRealAppsAndSkipsLinksAndAppleApps() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("appdrive-scan-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: dir) }
+    try makeApp(in: dir, name: "Big Game", bundleID: "io.example.game", version: "4.2", payloadBytes: 3_000_000)
+    try makeApp(in: dir, name: "Notes Clone", bundleID: "com.apple.fake", version: "1", payloadBytes: 10)
+    try FileManager.default.createSymbolicLink(
+      at: dir.appendingPathComponent("Linked.app"), withDestinationURL: dir.appendingPathComponent("Big Game.app"))
+    try Data().write(to: dir.appendingPathComponent("readme.txt"))
+
+    let apps = InstalledApps.scan([dir, dir.appendingPathComponent("missing")])
+
+    #expect(apps.map(\.name) == ["Big Game"])
+    #expect(apps[0].bundleID == "io.example.game")
+    #expect(apps[0].version == "4.2")
+    #expect(InstalledApps.allocatedSize(of: apps[0].url) >= 3_000_000)
+  }
+
+  private func makeApp(in dir: URL, name: String, bundleID: String, version: String, payloadBytes: Int) throws {
+    let contents = dir.appendingPathComponent("\(name).app/Contents")
+    try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+    let plist: [String: Any] = ["CFBundleIdentifier": bundleID, "CFBundleShortVersionString": version, "CFBundleName": name]
+    try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+      .write(to: contents.appendingPathComponent("Info.plist"))
+    try Data(repeating: 1, count: payloadBytes).write(to: contents.appendingPathComponent("payload"))
+  }
+}
+
+@Suite struct EngineEnvironmentTests {
+  @Test func addsHomebrewToThePathOfGUIProcesses() {
+    let env = EngineEnvironment.make(base: ["PATH": "/usr/bin:/bin"], keys: nil)
+    #expect(env["PATH"]?.hasPrefix("/opt/homebrew/bin:/usr/local/bin:") == true)
+    #expect(env["PATH"]?.hasSuffix("/usr/bin:/bin") == true)
+  }
+
+  @Test func passesStorageKeysOnlyWhenGiven() {
+    let withKeys = EngineEnvironment.make(base: [:], keys: StorageKeys(accessKeyID: "AK", secretAccessKey: "SK"))
+    #expect(withKeys["APPDRIVE_ACCESS_KEY_ID"] == "AK")
+    #expect(withKeys["APPDRIVE_SECRET_ACCESS_KEY"] == "SK")
+    #expect(EngineEnvironment.make(base: [:], keys: nil)["APPDRIVE_ACCESS_KEY_ID"] == nil)
+  }
+
+  @Test func asksTheEngineToAnnounceItsSteps() {
+    #expect(EngineEnvironment.make(base: [:], keys: nil)["APPDRIVE_STEPS"] == "1")
+  }
+
+  @Test func dropsOverridesThatWouldBypassDriveConf() {
+    let env = EngineEnvironment.make(base: ["APPDRIVE_REMOTE": "x:y", "APPDRIVE_ROOT": "/tmp"], keys: nil)
+    #expect(env["APPDRIVE_REMOTE"] == nil)
+    #expect(env["APPDRIVE_ROOT"] == nil)
+  }
+}
+
+@Suite struct PorcelainCheckTests {
+  @Test func readsTheLastCheckAndTheFingerprint() {
+    let app = Porcelain.apps(
+      "tft\tTeamfight Tactics.app\t5.7.4\t12035780\t0\t0\t0\t\t\tcom.riotgames.league.teamfighttactics\t2026-11-30T23:40:12\t1\n"
+    ).first
+    #expect(app?.lastCheck == "2026-11-30T23:40:12")
+    #expect(app?.hasFingerprint == true)
+  }
+
+  @Test func treatsOlderOutputAsNeverChecked() {
+    let app = Porcelain.apps("goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\n").first
+    #expect(app?.lastCheck == nil)
+    #expect(app?.hasFingerprint == false)
+  }
+}
+
+@Suite struct MoveProgressTests {
+  @Test func startsWithTheCopy() {
+    #expect(MoveProgress().step == .copy)
+  }
+
+  @Test func followsTheEngineSteps() {
+    var progress = MoveProgress()
+    progress.read("@check")
+    #expect(progress.step == .check)
+    #expect(progress.fraction == nil)
+    progress.read("@upload")
+    progress.read("2026/11/30 23:12:00 NOTICE:    5.234 GiB / 11.477 GiB, 45%, 22.131 MiB/s, ETA 4m48s")
+    #expect(progress.step == .upload)
+    #expect(progress.fraction == 0.45)
+    progress.read("@verify")
+    #expect(progress.step == .verify)
+    #expect(progress.fraction == nil)
+  }
+
+  @Test func ignoresOrdinaryLines() {
+    var progress = MoveProgress()
+    progress.read("@upload")
+    progress.read("Envoi vers r2:appdrive/teamfight-tactics…")
+    #expect(progress.step == .upload)
+    #expect(progress.fraction == nil)
+  }
+
+  @Test func measuresTheCopyByTheImageSize() {
+    var progress = MoveProgress()
+    progress.copied(bytes: 500, of: 1000)
+    #expect(progress.fraction == 0.5)
+    progress.copied(bytes: 1500, of: 1000)
+    #expect(progress.fraction == 0.99)
+  }
+
+  @Test func ignoresCopySizesOnceTheCopyIsOver() {
+    var progress = MoveProgress()
+    progress.read("@check")
+    progress.copied(bytes: 500, of: 1000)
+    #expect(progress.fraction == nil)
+  }
+
+  @Test func numbersTheSteps() {
+    #expect(MoveProgress.Step.allCases.map(\.number) == [1, 2, 3, 4])
+  }
+}
+
+@Suite struct DriveCopyTests {
+  let tft = InstalledApp(
+    url: URL(fileURLWithPath: "/Applications/Teamfight Tactics.app"), name: "Teamfight Tactics",
+    bundleID: "com.riotgames.league.teamfighttactics", version: "5.7.4")
+
+  func driveApp(name: String, bundleID: String?) -> DriveApp {
+    DriveApp(
+      name: name, appFile: "Teamfight Tactics.app", version: "5.7.4", driveKB: 1, localKB: 0, shadowKB: 0,
+      isMounted: false, link: nil, launcher: nil, bundleID: bundleID)
+  }
+
+  @Test func findsTheDriveCopyOfAnInstalledApp() {
+    let drive = [driveApp(name: "goland", bundleID: "com.jetbrains.goland"),
+      driveApp(name: "teamfight-tactics", bundleID: "com.riotgames.league.teamfighttactics")]
+    #expect(InstalledApps.driveCopy(of: tft, in: drive)?.name == "teamfight-tactics")
+  }
+
+  @Test func neverMatchesAppsWithoutBundleID() {
+    let unnamed = InstalledApp(url: URL(fileURLWithPath: "/Applications/X.app"), name: "X", bundleID: nil, version: nil)
+    #expect(InstalledApps.driveCopy(of: unnamed, in: [driveApp(name: "x", bundleID: nil)]) == nil)
+  }
+}
+
+@Suite struct EngineStreamTests {
+  @Test func deliversLinesWhileTheProcessIsStillRunning() async throws {
+    let script = FileManager.default.temporaryDirectory.appendingPathComponent("engine-stream-\(UUID().uuidString).sh")
+    try "printf 'starting\\n' >&2\nprintf '@open\\n' >&2\nsleep 5\n".write(to: script, atomically: true, encoding: .utf8)
+    defer { try? FileManager.default.removeItem(at: script) }
+    let engine = AppDriveEngine(script: script, environment: { [:] })
+    let start = Date()
+    var elapsed: TimeInterval?
+    for try await line in engine.lines([]) where line == "@open" {
+      elapsed = Date().timeIntervalSince(start)
+      break
+    }
+    #expect(try #require(elapsed) < 2)
+  }
+}

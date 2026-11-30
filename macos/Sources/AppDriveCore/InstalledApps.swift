@@ -1,0 +1,58 @@
+import Foundation
+
+public struct InstalledApp: Identifiable, Hashable, Sendable {
+  public var id: URL { url }
+  public let url: URL
+  public let name: String
+  public let bundleID: String?
+  public let version: String?
+
+  public init(url: URL, name: String, bundleID: String?, version: String?) {
+    self.url = url
+    self.name = name
+    self.bundleID = bundleID
+    self.version = version
+  }
+}
+
+public enum InstalledApps {
+  public static func driveCopy(of app: InstalledApp, in driveApps: [DriveApp]) -> DriveApp? {
+    guard let id = app.bundleID else { return nil }
+    return driveApps.first { $0.bundleID == id }
+  }
+
+  public static let defaultFolders = [
+    URL(fileURLWithPath: "/Applications"),
+    FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications"),
+  ]
+
+  public static func scan(_ folders: [URL]) -> [InstalledApp] {
+    let fm = FileManager.default
+    var apps: [InstalledApp] = []
+    for folder in folders {
+      let entries = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isSymbolicLinkKey])) ?? []
+      for url in entries where url.pathExtension == "app" {
+        let isLink = (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) ?? false
+        guard !isLink else { continue }
+        let info = NSDictionary(contentsOf: url.appendingPathComponent("Contents/Info.plist")) as? [String: Any] ?? [:]
+        let bundleID = info["CFBundleIdentifier"] as? String
+        if bundleID?.hasPrefix("com.apple.") == true { continue }
+        apps.append(InstalledApp(
+          url: url, name: url.deletingPathExtension().lastPathComponent,
+          bundleID: bundleID, version: info["CFBundleShortVersionString"] as? String))
+      }
+    }
+    return apps.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+  }
+
+  public static func allocatedSize(of url: URL) -> Int64 {
+    let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .isRegularFileKey]
+    guard let walker = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys) else { return 0 }
+    var total: Int64 = 0
+    for case let file as URL in walker {
+      guard let values = try? file.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { continue }
+      total += Int64(values.totalFileAllocatedSize ?? 0)
+    }
+    return total
+  }
+}

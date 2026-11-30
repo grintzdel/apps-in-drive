@@ -1,0 +1,84 @@
+import Foundation
+
+public struct DriveApp: Equatable, Identifiable, Sendable {
+  public var id: String { name }
+  public let name: String
+  public let appFile: String
+  public let version: String
+  public let driveKB: Int64
+  public let localKB: Int64
+  public let shadowKB: Int64
+  public let isMounted: Bool
+  public let link: String?
+  public let launcher: String?
+  public let bundleID: String?
+  public let lastCheck: String?
+  public let hasFingerprint: Bool
+
+  public init(
+    name: String, appFile: String, version: String, driveKB: Int64, localKB: Int64, shadowKB: Int64,
+    isMounted: Bool, link: String?, launcher: String?, bundleID: String?, lastCheck: String? = nil,
+    hasFingerprint: Bool = false
+  ) {
+    self.name = name
+    self.appFile = appFile
+    self.version = version
+    self.driveKB = driveKB
+    self.localKB = localKB
+    self.shadowKB = shadowKB
+    self.isMounted = isMounted
+    self.link = link
+    self.launcher = launcher
+    self.bundleID = bundleID
+    self.lastCheck = lastCheck
+    self.hasFingerprint = hasFingerprint
+  }
+
+  public var displayName: String {
+    appFile.hasSuffix(".app") ? String(appFile.dropLast(4)) : appFile
+  }
+}
+
+public struct DriveSummary: Equatable, Sendable {
+  public let kind: String
+  public let remote: String
+  public let cacheKB: Int64
+  public let cacheMax: String
+  public let freeKB: Int64
+
+  public init(kind: String, remote: String, cacheKB: Int64, cacheMax: String, freeKB: Int64) {
+    self.kind = kind
+    self.remote = remote
+    self.cacheKB = cacheKB
+    self.cacheMax = cacheMax
+    self.freeKB = freeKB
+  }
+}
+
+public enum Porcelain {
+  public static func apps(_ output: String) -> [DriveApp] {
+    output.split(separator: "\n").compactMap { line in
+      let f = fields(line)
+      guard f.count >= 9, let drive = Int64(f[3]), let local = Int64(f[4]), let shadow = Int64(f[5]) else { return nil }
+      return DriveApp(
+        name: f[0], appFile: f[1], version: f[2], driveKB: drive, localKB: local, shadowKB: shadow,
+        isMounted: f[6] == "1", link: nonEmpty(f[7]), launcher: nonEmpty(f[8]),
+        bundleID: f.count > 9 ? nonEmpty(f[9]) : nil,
+        lastCheck: f.count > 10 ? nonEmpty(f[10]) : nil,
+        hasFingerprint: f.count > 11 && f[11] == "1")
+    }
+  }
+
+  public static func drive(_ output: String) -> DriveSummary? {
+    guard let line = output.split(separator: "\n").first else { return nil }
+    let f = fields(line)
+    guard f.count >= 5 else { return nil }
+    return DriveSummary(kind: f[0], remote: f[1], cacheKB: Int64(f[2]) ?? 0, cacheMax: f[3], freeKB: Int64(f[4]) ?? 0)
+  }
+
+  private static func fields(_ line: Substring) -> [String] {
+    line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+  }
+
+  private static func nonEmpty(_ s: String) -> String? { s.isEmpty ? nil : s }
+}

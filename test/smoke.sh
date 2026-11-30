@@ -1,0 +1,244 @@
+#!/bin/bash
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+BIN="$HERE/../bin/appdrive"
+BACKEND=${1:-folder}
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/appdrive-test.XXXXXX")
+WORK=$(cd "$WORK" && pwd -P)
+export APPDRIVE_HOME="$WORK/home"
+case $BACKEND in
+  folder) export APPDRIVE_ROOT="$WORK/cloud" APPDRIVE_REMOTE="" ;;
+  rclone)
+    mkdir -p "$WORK/remote" "$APPDRIVE_HOME"
+    printf 'provider=rclone\nremote=%s\ncache_max=1G\n' "$WORK/remote" >"$APPDRIVE_HOME/drive.conf"
+    unset APPDRIVE_REMOTE APPDRIVE_ROOT
+    APPDRIVE_ROOT="$APPDRIVE_HOME/drive"
+    ;;
+  *) echo "usage: $0 [folder|rclone]" >&2; exit 2 ;;
+esac
+
+cleanup() {
+  for m in "$APPDRIVE_HOME"/mnt/*; do
+    [ -d "$m" ] && hdiutil detach -quiet -force "$m" 2>/dev/null || true
+  done
+  [ "$BACKEND" = rclone ] && umount "$APPDRIVE_ROOT" 2>/dev/null || true
+  case "$WORK" in */appdrive-test.*) rm -rf -- "$WORK" ;; esac
+}
+trap cleanup EXIT
+
+pass=0
+check() {
+  local label=$1
+  shift
+  if "$@"; then
+    pass=$((pass + 1))
+    printf '  ok  %s\n' "$label"
+  else
+    printf 'FAIL  %s\n' "$label" >&2
+    exit 1
+  fi
+}
+fails() { ! "$@" >/dev/null 2>&1; }
+
+make_fake_app() {
+  local app="$1/Hello World.app/Contents"
+  mkdir -p "$app/MacOS" "$app/Resources/lib/v1"
+  cat >"$app/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleExecutable</key><string>hello</string>
+  <key>CFBundleIdentifier</key><string>io.appdrive.hello</string>
+  <key>CFBundleShortVersionString</key><string>1.2.3</string>
+</dict></plist>
+PLIST
+  printf '#!/bin/sh\necho hello-from-image\n' >"$app/MacOS/hello"
+  chmod 755 "$app/MacOS/hello"
+  head -c 20000000 /dev/urandom >"$app/Resources/blob.bin"
+  printf 'lib' >"$app/Resources/lib/v1/data"
+  ln -s v1 "$app/Resources/lib/current"
+  xattr -w io.appdrive.test kept "$app/Resources/blob.bin"
+  codesign --force --deep -s - "$1/Hello World.app"
+}
+
+stored_bands() {
+  if [ "$BACKEND" = rclone ]; then
+    printf '%s/remote/hello-world/image/bands' "$WORK"
+  else
+    printf '%s/hello-world/image/bands' "$APPDRIVE_ROOT"
+  fi
+}
+bands_sum() { find "$(stored_bands)" -type f -exec shasum {} + | sort | shasum; }
+cached_kb() { du -sk "$APPDRIVE_HOME/cache" 2>/dev/null | cut -f1 || echo 0; }
+field_of() { "$BIN" list --porcelain | awk -F'\t' -v n="$1" '$1 == n' | cut -f"$2"; }
+field() { field_of hello-world "$1"; }
+stored_dir() {
+  if [ "$BACKEND" = rclone ]; then printf '%s/remote/%s' "$WORK" "$1"; else printf '%s/%s' "$APPDRIVE_ROOT" "$1"; fi
+}
+drive_field() { "$BIN" drive --porcelain | cut -f"$1"; }
+
+echo "appdrive smoke test, $BACKEND backend ($WORK)"
+mkdir -p "$WORK/src"
+make_fake_app "$WORK/src"
+SRC="$WORK/src/Hello World.app"
+
+mkdir -p "$APPDRIVE_HOME/shadows" "$APPDRIVE_HOME/state"
+echo stale >"$APPDRIVE_HOME/shadows/hello-world.shadow"
+touch "$APPDRIVE_HOME/state/hello-world.verified"
+"$BIN" pack "$SRC" --band-mb 1 >/dev/null
+check "pack drops local writes left by an older image of the same name" fails test -e "$APPDRIVE_HOME/shadows/hello-world.shadow"
+check "pack forgets that an older image was verified" fails test -e "$APPDRIVE_HOME/state/hello-world.verified"
+check "pack stores the image on the drive" test -f "$(stored_bands)/../Info.plist"
+if [ "$BACKEND" = folder ]; then
+  check "the image is a plain folder, not a package iCloud syncs as one block" \
+    sh -c 'mdls -name kMDItemContentType "$0" | grep -q public.folder' "$APPDRIVE_ROOT/hello-world/image"
+else
+  check "pack leaves nothing in the local staging area" test -z "$(ls -A "$APPDRIVE_HOME/staging" 2>/dev/null)"
+  check "the drive is mounted from the remote" sh -c 'mount | grep -qF " on $0 ("' "$APPDRIVE_ROOT"
+  check "freshly packed bands are not in the local cache" test "$(cached_kb)" -lt 1000
+fi
+check "pack records the app name" grep -qx 'app=Hello World.app' "$APPDRIVE_ROOT/hello-world/appdrive.conf"
+check "pack records the bundle id" grep -qx 'bundle_id=io.appdrive.hello' "$APPDRIVE_ROOT/hello-world/appdrive.conf"
+check "pack refuses a second app with the same name" fails "$BIN" pack "$SRC" --band-mb 1
+check "pack rejects a path that is not an .app" fails "$BIN" pack "$WORK/src"
+check "list shows the packed app" sh -c '"$0" list | grep -q hello-world' "$BIN"
+check "porcelain list gives one row per app" test "$("$BIN" list --porcelain | wc -l | tr -d " ")" = 1
+check "porcelain list names the app and its version" test "$(field 2)|$(field 3)" = "Hello World.app|1.2.3"
+check "porcelain list gives the image size on the drive" test "$(field 4)" -gt 19000
+check "porcelain list says the app is not mounted" test "$(field 7)" = 0
+check "pack leaves a fingerprint of the image on the drive" test -s "$(stored_dir hello-world)/image.md5"
+check "pack checks the image on the drive after sending it" test -n "$(field 11)"
+check "porcelain list says the image has a fingerprint" test "$(field 12)" = 1
+check "verify accepts an intact image" "$BIN" verify hello-world
+if [ "$BACKEND" = folder ]; then
+  check "porcelain drive reports an iCloud-style folder drive" test "$(drive_field 1)" = icloud
+else
+  check "drive.conf selects the rclone remote" test "$(drive_field 1)|$(drive_field 2)" = "rclone|$WORK/remote"
+  check "drive.conf sets the cache size" test "$(drive_field 4)" = 1G
+fi
+check "porcelain drive reports free space on the Mac" test "$(drive_field 5)" -gt 0
+
+before=$(bands_sum)
+MNT=$("$BIN" mount hello-world)
+APP="$MNT/Hello World.app"
+check "mount prints the mount point" test -d "$APP"
+if [ "$BACKEND" = rclone ]; then
+  check "the first mount downloads the whole image for the macOS check" test "$(cached_kb)" -gt 19000
+fi
+check "the signature survives the round trip" codesign --verify --deep --strict "$APP"
+check "symlinks survive" test -L "$APP/Contents/Resources/lib/current"
+check "extended attributes survive" sh -c 'xattr -p io.appdrive.test "$0" | grep -qx kept' "$APP/Contents/Resources/blob.bin"
+check "file content is identical" cmp -s "$SRC/Contents/Resources/blob.bin" "$APP/Contents/Resources/blob.bin"
+check "the executable runs from the image" sh -c '"$0" | grep -qx hello-from-image' "$APP/Contents/MacOS/hello"
+check "mounting twice returns the same path" test "$("$BIN" mount hello-world)" = "$MNT"
+check "the app can write inside its bundle" sh -c 'echo cache >"$0"' "$APP/Contents/Resources/written-at-runtime"
+check "status reports the mount" sh -c '"$0" status hello-world | grep -q "$1"' "$BIN" "$MNT"
+check "porcelain list says the app is mounted" test "$(field 7)" = 1
+
+"$BIN" eject hello-world >/dev/null
+check "eject unmounts" fails test -d "$APP"
+check "runtime writes never touch the drive image" test "$(bands_sum)" = "$before"
+check "runtime writes land in the local shadow file" test -s "$APPDRIVE_HOME/shadows/hello-world.shadow"
+check "the first session on this Mac records no startup list" fails test -e "$APPDRIVE_ROOT/hello-world/startup-bands"
+
+if [ "$BACKEND" = rclone ]; then "$BIN" evict hello-world >/dev/null 2>&1; fi
+MNT=$("$BIN" mount hello-world)
+check "runtime writes persist across mounts" test -f "$MNT/Hello World.app/Contents/Resources/written-at-runtime"
+head -c 100000 "$MNT/Hello World.app/Contents/Resources/blob.bin" >/dev/null
+"$BIN" eject hello-world >/dev/null
+total_bands=$(find "$(stored_bands)" -type f | wc -l)
+read_bands=$(wc -l <"$APPDRIVE_ROOT/hello-world/startup-bands" 2>/dev/null || echo 0)
+check "later sessions record the blocks they read" test "$read_bands" -gt 0
+check "the startup list holds only the blocks read, not the whole image" test "$read_bands" -lt $((total_bands / 2))
+
+if [ "$BACKEND" = rclone ]; then
+  "$BIN" evict hello-world >/dev/null 2>&1
+  check "evict empties the local cache of the app" test "$(cached_kb)" -lt 1000
+  check "status reports nothing left on the Mac" sh -c '"$0" status hello-world | grep -q "0.0 Ko sur le Mac"' "$BIN"
+  MNT=$("$BIN" mount hello-world)
+  cached=$(cached_kb)
+  check "a later mount only downloads the startup blocks" test "$cached" -gt 0 -a "$cached" -lt 10000
+  check "the app still reads correctly after eviction" cmp -s "$SRC/Contents/Resources/blob.bin" "$MNT/Hello World.app/Contents/Resources/blob.bin"
+  "$BIN" eject hello-world >/dev/null
+  "$BIN" mount hello-world >/dev/null
+  check "evict refuses while the app is mounted" fails "$BIN" evict hello-world
+  "$BIN" eject hello-world >/dev/null
+fi
+
+check "writable mount refuses to drop pending local writes" fails "$BIN" mount hello-world --writable
+MNT=$("$BIN" mount hello-world --writable --discard-shadow)
+echo update >"$MNT/Hello World.app/Contents/Resources/patched"
+"$BIN" eject hello-world >/dev/null
+check "writable mount discards the shadow file" fails test -e "$APPDRIVE_HOME/shadows/hello-world.shadow"
+check "writable mount writes into the drive image" test "$(bands_sum)" != "$before"
+MNT=$("$BIN" mount hello-world)
+check "writable changes are visible on the next mount" test -f "$MNT/Hello World.app/Contents/Resources/patched"
+"$BIN" eject hello-world >/dev/null
+check "a writable session keeps the fingerprint in step with the image" "$BIN" verify hello-world
+
+mkdir -p "$WORK/apps/Taken.app"
+check "link refuses to replace a real app" fails "$BIN" link hello-world "$WORK/apps/Taken.app"
+"$BIN" link hello-world "$WORK/apps/Hello World.app" >/dev/null
+check "link creates a symlink at the expected install path" test -L "$WORK/apps/Hello World.app"
+MNT=$("$BIN" mount hello-world)
+check "the install path opens the mounted app" sh -c '"$0/Contents/MacOS/hello" | grep -qx hello-from-image' "$WORK/apps/Hello World.app"
+check "status shows the link" sh -c '"$0" status hello-world | grep -qF "$1"' "$BIN" "$WORK/apps/Hello World.app"
+"$BIN" eject hello-world >/dev/null
+check "porcelain list shows the link" test "$(field 8)" = "$WORK/apps/Hello World.app"
+check "run opens a linked app through its link" sh -c 'APPDRIVE_OPEN=echo "$0" run hello-world 2>/dev/null | grep -qxF "$1"' "$BIN" "$WORK/apps/Hello World.app"
+"$BIN" eject hello-world >/dev/null
+
+printf '#!/bin/sh\nfor a; do last=$a; done\ntouch "$last/Contents/updated"\n' >"$WORK/fake-open"
+chmod +x "$WORK/fake-open"
+APPDRIVE_OPEN="$WORK/fake-open" "$BIN" run hello-world --update >/dev/null 2>&1
+check "an update session unmounts when the app quits" test "$(field 7)" = 0
+check "an update session leaves no local writes" fails test -e "$APPDRIVE_HOME/shadows/hello-world.shadow"
+MNT=$("$BIN" mount hello-world)
+check "an update session writes into the drive image" test -f "$MNT/Hello World.app/Contents/updated"
+"$BIN" eject hello-world >/dev/null
+
+mkdir -p "$WORK/apps/Launcher.app"
+check "set refuses a launcher that does not exist" fails "$BIN" set hello-world launch "$WORK/nope.app"
+"$BIN" set hello-world launch "$WORK/apps/Launcher.app" >/dev/null
+check "porcelain list shows the launcher" test "$(field 9)" = "$WORK/apps/Launcher.app"
+check "run announces when the app opens" sh -c 'APPDRIVE_STEPS=1 APPDRIVE_OPEN=true "$0" run hello-world 2>&1 >/dev/null | grep -qx @open' "$BIN"
+"$BIN" eject hello-world >/dev/null
+check "run opens the launcher instead of the app" sh -c 'APPDRIVE_OPEN=echo "$0" run hello-world 2>/dev/null | grep -qxF "$1"' "$BIN" "$WORK/apps/Launcher.app"
+"$BIN" eject hello-world >/dev/null
+
+mkdir -p "$WORK/r2home"
+printf 'provider=r2\nendpoint=https://acc.r2.cloudflarestorage.com\nbucket=apps\n' >"$WORK/r2home/drive.conf"
+check "an R2 drive.conf maps to the r2 remote and its bucket" sh -c 'env -u APPDRIVE_REMOTE -u APPDRIVE_ROOT APPDRIVE_HOME="$1" "$0" drive --porcelain | cut -f1,2 | grep -qx "r2	r2:apps"' "$BIN" "$WORK/r2home"
+check "use records the chosen remote in drive.conf" sh -c 'env -u APPDRIVE_REMOTE APPDRIVE_HOME="$1" "$0" use "$2" 2>/dev/null && grep -qx "remote=$2" "$1/drive.conf"' "$BIN" "$WORK/usehome" "$WORK/src"
+
+if [ "$BACKEND" = rclone ]; then
+  "$BIN" mount hello-world >/dev/null
+  ditto "$SRC" "$WORK/src2/Second.app"
+  "$BIN" pack "$WORK/src2/Second.app" --name second --band-mb 1 >/dev/null 2>&1
+  check "an app packed while another is mounted can be linked right away" \
+    "$BIN" link second "$WORK/apps/Second.app"
+  "$BIN" eject hello-world >/dev/null
+fi
+
+mkdir -p "$WORK/src3"
+make_fake_app "$WORK/src3" >/dev/null 2>&1
+APPDRIVE_STEPS=1 "$BIN" pack "$WORK/src3/Hello World.app" --name third --band-mb 1 >/dev/null 2>"$WORK/steps.log"
+check "pack announces its steps in order" test "$(grep '^@' "$WORK/steps.log" | tr '\n' ' ')" = "@copy @check @upload @verify "
+rm "$(stored_dir third)/image.md5"
+check "verify refuses an image without a fingerprint" fails "$BIN" verify third
+check "a deep verify checks the app signature and records a fingerprint" \
+  sh -c '"$0" verify third --deep >/dev/null 2>&1 && test -s "$1/image.md5"' "$BIN" "$(stored_dir third)"
+check "a deep verify leaves the app unmounted" test "$(field_of third 7)" = 0
+check "verify passes once the deep verify recorded a fingerprint" "$BIN" verify third
+printf x >>"$(stored_dir third)/image/bands/0"
+check "verify catches a damaged block" fails "$BIN" verify third
+
+if [ "$BACKEND" = rclone ]; then
+  "$BIN" stop >/dev/null
+  check "an engine call that mounts the drive does not keep its output pipe open" \
+    perl -e 'alarm 60; exec @ARGV' sh -c '"$0" list 2>&1 | cat >/dev/null' "$BIN"
+fi
+
+check "unknown app is reported" fails "$BIN" mount nope
+echo "$pass checks passed"
