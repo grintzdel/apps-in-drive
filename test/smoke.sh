@@ -246,6 +246,31 @@ check "verify passes once the deep verify recorded a fingerprint" "$BIN" verify 
 printf x >>"$(stored_dir third)/image/bands/0"
 check "verify catches a damaged block" fails "$BIN" verify third
 
+mkdir -p "$WORK/src4" "$WORK/no-apps"
+make_fake_app "$WORK/src4" >/dev/null 2>&1
+SELF_MODIFIED="$WORK/src4/Hello World.app"
+printf 'patched by the game itself' >>"$SELF_MODIFIED/Contents/Resources/lib/v1/data"
+check "the self-modified test app has an invalid signature" fails codesign --verify --deep --strict "$SELF_MODIFIED"
+"$BIN" pack "$SELF_MODIFIED" --name fourth --band-mb 1 >/dev/null 2>&1
+rm "$(stored_dir fourth)/image.md5"
+export APPS_IN_DRIVE_APP_FOLDERS="$WORK/no-apps"
+check "a deep verify of an app with an invalid signature fails without an installed copy" fails "$BIN" verify fourth --deep
+check "the failure points to the file-by-file check" \
+  sh -c '"$0" verify fourth --deep 2>&1 | grep -qF -- "--against"' "$BIN"
+check "a deep verify falls back to comparing files with the installed copy" \
+  sh -c '"$0" verify fourth --deep --against "$1" >/dev/null 2>&1 && test -s "$2/image.md5"' "$BIN" "$SELF_MODIFIED" "$(stored_dir fourth)"
+check "verify passes once the file-by-file check recorded a fingerprint" "$BIN" verify fourth
+rm "$(stored_dir fourth)/image.md5"
+check "a deep verify finds the installed copy in the app folders" \
+  sh -c 'APPS_IN_DRIVE_APP_FOLDERS="$1" "$0" verify fourth --deep >/dev/null 2>&1' "$BIN" "$WORK/src4"
+rm "$(stored_dir fourth)/image.md5"
+printf 'changed since' >>"$SELF_MODIFIED/Contents/Resources/blob.bin"
+check "the file-by-file check catches a file that differs" fails "$BIN" verify fourth --deep --against "$SELF_MODIFIED"
+check "the file-by-file check records no fingerprint when files differ" fails test -e "$(stored_dir fourth)/image.md5"
+check "the file-by-file check leaves the app unmounted" test "$(field_of fourth 7)" = 0
+check "the file-by-file check refuses a copy that is not an app" fails "$BIN" verify fourth --deep --against "$WORK/src4"
+unset APPS_IN_DRIVE_APP_FOLDERS
+
 if [ "$BACKEND" = rclone ]; then
   "$BIN" stop >/dev/null
   check "an engine call that mounts the drive does not keep its output pipe open" \

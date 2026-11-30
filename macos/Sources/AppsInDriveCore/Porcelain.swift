@@ -82,3 +82,11 @@ public enum Porcelain {
 
   private static func nonEmpty(_ s: String) -> String? { s.isEmpty ? nil : s }
 }
+
+public enum VerifyArguments {
+  public static func make(for app: DriveApp, installedCopy: URL?) -> [String] {
+    if app.hasFingerprint { return ["verify", app.name] }
+    guard let installedCopy else { return ["verify", app.name, "--deep"] }
+    return ["verify", app.name, "--deep", "--against", installedCopy.path]
+  }
+}

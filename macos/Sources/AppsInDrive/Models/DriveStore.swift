@@ -83,8 +83,8 @@ final class DriveStore {
     }
   }
 
-  func verify(_ app: DriveApp) {
-    let arguments = app.hasFingerprint ? ["verify", app.name] : ["verify", app.name, "--deep"]
+  func verify(_ app: DriveApp, installedCopy: URL?) {
+    let arguments = VerifyArguments.make(for: app, installedCopy: installedCopy)
     let label = app.hasFingerprint
       ? "Checking \(app.displayName) on the drive…"
       : "Full check of \(app.displayName) (reads the whole app)…"

@@ -386,5 +386,25 @@ import Testing
     _ = tracker.loaded(ticket: tracker.ticket)
     tracker.failed(ticket: stale)
     #expect(tracker.isKnown)
+
+@Suite struct VerifyArgumentsTests {
+  func app(fingerprint: Bool) -> DriveApp {
+    DriveApp(
+      name: "lol", appFile: "League of Legends.app", version: "1", driveKB: 1, localKB: 0, shadowKB: 0,
+      isMounted: false, link: nil, launcher: nil, bundleID: "com.riotgames.lol", hasFingerprint: fingerprint)
+  }
+  let installed = URL(fileURLWithPath: "/Applications/League of Legends.app")
+
+  @Test func checksTheFingerprintWhenTheImageHasOne() {
+    #expect(VerifyArguments.make(for: app(fingerprint: true), installedCopy: installed) == ["verify", "lol"])
+  }
+
+  @Test func runsAFullCheckAgainstTheInstalledCopyWhenThereIsNoFingerprint() {
+    #expect(VerifyArguments.make(for: app(fingerprint: false), installedCopy: installed)
+      == ["verify", "lol", "--deep", "--against", "/Applications/League of Legends.app"])
+  }
+
+  @Test func runsAFullCheckAloneWithoutAnInstalledCopy() {
+    #expect(VerifyArguments.make(for: app(fingerprint: false), installedCopy: nil) == ["verify", "lol", "--deep"])
   }
 }

@@ -96,7 +96,8 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive use [<remote:path> | icloud]                chooses the drive (no argument: prints the current drive)
   apps-in-drive run <name> --update                         update session: writes into the image on the drive
   apps-in-drive set <name> launch <App.app | "">            app to open instead (e.g. Riot Client for LoL)
-  apps-in-drive verify <name> [--deep]                      checks the image on the drive against its checksums (--deep: app signature)
+  apps-in-drive verify <name> [--deep [--against <App.app>]] checks the image against its checksums (--deep: app signature, or
+                                                            every file against the installed copy when the signature is invalid)
   apps-in-drive check                                       checks access to the drive
   apps-in-drive migrate                                     finishes moving the data of an older version to the current names
   apps-in-drive stop                                        unmounts the rclone drive
@@ -635,19 +636,21 @@ cmd_run() {
 }
 
 cmd_verify() {
-  local name="" deep=0
+  local name="" deep=0 against=""
   while [ $# -gt 0 ]; do
     case $1 in
       --deep) deep=1; shift ;;
+      --against) [ $# -ge 2 ] || die "--against expects the path of the installed app"; against=${2%/}; shift 2 ;;
       -*) die "unknown option: $1" ;;
       *) name=$1; shift ;;
     esac
   done
   require_packed "$name"
   if [ "$deep" = 1 ]; then
-    verify_signature "$name"
+    verify_signature "$name" "$against"
     return 0
   fi
+  [ -z "$against" ] || die "--against only goes with --deep"
   local status=0
   check_image "$name" || status=$?
   case $status in
@@ -657,26 +660,79 @@ cmd_verify() {
   esac
 }
 
+app_manifest() {
+  (
+    cd "$1" || exit 1
+    find . -type l -print0 | xargs -0 -n 64 sh -c 'for l; do printf "link %s -> %s\n" "$l" "$(readlink "$l")"; done' sh
+    find . -type d -print0 | xargs -0 -n 256 sh -c 'for d; do printf "dir %s\n" "$d"; done' sh
+    find . -type f -print0 | xargs -0 -n 64 -P 4 md5 -r | awk '{ h = $1; sub(/^[^ ]+ /, ""); print "file " $0 " " h }'
+  ) | LC_ALL=C sort
+}
+
+installed_copy() {
+  local name=$1 app id folder candidate
+  app=$(conf_get "$name" app)
+  id=$(conf_get "$name" bundle_id)
+  [ -n "$id" ] || return 1
+  local IFS=:
+  for folder in ${APPS_IN_DRIVE_APP_FOLDERS:-/Applications:$HOME/Applications}; do
+    candidate="$folder/$app"
+    [ -d "$candidate" ] && [ ! -L "$candidate" ] || continue
+    [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$candidate/Contents/Info.plist" 2>/dev/null)" = "$id" ] || continue
+    printf '%s\n' "$candidate"
+    return 0
+  done
+  return 1
+}
+
+compare_with_installed() {
+  local name=$1 image_app=$2 original=$3 ours theirs differ
+  [ -f "$original/Contents/Info.plist" ] || { COMPARE_PROBLEM="$original is not an app"; return 1; }
+  info "Comparing every file with the installed copy at $original…"
+  ours="$APPS_IN_DRIVE_HOME/state/$name.files.image"
+  theirs="$APPS_IN_DRIVE_HOME/state/$name.files.installed"
+  app_manifest "$image_app" >"$ours"
+  app_manifest "$original" >"$theirs"
+  differ=$(comm -3 "$ours" "$theirs" | count_lines)
+  COMPARED_FILES=$(grep -c '^file ' "$ours" || true)
+  rm -f "$ours" "$theirs"
+  [ "$differ" = 0 ] && return 0
+  COMPARE_PROBLEM="$differ difference(s) between the image and the installed copy at $original (was the app updated since it was moved?)"
+  return 1
+}
+
 verify_signature() {
-  local name=$1 mnt="$APPS_IN_DRIVE_HOME/staging/$1.verify" app
+  local name=$1 against=${2:-} mnt="$APPS_IN_DRIVE_HOME/staging/$1.verify" app
   ! is_mounted "$(mount_point "$name")" || die "\"$name\" is mounted: eject it first"
+  [ -z "$against" ] || [ -d "$against" ] || die "$against not found"
   app=$(conf_get "$name" app)
   cloud_bands "$name" | hydrate_list "Reading the whole image"
-  mkdir -p "$mnt"
+  mkdir -p "$mnt" "$APPS_IN_DRIVE_HOME/state"
   hdi attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mnt" "$(image_dir "$name")" >/dev/null
   info "Checking the signature of $app…"
-  local problem=""
+  local problem="" outcome="Valid signature"
   if ! codesign -d "$mnt/$app" 2>/dev/null; then
-    problem="$app is not signed: a full check is not possible"
+    problem="$app is not signed"
   elif ! codesign --verify --deep --strict "$mnt/$app" 2>/dev/null; then
-    problem="the signature of $app on the drive is not valid"
+    problem="the signature of $app on the drive is not valid (some apps modify themselves)"
+  fi
+  if [ -n "$problem" ]; then
+    [ -n "$against" ] || against=$(installed_copy "$name") || against=""
+    if [ -z "$against" ]; then
+      problem="$problem, and no installed copy to compare it with: apps-in-drive verify $name --deep --against <installed App.app>"
+    elif compare_with_installed "$name" "$mnt/$app" "$against"; then
+      outcome="${problem%% (*}, but its $COMPARED_FILES files match the installed copy"
+      problem=""
+    else
+      problem="$problem, and $COMPARE_PROBLEM"
+    fi
   fi
   hdi detach -quiet "$mnt" || hdi detach -quiet -force "$mnt" || true
   rmdir "$mnt" 2>/dev/null || true
   [ -z "$problem" ] || die "$problem"
   write_sums "$name"
   check_image "$name" || die "the recorded checksums do not match the image"
-  info "Valid signature, image checksums recorded on the drive"
+  info "$outcome: image checksums recorded on the drive"
 }
 
 cmd_set() {
