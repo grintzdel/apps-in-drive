@@ -17,6 +17,7 @@ final class DriveStore {
   private(set) var hasKeys = false
   private(set) var activities: [String: Activity] = [:]
   private(set) var hasLoaded = false
+  private var list = DriveListTracker()
   var notice: String?
   var error: String?
 
@@ -32,6 +33,7 @@ final class DriveStore {
     loadSettings()
   }
 
+  var listLoaded: Bool { list.isKnown }
   var driveKB: Int64 { apps.reduce(0) { $0 + $1.driveKB } }
   var isConfigured: Bool { settings.provider == .icloud || settings.provider == .rclone || hasKeys }
 
@@ -49,10 +51,16 @@ final class DriveStore {
   }
 
   func refresh() async {
+    let ticket = list.ticket
     do {
-      summary = Porcelain.drive(try await engine.output(["drive", "--porcelain"]))
-      apps = Porcelain.apps(try await engine.output(["list", "--porcelain"]))
+      let newSummary = Porcelain.drive(try await engine.output(["drive", "--porcelain"]))
+      let newApps = Porcelain.apps(try await engine.output(["list", "--porcelain"]))
+      if list.loaded(ticket: ticket) {
+        summary = newSummary
+        apps = newApps
+      }
     } catch {
+      list.failed(ticket: ticket)
       self.error = error.localizedDescription
     }
     if !hasLoaded { loadSettings() }
@@ -116,6 +124,18 @@ final class DriveStore {
   func move(_ app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?) {
     let key = "move:\(name)"
     guard activities[key] == nil else { return }
+    guard listLoaded else {
+      error = "The list of apps on the drive is not loaded yet: try again in a moment."
+      return
+    }
+    if let copy = InstalledApps.driveCopy(of: app, in: apps) {
+      error = "\(app.name) is already on the drive as \"\(copy.name)\"."
+      return
+    }
+    if let problem = InstalledApps.nameProblem(name, driveApps: apps) {
+      error = "\(app.name) cannot be moved: \(problem)."
+      return
+    }
     let free = (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
       .volumeAvailableCapacityForImportantUsage) ?? 0
     guard free > sizeBytes + 1_000_000_000 else {
@@ -180,6 +200,7 @@ final class DriveStore {
   }
 
   func save(_ newSettings: DriveSettings, keys: StorageKeys?) async -> Bool {
+    list.driveChanged()
     do {
       _ = try await engine.output(["stop"])
       if let keys { try Keychain.save(keys) }
@@ -190,6 +211,7 @@ final class DriveStore {
       return true
     } catch {
       self.error = error.localizedDescription
+      await refresh()
       return false
     }
   }

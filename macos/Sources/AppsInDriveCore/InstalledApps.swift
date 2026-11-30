@@ -15,10 +15,37 @@ public struct InstalledApp: Identifiable, Hashable, Sendable {
   }
 }
 
+public enum MoveAvailability: Equatable, Sendable {
+  case driveNotConfigured
+  case driveListLoading
+  case moving
+  case onDrive(DriveApp)
+  case available
+}
+
 public enum InstalledApps {
   public static func driveCopy(of app: InstalledApp, in driveApps: [DriveApp]) -> DriveApp? {
     guard let id = app.bundleID else { return nil }
     return driveApps.first { $0.bundleID == id }
+  }
+
+  public static func moveAvailability(
+    of app: InstalledApp, driveApps: [DriveApp], driveListLoaded: Bool, isConfigured: Bool, movingNames: Set<String>
+  ) -> MoveAvailability {
+    guard isConfigured else { return .driveNotConfigured }
+    if movingNames.contains(Slug.make(app.url.lastPathComponent)) { return .moving }
+    guard driveListLoaded else { return .driveListLoading }
+    if let copy = driveCopy(of: app, in: driveApps) { return .onDrive(copy) }
+    return .available
+  }
+
+  public static func nameProblem(_ name: String, driveApps: [DriveApp]) -> String? {
+    if name.isEmpty { return "Enter a name" }
+    if name.range(of: #"^[a-z0-9]+(-[a-z0-9]+)*$"#, options: .regularExpression) == nil {
+      return "Use lowercase letters, digits and dashes"
+    }
+    if driveApps.contains(where: { $0.name == name }) { return "\"\(name)\" is already used on the drive" }
+    return nil
   }
 
   public static let defaultFolders = [
@@ -54,5 +81,27 @@ public enum InstalledApps {
       total += Int64(values.totalFileAllocatedSize ?? 0)
     }
     return total
+  }
+}
+
+public struct DriveListTracker: Sendable {
+  public private(set) var ticket = 0
+  public private(set) var isKnown = false
+
+  public init() {}
+
+  public mutating func driveChanged() {
+    ticket += 1
+    isKnown = false
+  }
+
+  public mutating func loaded(ticket: Int) -> Bool {
+    guard ticket == self.ticket else { return false }
+    isKnown = true
+    return true
+  }
+
+  public mutating func failed(ticket: Int) {
+    if ticket == self.ticket { isKnown = false }
   }
 }
