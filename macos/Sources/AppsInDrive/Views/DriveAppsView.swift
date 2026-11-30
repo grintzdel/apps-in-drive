@@ -1,4 +1,4 @@
-import AppDriveCore
+import AppsInDriveCore
 import AppKit
 import SwiftUI
 

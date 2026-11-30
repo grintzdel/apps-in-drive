@@ -16,12 +16,11 @@ order of magnitude, not a duration. Each item has an issue on
 
 ## Phase 1 — Name, repo and open-sourcing (M)
 
-**Name: apps-in-drive.** Chosen because it is about storage, not about apps running in the cloud.
+**Name: apps-in-drive.** Chosen because it is about storage, not about apps running in the cloud. The app is shown as
+"Apps in Drive"; the command, folders and identifiers use `apps-in-drive`.
 
 - Check the Homebrew cask, the domain (`.app`, `.dev` or `.com`) and trademarks (INPI, EUIPO, USPTO).
-- Choose the app's display name (apps-in-drive or AppDrive) and the command-line tool's name.
 - Buy the domain.
-- Align names in the code: command-line tool, app name, identifier (`io.appdrive.*`), keychain service, README.
 
 **GitHub repo**: [grintzdel/apps-in-drive](https://github.com/grintzdel/apps-in-drive).
 

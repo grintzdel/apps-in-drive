@@ -1,4 +1,4 @@
-import AppDriveCore
+import AppsInDriveCore
 import SwiftUI
 
 struct SummaryBar: View {

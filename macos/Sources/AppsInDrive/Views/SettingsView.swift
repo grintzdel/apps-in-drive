@@ -1,4 +1,4 @@
-import AppDriveCore
+import AppsInDriveCore
 import SwiftUI
 
 struct SettingsView: View {
@@ -72,11 +72,11 @@ struct SettingsView: View {
   private var r2Section: some View {
     Section("Cloudflare R2") {
       DisclosureGroup("How to create the R2 storage (10 min)", isExpanded: $showGuide) { R2GuideView() }
-      TextField("S3 address", text: $r2Address, prompt: Text("https://<id>.r2.cloudflarestorage.com/appdrive"))
+      TextField("S3 address", text: $r2Address, prompt: Text("https://<id>.r2.cloudflarestorage.com/apps-in-drive"))
         .onChange(of: r2Address) { _, value in
           if let parsed = R2Address.parse(value), let bucket = parsed.bucket { draft.bucket = bucket }
         }
-      TextField("Bucket", text: $draft.bucket, prompt: Text("appdrive"))
+      TextField("Bucket", text: $draft.bucket, prompt: Text("apps-in-drive"))
       if !r2Address.isEmpty && R2Address.parse(r2Address) == nil {
         Text("Address not recognized: paste the S3 address shown by Cloudflare or the Account ID.")
           .font(.caption).foregroundStyle(.red)
@@ -95,7 +95,7 @@ struct SettingsView: View {
 
   private var rcloneSection: some View {
     Section("rclone remote") {
-      TextField("Remote and folder", text: $draft.remote, prompt: Text("myremote:appdrive"))
+      TextField("Remote and folder", text: $draft.remote, prompt: Text("myremote:apps-in-drive"))
       Text("Any storage set up with \"rclone config\": Google Drive, Dropbox, OneDrive, SFTP…")
         .font(.caption).foregroundStyle(.secondary)
     }
@@ -114,7 +114,7 @@ struct SettingsView: View {
 
   private var footer: String {
     switch draft.provider {
-    case .icloud: "Apps are in the AppDrive folder of iCloud Drive. macOS manages the cache: throughput and freed space are unpredictable."
+    case .icloud: "Apps are in the apps-in-drive folder of iCloud Drive. macOS manages the cache: throughput and freed space are unpredictable."
     default: "Bands read stay on the Mac up to this size. Beyond it, the oldest are removed."
     }
   }
@@ -143,7 +143,7 @@ struct SettingsView: View {
     r2Address = imported.endpoint
     accessKey = imported.accessKeyID
     secret = imported.secretAccessKey
-    if draft.bucket.isEmpty { draft.bucket = "appdrive" }
+    if draft.bucket.isEmpty { draft.bucket = "apps-in-drive" }
     importedRemote = name
     status = (true, "Settings imported, click \"Save and test\"")
   }
@@ -177,8 +177,8 @@ struct R2GuideView: View {
         link: ("Open dash.cloudflare.com", "https://dash.cloudflare.com/sign-up"))
       step(2, "Enable R2", "Left menu, Storage & databases → R2 Object Storage. Cloudflare asks for a payment method; up to 10 GB stored it is free, then about $0.015 per GB per month. Downloads are free.",
         link: ("Open R2", "https://dash.cloudflare.com/?to=/:account/r2/overview"))
-      step(3, "Create the bucket", "Create bucket → name \"appdrive\", location Automatic, class Standard.", link: nil)
-      step(4, "Create an access key", "On the R2 page: Manage API tokens → Create API token. Permission \"Object Read & Write\", limited to the \"appdrive\" bucket, TTL Forever.", link: nil)
+      step(3, "Create the bucket", "Create bucket → name \"apps-in-drive\", location Automatic, class Standard.", link: nil)
+      step(4, "Create an access key", "On the R2 page: Manage API tokens → Create API token. Permission \"Object Read & Write\", limited to the \"apps-in-drive\" bucket, TTL Forever.", link: nil)
       step(5, "Paste the values here", "The S3 address (https://….r2.cloudflarestorage.com), then the Access Key ID and the Secret Access Key. The secret is shown only once: do not close the Cloudflare page before saving.", link: nil)
     }
     .padding(.vertical, 6)

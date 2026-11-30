@@ -1,4 +1,4 @@
-import AppDriveCore
+import AppsInDriveCore
 import AppKit
 import SwiftUI
 
@@ -99,7 +99,7 @@ struct MoveSheet: View {
         }
       }
       .formStyle(.grouped)
-      Text("AppDrive copies the app into an image, checks the copy, uploads it to the drive, then checks the uploaded image. The app stays installed on the Mac: you can uninstall it afterwards. It temporarily needs as much free space as the size of the app.")
+      Text("Apps in Drive copies the app into an image, checks the copy, uploads it to the drive, then checks the uploaded image. The app stays installed on the Mac: you can uninstall it afterwards. It temporarily needs as much free space as the size of the app.")
         .font(.callout).foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
       HStack {
@@ -147,7 +147,7 @@ struct UninstallSheet: View {
         }
       }
       .formStyle(.grouped)
-      Text("The app goes to the Trash and can still be launched from AppDrive.")
+      Text("The app goes to the Trash and can still be launched from Apps in Drive.")
         .font(.callout).foregroundStyle(.secondary)
       HStack {
         if copy.lastCheck == nil { Button("Check the image", action: onVerify) }

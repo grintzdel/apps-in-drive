@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-  name: "AppDrive",
+  name: "AppsInDrive",
   platforms: [.macOS(.v15)],
   targets: [
-    .target(name: "AppDriveCore", path: "Sources/AppDriveCore"),
-    .executableTarget(name: "AppDrive", dependencies: ["AppDriveCore"], path: "Sources/AppDrive"),
-    .testTarget(name: "AppDriveCoreTests", dependencies: ["AppDriveCore"], path: "Tests/AppDriveCoreTests"),
+    .target(name: "AppsInDriveCore", path: "Sources/AppsInDriveCore"),
+    .executableTarget(name: "AppsInDrive", dependencies: ["AppsInDriveCore"], path: "Sources/AppsInDrive"),
+    .testTarget(name: "AppsInDriveCoreTests", dependencies: ["AppsInDriveCore"], path: "Tests/AppsInDriveCoreTests"),
   ],
   swiftLanguageModes: [.v5]
 )

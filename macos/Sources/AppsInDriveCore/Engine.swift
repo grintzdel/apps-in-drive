@@ -13,13 +13,13 @@ public struct StorageKeys: Equatable, Sendable {
 public enum EngineEnvironment {
   public static func make(base: [String: String], keys: StorageKeys?) -> [String: String] {
     var env = base
-    env["APPDRIVE_REMOTE"] = nil
-    env["APPDRIVE_ROOT"] = nil
-    env["APPDRIVE_STEPS"] = "1"
+    env["APPS_IN_DRIVE_REMOTE"] = nil
+    env["APPS_IN_DRIVE_ROOT"] = nil
+    env["APPS_IN_DRIVE_STEPS"] = "1"
     env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (base["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin")
     if let keys {
-      env["APPDRIVE_ACCESS_KEY_ID"] = keys.accessKeyID
-      env["APPDRIVE_SECRET_ACCESS_KEY"] = keys.secretAccessKey
+      env["APPS_IN_DRIVE_ACCESS_KEY_ID"] = keys.accessKeyID
+      env["APPS_IN_DRIVE_SECRET_ACCESS_KEY"] = keys.secretAccessKey
     }
     return env
   }
@@ -32,7 +32,7 @@ public struct EngineError: LocalizedError, Sendable {
   public var errorDescription: String? { message }
 }
 
-public struct AppDriveEngine: Sendable {
+public struct AppsInDriveEngine: Sendable {
   public let script: URL
   public let environment: @Sendable () -> [String: String]
 
@@ -96,7 +96,7 @@ public struct AppDriveEngine: Sendable {
         if proc.terminationStatus == 0 {
           continuation.finish()
         } else {
-          let message = errReader.lastLine.map { $0.replacingOccurrences(of: "appdrive: ", with: "") }
+          let message = errReader.lastLine.map { $0.replacingOccurrences(of: "apps-in-drive: ", with: "") }
           continuation.finish(throwing: EngineError(message: message ?? "failed (code \(proc.terminationStatus))"))
         }
       }

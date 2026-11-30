@@ -1,70 +1,111 @@
 #!/bin/bash
 set -euo pipefail
 
-APPDRIVE_HOME="${APPDRIVE_HOME:-$HOME/Library/Application Support/AppDrive}"
-DRIVE_CONF="$APPDRIVE_HOME/drive.conf"
+LEGACY_HOME="$HOME/Library/Application Support/AppDrive"
+LEGACY_ICLOUD="$HOME/Library/Mobile Documents/com~apple~CloudDocs/AppDrive"
+
+migrate_legacy_home() {
+  local new=$1 record name path target waited=0
+  [ -d "$LEGACY_HOME" ] && [ ! -e "$new" ] || return 0
+  if mount | grep -qF " on $LEGACY_HOME/mnt/"; then
+    printf 'Eject the open apps, then run "apps-in-drive migrate" to finish moving %s\n' "$LEGACY_HOME" >&2
+    return 1
+  fi
+  if mount | grep -qF " on $LEGACY_HOME/drive ("; then
+    umount "$LEGACY_HOME/drive" 2>/dev/null || return 1
+    while pgrep -fl rclone 2>/dev/null | grep -qF -- "--cache-dir $LEGACY_HOME/cache" && [ "$waited" -lt 20 ]; do
+      sleep 1
+      waited=$((waited + 1))
+    done
+  fi
+  mv "$LEGACY_HOME" "$new" || return 1
+  printf 'Moved %s to %s\n' "$LEGACY_HOME" "$new" >&2
+  for record in "$new"/state/*.link; do
+    [ -f "$record" ] || continue
+    name=$(basename "$record" .link)
+    path=$(cat "$record")
+    target=$(readlink "$path" 2>/dev/null) || continue
+    case $target in "$LEGACY_HOME/mnt/$name/"*) ;; *) continue ;; esac
+    ln -sfn "$new${target#"$LEGACY_HOME"}" "$path" 2>/dev/null ||
+      printf 'Could not update %s: run "apps-in-drive link %s \"%s\""\n' "$path" "$name" "$path" >&2
+  done
+}
+
+if [ -z "${APPS_IN_DRIVE_HOME:-}" ]; then
+  APPS_IN_DRIVE_HOME="$HOME/Library/Application Support/apps-in-drive"
+  migrate_legacy_home "$APPS_IN_DRIVE_HOME" || APPS_IN_DRIVE_HOME=$LEGACY_HOME
+fi
+DRIVE_CONF="$APPS_IN_DRIVE_HOME/drive.conf"
 drive_conf_get() { if [ -f "$DRIVE_CONF" ]; then sed -n "s/^$1=//p" "$DRIVE_CONF" | head -n 1; fi; }
 
 PROVIDER=icloud
-if [ -n "${APPDRIVE_REMOTE+set}" ]; then
-  [ -z "$APPDRIVE_REMOTE" ] || PROVIDER=rclone
+if [ -n "${APPS_IN_DRIVE_REMOTE+set}" ]; then
+  [ -z "$APPS_IN_DRIVE_REMOTE" ] || PROVIDER=rclone
 elif [ -f "$DRIVE_CONF" ]; then
   PROVIDER=$(drive_conf_get provider)
   case $PROVIDER in
-    r2 | s3) APPDRIVE_REMOTE="$PROVIDER:$(drive_conf_get bucket)" ;;
-    rclone) APPDRIVE_REMOTE=$(drive_conf_get remote) ;;
-    *) PROVIDER=icloud APPDRIVE_REMOTE="" ;;
+    r2 | s3) APPS_IN_DRIVE_REMOTE="$PROVIDER:$(drive_conf_get bucket)" ;;
+    rclone) APPS_IN_DRIVE_REMOTE=$(drive_conf_get remote) ;;
+    *) PROVIDER=icloud APPS_IN_DRIVE_REMOTE="" ;;
   esac
-elif [ -f "$APPDRIVE_HOME/remote" ]; then
+elif [ -f "$APPS_IN_DRIVE_HOME/remote" ]; then
   PROVIDER=rclone
-  APPDRIVE_REMOTE=$(cat "$APPDRIVE_HOME/remote")
+  APPS_IN_DRIVE_REMOTE=$(cat "$APPS_IN_DRIVE_HOME/remote")
 else
-  APPDRIVE_REMOTE=""
+  APPS_IN_DRIVE_REMOTE=""
 fi
-APPDRIVE_REMOTE=${APPDRIVE_REMOTE%/}
-if [ -n "$APPDRIVE_REMOTE" ]; then
-  APPDRIVE_ROOT="$APPDRIVE_HOME/drive"
+APPS_IN_DRIVE_REMOTE=${APPS_IN_DRIVE_REMOTE%/}
+if [ -n "$APPS_IN_DRIVE_REMOTE" ]; then
+  APPS_IN_DRIVE_ROOT="$APPS_IN_DRIVE_HOME/drive"
 else
-  APPDRIVE_ROOT="${APPDRIVE_ROOT:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/AppDrive}"
+  if [ -z "${APPS_IN_DRIVE_ROOT:-}" ]; then
+    APPS_IN_DRIVE_ROOT="$HOME/Library/Mobile Documents/com~apple~CloudDocs/apps-in-drive"
+    if [ -d "$LEGACY_ICLOUD" ] && [ ! -e "$APPS_IN_DRIVE_ROOT" ]; then
+      if mount | grep -qF " on $APPS_IN_DRIVE_HOME/mnt/" || ! mv "$LEGACY_ICLOUD" "$APPS_IN_DRIVE_ROOT"; then
+        APPS_IN_DRIVE_ROOT=$LEGACY_ICLOUD
+      fi
+    fi
+  fi
 fi
-APPDRIVE_PARALLEL="${APPDRIVE_PARALLEL:-16}"
+APPS_IN_DRIVE_PARALLEL="${APPS_IN_DRIVE_PARALLEL:-16}"
 conf_cache_max=$(drive_conf_get cache_max)
-APPDRIVE_CACHE_MAX="${APPDRIVE_CACHE_MAX:-${conf_cache_max:-20G}}"
-APPDRIVE_OPEN="${APPDRIVE_OPEN:-open}"
-CACHE_DIR="$APPDRIVE_HOME/cache"
+APPS_IN_DRIVE_CACHE_MAX="${APPS_IN_DRIVE_CACHE_MAX:-${conf_cache_max:-20G}}"
+APPS_IN_DRIVE_OPEN="${APPS_IN_DRIVE_OPEN:-open}"
+CACHE_DIR="$APPS_IN_DRIVE_HOME/cache"
 
 die() {
-  printf 'appdrive: %s\n' "$*" >&2
+  printf 'apps-in-drive: %s\n' "$*" >&2
   exit 1
 }
 info() { printf '%s\n' "$*" >&2; }
-step() { if [ -n "${APPDRIVE_STEPS:-}" ]; then printf '@%s\n' "$1" >&2; fi; }
+step() { if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then printf '@%s\n' "$1" >&2; fi; }
 
 usage() {
   cat <<'EOF'
-appdrive — run macOS apps stored on a drive (iCloud Drive or an rclone remote, Cloudflare R2 for example)
+apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone remote, Cloudflare R2 for example)
 
-  appdrive pack <App.app> [--name NAME] [--band-mb N]  packs the app into an image on the drive
-  appdrive run <name> [--wait] [--evict]               mounts the image and launches the app; --evict frees space when it quits
-  appdrive mount <name> [--writable [--discard-shadow]] mounts the image, prints the mount point
-  appdrive eject <name> [--force] [--evict]            unmounts the image
-  appdrive link <name> <path>                          puts a link to the app where other software expects it
-  appdrive evict <name> [--no-release]                 frees local space (the bands stay on the drive)
-  appdrive prefetch <name>                             downloads the whole image (offline use)
-  appdrive status <name>                               details of one app
-  appdrive list                                        apps on the drive
-  appdrive use [<remote:path> | icloud]                chooses the drive (no argument: prints the current drive)
-  appdrive run <name> --update                         update session: writes into the image on the drive
-  appdrive set <name> launch <App.app | "">            app to open instead (e.g. Riot Client for LoL)
-  appdrive verify <name> [--deep]                      checks the image on the drive against its checksums (--deep: app signature)
-  appdrive check                                       checks access to the drive
-  appdrive stop                                        unmounts the rclone drive
-  appdrive list --porcelain / drive --porcelain        output for the AppDrive app
+  apps-in-drive pack <App.app> [--name NAME] [--band-mb N]  packs the app into an image on the drive
+  apps-in-drive run <name> [--wait] [--evict]               mounts the image and launches the app; --evict frees space when it quits
+  apps-in-drive mount <name> [--writable [--discard-shadow]] mounts the image, prints the mount point
+  apps-in-drive eject <name> [--force] [--evict]            unmounts the image
+  apps-in-drive link <name> <path>                          puts a link to the app where other software expects it
+  apps-in-drive evict <name> [--no-release]                 frees local space (the bands stay on the drive)
+  apps-in-drive prefetch <name>                             downloads the whole image (offline use)
+  apps-in-drive status <name>                               details of one app
+  apps-in-drive list                                        apps on the drive
+  apps-in-drive use [<remote:path> | icloud]                chooses the drive (no argument: prints the current drive)
+  apps-in-drive run <name> --update                         update session: writes into the image on the drive
+  apps-in-drive set <name> launch <App.app | "">            app to open instead (e.g. Riot Client for LoL)
+  apps-in-drive verify <name> [--deep]                      checks the image on the drive against its checksums (--deep: app signature)
+  apps-in-drive check                                       checks access to the drive
+  apps-in-drive migrate                                     finishes moving the data of an older version to the current names
+  apps-in-drive stop                                        unmounts the rclone drive
+  apps-in-drive list --porcelain / drive --porcelain        output for the Apps in Drive app
 
-Settings: ~/Library/Application Support/AppDrive/drive.conf (provider=r2|s3|rclone|icloud, endpoint, region, bucket,
-remote, cache_max). R2/S3 keys: macOS keychain (service AppDrive) or APPDRIVE_ACCESS_KEY_ID / APPDRIVE_SECRET_ACCESS_KEY.
-Variables: APPDRIVE_REMOTE (rclone remote), APPDRIVE_ROOT (iCloud folder), APPDRIVE_HOME (local data),
-           APPDRIVE_PARALLEL (simultaneous downloads), APPDRIVE_CACHE_MAX (rclone cache size, 20G by default)
+Settings: ~/Library/Application Support/apps-in-drive/drive.conf (provider=r2|s3|rclone|icloud, endpoint, region, bucket,
+remote, cache_max). R2/S3 keys: macOS keychain (service apps-in-drive) or APPS_IN_DRIVE_ACCESS_KEY_ID / APPS_IN_DRIVE_SECRET_ACCESS_KEY.
+Variables: APPS_IN_DRIVE_REMOTE (rclone remote), APPS_IN_DRIVE_ROOT (iCloud folder), APPS_IN_DRIVE_HOME (local data),
+           APPS_IN_DRIVE_PARALLEL (simultaneous downloads), APPS_IN_DRIVE_CACHE_MAX (rclone cache size, 20G by default)
 EOF
 }
 
@@ -77,26 +118,26 @@ hdi() {
   return "$rc"
 }
 
-uses_rclone() { [ -n "$APPDRIVE_REMOTE" ]; }
+uses_rclone() { [ -n "$APPS_IN_DRIVE_REMOTE" ]; }
 
 slug() {
   printf '%s' "${1%.app}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//'
 }
 
-app_dir() { printf '%s/%s' "$APPDRIVE_ROOT" "$1"; }
+app_dir() { printf '%s/%s' "$APPS_IN_DRIVE_ROOT" "$1"; }
 image_dir() { printf '%s/image' "$(app_dir "$1")"; }
 bands_dir() { printf '%s/image/bands' "$(app_dir "$1")"; }
-conf_file() { printf '%s/appdrive.conf' "$(app_dir "$1")"; }
+conf_file() { printf '%s/apps-in-drive.conf' "$(app_dir "$1")"; }
 profile_file() { printf '%s/startup-bands' "$(app_dir "$1")"; }
-mount_point() { printf '%s/mnt/%s' "$APPDRIVE_HOME" "$1"; }
-shadow_file() { printf '%s/shadows/%s.shadow' "$APPDRIVE_HOME" "$1"; }
-verified_marker() { printf '%s/state/%s.verified' "$APPDRIVE_HOME" "$1"; }
-session_marker() { printf '%s/state/%s.session' "$APPDRIVE_HOME" "$1"; }
-check_record() { printf '%s/state/%s.checked' "$APPDRIVE_HOME" "$1"; }
+mount_point() { printf '%s/mnt/%s' "$APPS_IN_DRIVE_HOME" "$1"; }
+shadow_file() { printf '%s/shadows/%s.shadow' "$APPS_IN_DRIVE_HOME" "$1"; }
+verified_marker() { printf '%s/state/%s.verified' "$APPS_IN_DRIVE_HOME" "$1"; }
+session_marker() { printf '%s/state/%s.session' "$APPS_IN_DRIVE_HOME" "$1"; }
+check_record() { printf '%s/state/%s.checked' "$APPS_IN_DRIVE_HOME" "$1"; }
 sums_file() { printf '%s/image.md5' "$(app_dir "$1")"; }
 
 image_store() {
-  if uses_rclone; then printf '%s/%s/image' "$APPDRIVE_REMOTE" "$1"; else image_dir "$1"; fi
+  if uses_rclone; then printf '%s/%s/image' "$APPS_IN_DRIVE_REMOTE" "$1"; else image_dir "$1"; fi
 }
 
 image_sums() {
@@ -110,18 +151,18 @@ image_sums() {
 
 stored_sums() {
   if uses_rclone; then
-    rclone cat "$APPDRIVE_REMOTE/$1/image.md5" 2>/dev/null || true
+    rclone cat "$APPS_IN_DRIVE_REMOTE/$1/image.md5" 2>/dev/null || true
   elif [ -f "$(sums_file "$1")" ]; then
     cat "$(sums_file "$1")"
   fi
 }
 
 write_sums() {
-  local tmp="$APPDRIVE_HOME/state/$1.md5.tmp"
-  mkdir -p "$APPDRIVE_HOME/state"
+  local tmp="$APPS_IN_DRIVE_HOME/state/$1.md5.tmp"
+  mkdir -p "$APPS_IN_DRIVE_HOME/state"
   image_sums "$(image_store "$1")" >"$tmp"
   if uses_rclone; then
-    rclone copyto "$tmp" "$APPDRIVE_REMOTE/$1/image.md5"
+    rclone copyto "$tmp" "$APPS_IN_DRIVE_REMOTE/$1/image.md5"
     rm -f "$tmp"
   else
     mv "$tmp" "$(sums_file "$1")"
@@ -129,8 +170,8 @@ write_sums() {
 }
 
 check_image() {
-  local name=$1 ref="$APPDRIVE_HOME/state/$1.md5.ref" now="$APPDRIVE_HOME/state/$1.md5.now"
-  mkdir -p "$APPDRIVE_HOME/state"
+  local name=$1 ref="$APPS_IN_DRIVE_HOME/state/$1.md5.ref" now="$APPS_IN_DRIVE_HOME/state/$1.md5.now"
+  mkdir -p "$APPS_IN_DRIVE_HOME/state"
   stored_sums "$name" >"$ref"
   if [ ! -s "$ref" ]; then
     rm -f "$ref"
@@ -144,12 +185,12 @@ check_image() {
   [ "$bad" = 0 ] || { CHECK_BAD=$bad; return 1; }
   date +%Y-%m-%dT%H:%M:%S >"$(check_record "$name")"
 }
-link_record() { printf '%s/state/%s.link' "$APPDRIVE_HOME" "$1"; }
+link_record() { printf '%s/state/%s.link' "$APPS_IN_DRIVE_HOME" "$1"; }
 
 cache_rel() {
-  case $APPDRIVE_REMOTE in
-    /*) printf 'local%s' "$APPDRIVE_REMOTE" ;;
-    *) printf '%s/%s' "${APPDRIVE_REMOTE%%:*}" "${APPDRIVE_REMOTE#*:}" ;;
+  case $APPS_IN_DRIVE_REMOTE in
+    /*) printf 'local%s' "$APPS_IN_DRIVE_REMOTE" ;;
+    *) printf '%s/%s' "${APPS_IN_DRIVE_REMOTE%%:*}" "${APPS_IN_DRIVE_REMOTE#*:}" ;;
   esac
 }
 cache_data_dir() { printf '%s/vfs/%s/%s' "$CACHE_DIR" "$(cache_rel)" "$1"; }
@@ -158,12 +199,12 @@ cache_meta_dir() { printf '%s/vfsMeta/%s/%s' "$CACHE_DIR" "$(cache_rel)" "$1"; }
 conf_get() { sed -n "s/^$2=//p" "$(conf_file "$1")" | head -n 1; }
 
 require_packed() {
-  [ -n "${1:-}" ] || die "missing app name (appdrive list)"
+  [ -n "${1:-}" ] || die "missing app name (apps-in-drive list)"
   [ -f "$(conf_file "$1")" ] || die "\"$1\" is not on the drive ($(drive_label))"
 }
 
 drive_label() {
-  if uses_rclone; then printf '%s' "$APPDRIVE_REMOTE"; else printf '%s' "$APPDRIVE_ROOT"; fi
+  if uses_rclone; then printf '%s' "$APPS_IN_DRIVE_REMOTE"; else printf '%s' "$APPS_IN_DRIVE_ROOT"; fi
 }
 
 is_mounted() {
@@ -174,15 +215,15 @@ is_mounted() {
 
 rclone_running() { pgrep -fl rclone 2>/dev/null | grep -qF -- "--cache-dir $CACHE_DIR"; }
 
-keychain_get() { security find-generic-password -s AppDrive -a "$1" -w 2>/dev/null || true; }
+keychain_get() { security find-generic-password -s apps-in-drive -a "$1" -w 2>/dev/null || true; }
 
 require_rclone() {
-  command -v rclone >/dev/null || die "rclone introuvable (brew install rclone)"
+  command -v rclone >/dev/null || die "rclone not found (brew install rclone)"
   case $PROVIDER in r2 | s3) ;; *) return 0 ;; esac
   local prefix key secret
   prefix="RCLONE_CONFIG_$(printf '%s' "$PROVIDER" | tr '[:lower:]' '[:upper:]')"
-  key=${APPDRIVE_ACCESS_KEY_ID:-$(keychain_get access_key_id)}
-  secret=${APPDRIVE_SECRET_ACCESS_KEY:-$(keychain_get secret_access_key)}
+  key=${APPS_IN_DRIVE_ACCESS_KEY_ID:-$(keychain_get access_key_id)}
+  secret=${APPS_IN_DRIVE_SECRET_ACCESS_KEY:-$(keychain_get secret_access_key)}
   export "${prefix}_TYPE=s3" "${prefix}_ENV_AUTH=false" "${prefix}_ACL=private" "${prefix}_NO_CHECK_BUCKET=true"
   export "${prefix}_ENDPOINT=$(drive_conf_get endpoint)"
   if [ "$PROVIDER" = r2 ]; then
@@ -196,31 +237,47 @@ require_rclone() {
 
 ensure_drive() {
   uses_rclone || return 0
-  is_mounted "$APPDRIVE_ROOT" && return 0
+  is_mounted "$APPS_IN_DRIVE_ROOT" && return 0
   require_rclone
-  mkdir -p "$APPDRIVE_ROOT" "$CACHE_DIR"
-  rclone nfsmount "$APPDRIVE_REMOTE" "$APPDRIVE_ROOT" \
+  mkdir -p "$APPS_IN_DRIVE_ROOT" "$CACHE_DIR"
+  rclone nfsmount "$APPS_IN_DRIVE_REMOTE" "$APPS_IN_DRIVE_ROOT" \
     --vfs-cache-mode full --cache-dir "$CACHE_DIR" \
-    --vfs-cache-max-size "$APPDRIVE_CACHE_MAX" --vfs-cache-max-age 8760h \
+    --vfs-cache-max-size "$APPS_IN_DRIVE_CACHE_MAX" --vfs-cache-max-age 8760h \
     --dir-cache-time 30s --use-server-modtime --vfs-fast-fingerprint --transfers 16 -o locallocks \
-    --daemon --log-file "$APPDRIVE_HOME/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
-    die "could not mount the drive (see $APPDRIVE_HOME/rclone.log)"
+    --daemon --log-file "$APPS_IN_DRIVE_HOME/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
+    die "could not mount the drive (see $APPS_IN_DRIVE_HOME/rclone.log)"
   local waited=0
-  until is_mounted "$APPDRIVE_ROOT"; do
-    [ "$waited" -lt 30 ] || die "the drive did not mount (see $APPDRIVE_HOME/rclone.log)"
+  until is_mounted "$APPS_IN_DRIVE_ROOT"; do
+    [ "$waited" -lt 30 ] || die "the drive did not mount (see $APPS_IN_DRIVE_HOME/rclone.log)"
     sleep 1
     waited=$((waited + 1))
   done
 }
 
+migrate_app_settings() {
+  local old
+  for old in "$APPS_IN_DRIVE_ROOT"/*/appdrive.conf; do
+    [ -f "$old" ] || continue
+    [ -e "$(dirname "$old")/apps-in-drive.conf" ] && continue
+    mv "$old" "$(dirname "$old")/apps-in-drive.conf" || info "could not rename $old to apps-in-drive.conf"
+  done
+}
+
+cmd_migrate() {
+  [ "$APPS_IN_DRIVE_HOME" != "$LEGACY_HOME" ] || die "eject the open apps first, then run apps-in-drive migrate again"
+  ensure_drive
+  migrate_app_settings
+  info "Everything uses the apps-in-drive names"
+}
+
 force_nfs_listing_refresh() {
-  mkdir "$APPDRIVE_ROOT/.appdrive-refresh" 2>/dev/null && rmdir "$APPDRIVE_ROOT/.appdrive-refresh" 2>/dev/null || true
+  mkdir "$APPS_IN_DRIVE_ROOT/.apps-in-drive-refresh" 2>/dev/null && rmdir "$APPS_IN_DRIVE_ROOT/.apps-in-drive-refresh" 2>/dev/null || true
 }
 
 stop_drive() {
   uses_rclone || return 0
-  if is_mounted "$APPDRIVE_ROOT"; then
-    umount "$APPDRIVE_ROOT" 2>/dev/null || return 1
+  if is_mounted "$APPS_IN_DRIVE_ROOT"; then
+    umount "$APPS_IN_DRIVE_ROOT" 2>/dev/null || return 1
   fi
   local waited=0
   while rclone_running && [ "$waited" -lt 20 ]; do
@@ -278,9 +335,9 @@ hydrate_list() {
   todo=$(cat)
   [ -n "$todo" ] || return 0
   n=$(printf '%s\n' "$todo" | count_lines)
-  info "$label: $n bands, $APPDRIVE_PARALLEL in parallel…"
+  info "$label: $n bands, $APPS_IN_DRIVE_PARALLEL in parallel…"
   start=$SECONDS
-  printf '%s\n' "$todo" | tr '\n' '\0' | xargs -0 -n 4 -P "$APPDRIVE_PARALLEL" cat >/dev/null
+  printf '%s\n' "$todo" | tr '\n' '\0' | xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" cat >/dev/null
   info "  done in $((SECONDS - start)) s"
 }
 
@@ -347,14 +404,14 @@ cmd_pack() {
     case $1 in
       --name) name=$2; shift 2 ;;
       --band-mb) band_mb=$2; shift 2 ;;
-      -*) die "option inconnue : $1" ;;
+      -*) die "unknown option: $1" ;;
       *) src=$1; shift ;;
     esac
   done
-  [ -n "$src" ] || die "usage : appdrive pack <App.app> [--name NOM] [--band-mb N]"
+  [ -n "$src" ] || die "usage: apps-in-drive pack <App.app> [--name NAME] [--band-mb N]"
   src=${src%/}
   case $src in *.app) ;; *) die "$src is not a .app application" ;; esac
-  [ -d "$src" ] || die "$src introuvable"
+  [ -d "$src" ] || die "$src not found"
   case $band_mb in '' | *[!0-9]*) die "--band-mb expects a number of MB" ;; esac
 
   local app
@@ -366,11 +423,11 @@ cmd_pack() {
 
   local kb out stage stage_mnt
   kb=$(du -sk "$src" | cut -f1)
-  out="$APPDRIVE_HOME/staging/$name"
-  stage="$APPDRIVE_HOME/staging/$name.sparsebundle"
-  stage_mnt="$APPDRIVE_HOME/staging/$name.mnt"
-  [ ! -e "$stage" ] && [ ! -e "$out" ] || die "a temporary image is already in $APPDRIVE_HOME/staging (delete it, then try again)"
-  mkdir -p "$APPDRIVE_HOME/staging" "$stage_mnt"
+  out="$APPS_IN_DRIVE_HOME/staging/$name"
+  stage="$APPS_IN_DRIVE_HOME/staging/$name.sparsebundle"
+  stage_mnt="$APPS_IN_DRIVE_HOME/staging/$name.mnt"
+  [ ! -e "$stage" ] && [ ! -e "$out" ] || die "a temporary image is already in $APPS_IN_DRIVE_HOME/staging (delete it, then try again)"
+  mkdir -p "$APPS_IN_DRIVE_HOME/staging" "$stage_mnt"
 
   step copy
   info "Creating the image for $app ($(human_kb "$kb"), $band_mb MB bands)…"
@@ -409,29 +466,29 @@ cmd_pack() {
     printf 'band_mb=%s\n' "$band_mb"
     printf 'source_kb=%s\n' "$kb"
     printf 'packed_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  } >"$out/appdrive.conf"
+  } >"$out/apps-in-drive.conf"
   image_sums "$out/image" >"$out/image.md5"
 
   step upload
   if uses_rclone; then
     require_rclone
-    info "Envoi vers $APPDRIVE_REMOTE/$name…"
+    info "Envoi vers $APPS_IN_DRIVE_REMOTE/$name…"
     local start=$SECONDS
-    rclone move "$out" "$APPDRIVE_REMOTE/$name" --transfers "$APPDRIVE_PARALLEL" --delete-empty-src-dirs \
+    rclone move "$out" "$APPS_IN_DRIVE_REMOTE/$name" --transfers "$APPS_IN_DRIVE_PARALLEL" --delete-empty-src-dirs \
       --stats 2s --stats-one-line --stats-log-level NOTICE ||
-      die "upload interrupted: run \"rclone move \"$out\" \"$APPDRIVE_REMOTE/$name\"\" to resume it"
+      die "upload interrupted: run \"rclone move \"$out\" \"$APPS_IN_DRIVE_REMOTE/$name\"\" to resume it"
     rmdir "$out" 2>/dev/null || true
     info "  uploaded in $((SECONDS - start)) s"
     if stop_drive; then ensure_drive; fi
     local waited=0
-    until [ -f "$APPDRIVE_ROOT/$name/appdrive.conf" ]; do
+    until [ -f "$APPS_IN_DRIVE_ROOT/$name/apps-in-drive.conf" ]; do
       force_nfs_listing_refresh
       [ "$waited" -lt 90 ] || die "\"$name\" is uploaded but does not show on the drive yet: try again in a minute"
       sleep 2
       waited=$((waited + 2))
     done
   else
-    mkdir -p "$APPDRIVE_ROOT"
+    mkdir -p "$APPS_IN_DRIVE_ROOT"
     mv "$out" "$dest"
   fi
 
@@ -445,7 +502,7 @@ cmd_pack() {
   if uses_rclone; then
     info "The original was not touched."
   else
-    info "The original was not touched. Once the iCloud upload is done: appdrive evict $name"
+    info "The original was not touched. Once the iCloud upload is done: apps-in-drive evict $name"
   fi
   printf '%s\n' "$name"
 }
@@ -456,7 +513,7 @@ cmd_mount() {
     case $1 in
       --writable) writable=1; shift ;;
       --discard-shadow) discard=1; shift ;;
-      -*) die "option inconnue : $1" ;;
+      -*) die "unknown option: $1" ;;
       *) name=$1; shift ;;
     esac
   done
@@ -471,7 +528,7 @@ cmd_mount() {
   if [ "$writable" = 1 ] && [ -e "$shadow" ] && [ "$discard" != 1 ]; then
     die "local writes exist ($shadow); use --discard-shadow to drop them"
   fi
-  mkdir -p "$mnt" "$(dirname "$shadow")" "$APPDRIVE_HOME/state"
+  mkdir -p "$mnt" "$(dirname "$shadow")" "$APPS_IN_DRIVE_HOME/state"
   local session=normal
   if [ "$writable" = 1 ]; then
     session=writable
@@ -502,7 +559,7 @@ cmd_eject() {
     case $1 in
       --force) force=-force; shift ;;
       --evict) evict=1; shift ;;
-      -*) die "option inconnue : $1" ;;
+      -*) die "unknown option: $1" ;;
       *) name=$1; shift ;;
     esac
   done
@@ -533,7 +590,7 @@ cmd_run() {
       --wait) wait=1; shift ;;
       --evict) wait=1; evict=--evict; shift ;;
       --update) wait=1; update=1; shift ;;
-      -*) die "option inconnue : $1" ;;
+      -*) die "unknown option: $1" ;;
       *) name=$1; shift ;;
     esac
   done
@@ -557,10 +614,10 @@ cmd_run() {
   info "Image mounted in $((SECONDS - start)) s, launching $(basename "$target")…"
   step open
   if [ "$wait" = 1 ]; then
-    "$APPDRIVE_OPEN" -W "$target"
+    "$APPS_IN_DRIVE_OPEN" -W "$target"
     cmd_eject "$name" ${evict:+"$evict"}
   else
-    "$APPDRIVE_OPEN" "$target"
+    "$APPS_IN_DRIVE_OPEN" "$target"
   fi
 }
 
@@ -569,7 +626,7 @@ cmd_verify() {
   while [ $# -gt 0 ]; do
     case $1 in
       --deep) deep=1; shift ;;
-      -*) die "option inconnue : $1" ;;
+      -*) die "unknown option: $1" ;;
       *) name=$1; shift ;;
     esac
   done
@@ -582,13 +639,13 @@ cmd_verify() {
   check_image "$name" || status=$?
   case $status in
     0) info "Image intact on the drive: $CHECKED_FILES files checked" ;;
-    2) die "no checksums for \"$name\" (uploaded before this version): appdrive verify $name --deep" ;;
+    2) die "no checksums for \"$name\" (uploaded before this version): apps-in-drive verify $name --deep" ;;
     *) die "$CHECK_BAD image file(s) missing or different on the drive" ;;
   esac
 }
 
 verify_signature() {
-  local name=$1 mnt="$APPDRIVE_HOME/staging/$1.verify" app
+  local name=$1 mnt="$APPS_IN_DRIVE_HOME/staging/$1.verify" app
   ! is_mounted "$(mount_point "$name")" || die "\"$name\" is mounted: eject it first"
   app=$(conf_get "$name" app)
   cloud_bands "$name" | hydrate_list "Reading the whole image"
@@ -612,10 +669,10 @@ verify_signature() {
 cmd_set() {
   local name=${1:-} key=${2:-} value=${3-}
   require_packed "$name"
-  [ "$key" = launch ] || die "usage : appdrive set <nom> launch <App.app | \"\">"
+  [ "$key" = launch ] || die "usage: apps-in-drive set <name> launch <App.app | \"\">"
   if [ -n "$value" ]; then
     value=${value%/}
-    [ -d "$value" ] || die "$value introuvable"
+    [ -d "$value" ] || die "$value not found"
   fi
   local conf tmp
   conf=$(conf_file "$name")
@@ -630,18 +687,18 @@ cmd_set() {
 cmd_link() {
   local name=${1:-} path=${2:-}
   require_packed "$name"
-  [ -n "$path" ] || die "usage: appdrive link <name> <path where the app is expected>"
+  [ -n "$path" ] || die "usage: apps-in-drive link <name> <path where the app is expected>"
   path=${path%/}
   if [ -e "$path" ] && [ ! -L "$path" ]; then
     die "$path already exists and is not a link: move or delete the original first"
   fi
-  mkdir -p "$APPDRIVE_HOME/state"
+  mkdir -p "$APPS_IN_DRIVE_HOME/state"
   ln -sfn "$(mount_point "$name")/$(conf_get "$name" app)" "$path"
   printf '%s\n' "$path" >"$(link_record "$name")"
-  info "$path now points to the image (launch with: appdrive run $name)"
+  info "$path now points to the image (launch with: apps-in-drive run $name)"
 }
 
-free_kb() { df -k "$APPDRIVE_ROOT" | awk 'END { print $4 }'; }
+free_kb() { df -k "$APPS_IN_DRIVE_ROOT" | awk 'END { print $4 }'; }
 
 # On macOS 27, evicted iCloud content keeps occupying the disk until the iCloud Drive agents restart.
 release_icloud_space() {
@@ -655,7 +712,7 @@ release_icloud_space() {
     waited=$((waited + 5))
     [ $(($(free_kb) - before)) -gt 0 ] && [ "$waited" -ge 30 ] && break
   done
-  info "  espace libre : $(human_kb "$before") → $(human_kb "$(free_kb)")"
+  info "  free space: $(human_kb "$before") → $(human_kb "$(free_kb)")"
 }
 
 evict_rclone_cache() {
@@ -672,12 +729,12 @@ cmd_evict() {
   while [ $# -gt 0 ]; do
     case $1 in
       --no-release) release=0; shift ;;
-      -*) die "option inconnue : $1" ;;
+      -*) die "unknown option: $1" ;;
       *) name=$1; shift ;;
     esac
   done
   require_packed "$name"
-  is_mounted "$(mount_point "$name")" && die "\"$name\" is mounted; run appdrive eject $name first"
+  is_mounted "$(mount_point "$name")" && die "\"$name\" is mounted; run apps-in-drive eject $name first"
   if uses_rclone; then
     evict_rclone_cache "$name"
     return 0
@@ -717,7 +774,7 @@ cmd_status() {
     printf '  startup    %s bands prefetched at launch\n' "$(count_lines <"$(profile_file "$name")")"
   fi
   if [ -f "$(link_record "$name")" ]; then
-    printf '  lien       %s\n' "$(cat "$(link_record "$name")")"
+    printf '  link       %s\n' "$(cat "$(link_record "$name")")"
   fi
   if is_mounted "$mnt"; then
     printf '  mounted on %s\n' "$mnt"
@@ -727,9 +784,9 @@ cmd_status() {
 }
 
 cmd_list() {
-  [ -d "$APPDRIVE_ROOT" ] || { info "no app on the drive ($(drive_label))"; return 0; }
+  [ -d "$APPS_IN_DRIVE_ROOT" ] || { info "no app on the drive ($(drive_label))"; return 0; }
   local conf name found=0
-  for conf in "$APPDRIVE_ROOT"/*/appdrive.conf; do
+  for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
     found=1
     name=$(basename "$(dirname "$conf")")
@@ -744,25 +801,25 @@ cmd_use() {
   local target=${1:-}
   case $target in
     '')
-      if uses_rclone; then info "drive : $APPDRIVE_REMOTE (cache local max $APPDRIVE_CACHE_MAX)"; else info "drive : iCloud Drive ($APPDRIVE_ROOT)"; fi
+      if uses_rclone; then info "drive: $APPS_IN_DRIVE_REMOTE (local cache max $APPS_IN_DRIVE_CACHE_MAX)"; else info "drive: iCloud Drive ($APPS_IN_DRIVE_ROOT)"; fi
       return 0
       ;;
     icloud) ;;
     /* | *:*)
-      command -v rclone >/dev/null || die "rclone introuvable (brew install rclone)"
-      rclone lsf --max-depth 1 "$target" >/dev/null || die "$target inaccessible (rclone config ?)"
+      command -v rclone >/dev/null || die "rclone not found (brew install rclone)"
+      rclone lsf --max-depth 1 "$target" >/dev/null || die "$target unreachable (rclone config?)"
       ;;
-    *) die "usage : appdrive use <remote:chemin> | icloud" ;;
+    *) die "usage: apps-in-drive use <remote:path> | icloud" ;;
   esac
   stop_drive || die "images are mounted from the current drive: eject them first"
-  mkdir -p "$APPDRIVE_HOME"
-  rm -f "$APPDRIVE_HOME/remote"
+  mkdir -p "$APPS_IN_DRIVE_HOME"
+  rm -f "$APPS_IN_DRIVE_HOME/remote"
   if [ "$target" = icloud ]; then
-    printf 'provider=icloud\ncache_max=%s\n' "$APPDRIVE_CACHE_MAX" >"$DRIVE_CONF"
-    info "drive : iCloud Drive"
+    printf 'provider=icloud\ncache_max=%s\n' "$APPS_IN_DRIVE_CACHE_MAX" >"$DRIVE_CONF"
+    info "drive: iCloud Drive"
   else
-    printf 'provider=rclone\nremote=%s\ncache_max=%s\n' "${target%/}" "$APPDRIVE_CACHE_MAX" >"$DRIVE_CONF"
-    info "drive : ${target%/}"
+    printf 'provider=rclone\nremote=%s\ncache_max=%s\n' "${target%/}" "$APPS_IN_DRIVE_CACHE_MAX" >"$DRIVE_CONF"
+    info "drive: ${target%/}"
   fi
 }
 
@@ -772,36 +829,36 @@ cmd_stop() {
 
 cmd_check() {
   if ! uses_rclone; then
-    [ -d "$APPDRIVE_ROOT" ] || mkdir -p "$APPDRIVE_ROOT" || die "dossier iCloud inaccessible : $APPDRIVE_ROOT"
+    [ -d "$APPS_IN_DRIVE_ROOT" ] || mkdir -p "$APPS_IN_DRIVE_ROOT" || die "iCloud folder unreachable: $APPS_IN_DRIVE_ROOT"
     printf 'iCloud Drive accessible\n'
     return 0
   fi
   require_rclone
   local probe count
   probe=$(mktemp)
-  printf 'appdrive\n' >"$probe"
-  count=$(rclone lsf --dirs-only --max-depth 1 "$APPDRIVE_REMOTE" 2>/dev/null | count_lines) ||
-    die "drive unreachable ($APPDRIVE_REMOTE): check the address, the bucket and the keys"
-  rclone copyto "$probe" "$APPDRIVE_REMOTE/.appdrive-probe" 2>/dev/null &&
-    [ "$(rclone cat "$APPDRIVE_REMOTE/.appdrive-probe" 2>/dev/null)" = appdrive ] &&
-    rclone deletefile "$APPDRIVE_REMOTE/.appdrive-probe" 2>/dev/null ||
-    { rm -f "$probe"; die "read-only or write refused on $APPDRIVE_REMOTE: the key needs the Object Read & Write permission"; }
+  printf 'apps-in-drive\n' >"$probe"
+  count=$(rclone lsf --dirs-only --max-depth 1 "$APPS_IN_DRIVE_REMOTE" 2>/dev/null | count_lines) ||
+    die "drive unreachable ($APPS_IN_DRIVE_REMOTE): check the address, the bucket and the keys"
+  rclone copyto "$probe" "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>/dev/null &&
+    [ "$(rclone cat "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>/dev/null)" = apps-in-drive ] &&
+    rclone deletefile "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>/dev/null ||
+    { rm -f "$probe"; die "read-only or write refused on $APPS_IN_DRIVE_REMOTE: the key needs the Object Read & Write permission"; }
   rm -f "$probe"
   printf 'Connection OK: read and write, %s app(s) on the drive\n' "$count"
 }
 
 cmd_drive() {
-  [ "${1:-}" = --porcelain ] || die "usage : appdrive drive --porcelain"
-  local remote=$APPDRIVE_ROOT cache_kb=0
-  uses_rclone && remote=$APPDRIVE_REMOTE
+  [ "${1:-}" = --porcelain ] || die "usage: apps-in-drive drive --porcelain"
+  local remote=$APPS_IN_DRIVE_ROOT cache_kb=0
+  uses_rclone && remote=$APPS_IN_DRIVE_REMOTE
   [ -d "$CACHE_DIR/vfs" ] && cache_kb=$(du -sk "$CACHE_DIR/vfs" | cut -f1)
-  printf '%s\t%s\t%s\t%s\t%s\n' "$PROVIDER" "$remote" "$cache_kb" "$APPDRIVE_CACHE_MAX" \
+  printf '%s\t%s\t%s\t%s\t%s\n' "$PROVIDER" "$remote" "$cache_kb" "$APPS_IN_DRIVE_CACHE_MAX" \
     "$(df -k "$HOME" | awk 'END { print $4 }')"
 }
 
 list_porcelain() {
   local conf name mnt shadow_kb drive_kb link checked sums
-  for conf in "$APPDRIVE_ROOT"/*/appdrive.conf; do
+  for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
     name=$(basename "$(dirname "$conf")")
     mnt=0
@@ -830,7 +887,8 @@ main() {
     stop) cmd_stop; return 0 ;;
     check) cmd_check; return 0 ;;
     drive) cmd_drive "$@"; return 0 ;;
-    pack | mount | eject | run | evict | link | prefetch | status | list | set | verify) ensure_drive ;;
+    migrate) cmd_migrate; return 0 ;;
+    pack | mount | eject | run | evict | link | prefetch | status | list | set | verify) ensure_drive; migrate_app_settings ;;
     *) usage >&2; exit 1 ;;
   esac
   case $cmd in

@@ -1,19 +1,19 @@
-import AppDriveCore
+import AppsInDriveCore
 import AppKit
 import SwiftUI
 
 @main
-struct AppDriveApp: App {
+struct AppsInDriveApp: App {
   @State private var drive = DriveStore()
   @State private var macApps = MacAppsStore()
 
   var body: some Scene {
-    Window("AppDrive", id: "main") {
+    Window("Apps in Drive", id: "main") {
       ContentView(drive: drive, macApps: macApps)
         .frame(minWidth: 900, minHeight: 560)
     }
     .defaultSize(width: 1180, height: 760)
-    MenuBarExtra("AppDrive", systemImage: "externaldrive.badge.icloud") {
+    MenuBarExtra("Apps in Drive", systemImage: "externaldrive.badge.icloud") {
       MenuBarContent(
         apps: drive.apps,
         busy: Set(drive.activities.keys),
@@ -39,12 +39,12 @@ struct MenuBarContent: View {
         .disabled(busy.contains(app.name))
     }
     Divider()
-    Button("Open AppDrive") {
+    Button("Open Apps in Drive") {
       openWindow(id: "main")
       NSApp.activate()
     }
     Button("Refresh", action: onRefresh)
     Divider()
-    Button("Quit AppDrive") { NSApp.terminate(nil) }
+    Button("Quit Apps in Drive") { NSApp.terminate(nil) }
   }
 }

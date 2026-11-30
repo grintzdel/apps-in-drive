@@ -1,0 +1,58 @@
+import Foundation
+import Security
+
+public enum Keychain {
+  public static let service = "apps-in-drive"
+  public static let legacyService = "AppDrive"
+  static let accessKeyAccount = "access_key_id"
+  static let secretAccount = "secret_access_key"
+
+  public static func storageKeys(service: String = service) -> StorageKeys? {
+    guard let key = read(accessKeyAccount, service: service), let secret = read(secretAccount, service: service)
+    else { return nil }
+    return StorageKeys(accessKeyID: key, secretAccessKey: secret)
+  }
+
+  public static func save(_ keys: StorageKeys, service: String = service) throws {
+    try write(keys.accessKeyID, account: accessKeyAccount, service: service)
+    try write(keys.secretAccessKey, account: secretAccount, service: service)
+  }
+
+  public static func deleteStorageKeys(service: String = service) {
+    for account in [accessKeyAccount, secretAccount] {
+      SecItemDelete(query(account, service: service) as CFDictionary)
+    }
+  }
+
+  public static func migrate(from legacy: String = legacyService, to current: String = service) {
+    guard let keys = storageKeys(service: legacy) else { return }
+    if storageKeys(service: current) == nil {
+      guard (try? save(keys, service: current)) != nil else { return }
+    }
+    deleteStorageKeys(service: legacy)
+  }
+
+  private static func query(_ account: String, service: String) -> [String: Any] {
+    [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
+  }
+
+  private static func read(_ account: String, service: String) -> String? {
+    var q = query(account, service: service)
+    q[kSecReturnData as String] = true
+    q[kSecMatchLimit as String] = kSecMatchLimitOne
+    var result: CFTypeRef?
+    guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
+    return String(data: data, encoding: .utf8)
+  }
+
+  private static func write(_ value: String, account: String, service: String) throws {
+    SecItemDelete(query(account, service: service) as CFDictionary)
+    var q = query(account, service: service)
+    q[kSecValueData as String] = Data(value.utf8)
+    q[kSecAttrLabel as String] = "Apps in Drive (\(account))"
+    let status = SecItemAdd(q as CFDictionary, nil)
+    guard status == errSecSuccess else {
+      throw EngineError(message: "keychain: could not save (\(status))")
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import AppDriveCore
+@testable import AppsInDriveCore
 
 @Suite struct PorcelainTests {
   @Test func parsesOneAppPerLine() {
@@ -24,8 +24,8 @@ import Testing
   }
 
   @Test func parsesTheDriveSummary() {
-    let summary = Porcelain.drive("r2\tr2:appdrive\t2420796\t20G\t54000000\n")
-    #expect(summary == DriveSummary(kind: "r2", remote: "r2:appdrive", cacheKB: 2_420_796, cacheMax: "20G", freeKB: 54_000_000))
+    let summary = Porcelain.drive("r2\tr2:apps-in-drive\t2420796\t20G\t54000000\n")
+    #expect(summary == DriveSummary(kind: "r2", remote: "r2:apps-in-drive", cacheKB: 2_420_796, cacheMax: "20G", freeKB: 54_000_000))
   }
 }
 
@@ -33,7 +33,7 @@ import Testing
   @Test func roundTripsThroughTheConfFile() {
     let settings = DriveSettings(
       provider: .r2, endpoint: "https://abc.r2.cloudflarestorage.com", region: "auto",
-      bucket: "appdrive", remote: "", cacheMax: "20G")
+      bucket: "apps-in-drive", remote: "", cacheMax: "20G")
     #expect(DriveSettings.parse(settings.serialized) == settings)
   }
 
@@ -57,9 +57,9 @@ import Testing
 
 @Suite struct R2AddressTests {
   @Test func acceptsTheS3AddressWithTheBucket() {
-    let parsed = R2Address.parse("https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/appdrive")
+    let parsed = R2Address.parse("https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/apps-in-drive")
     #expect(parsed?.endpoint == "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com")
-    #expect(parsed?.bucket == "appdrive")
+    #expect(parsed?.bucket == "apps-in-drive")
   }
 
   @Test func acceptsTheS3AddressAlone() {
@@ -79,7 +79,7 @@ import Testing
   }
 
   @Test func rejectsAnythingElse() {
-    #expect(R2Address.parse("https://example.com/appdrive") == nil)
+    #expect(R2Address.parse("https://example.com/apps-in-drive") == nil)
     #expect(R2Address.parse("hello") == nil)
   }
 }
@@ -123,7 +123,7 @@ import Testing
 
 @Suite struct InstalledAppsTests {
   @Test func listsRealAppsAndSkipsLinksAndAppleApps() throws {
-    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("appdrive-scan-\(UUID().uuidString)")
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("apps-in-drive-scan-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: dir) }
     try makeApp(in: dir, name: "Big Game", bundleID: "io.example.game", version: "4.2", payloadBytes: 3_000_000)
     try makeApp(in: dir, name: "Notes Clone", bundleID: "com.apple.fake", version: "1", payloadBytes: 10)
@@ -158,19 +158,19 @@ import Testing
 
   @Test func passesStorageKeysOnlyWhenGiven() {
     let withKeys = EngineEnvironment.make(base: [:], keys: StorageKeys(accessKeyID: "AK", secretAccessKey: "SK"))
-    #expect(withKeys["APPDRIVE_ACCESS_KEY_ID"] == "AK")
-    #expect(withKeys["APPDRIVE_SECRET_ACCESS_KEY"] == "SK")
-    #expect(EngineEnvironment.make(base: [:], keys: nil)["APPDRIVE_ACCESS_KEY_ID"] == nil)
+    #expect(withKeys["APPS_IN_DRIVE_ACCESS_KEY_ID"] == "AK")
+    #expect(withKeys["APPS_IN_DRIVE_SECRET_ACCESS_KEY"] == "SK")
+    #expect(EngineEnvironment.make(base: [:], keys: nil)["APPS_IN_DRIVE_ACCESS_KEY_ID"] == nil)
   }
 
   @Test func asksTheEngineToAnnounceItsSteps() {
-    #expect(EngineEnvironment.make(base: [:], keys: nil)["APPDRIVE_STEPS"] == "1")
+    #expect(EngineEnvironment.make(base: [:], keys: nil)["APPS_IN_DRIVE_STEPS"] == "1")
   }
 
   @Test func dropsOverridesThatWouldBypassDriveConf() {
-    let env = EngineEnvironment.make(base: ["APPDRIVE_REMOTE": "x:y", "APPDRIVE_ROOT": "/tmp"], keys: nil)
-    #expect(env["APPDRIVE_REMOTE"] == nil)
-    #expect(env["APPDRIVE_ROOT"] == nil)
+    let env = EngineEnvironment.make(base: ["APPS_IN_DRIVE_REMOTE": "x:y", "APPS_IN_DRIVE_ROOT": "/tmp"], keys: nil)
+    #expect(env["APPS_IN_DRIVE_REMOTE"] == nil)
+    #expect(env["APPS_IN_DRIVE_ROOT"] == nil)
   }
 }
 
@@ -212,7 +212,7 @@ import Testing
   @Test func ignoresOrdinaryLines() {
     var progress = MoveProgress()
     progress.read("@upload")
-    progress.read("Envoi vers r2:appdrive/teamfight-tactics…")
+    progress.read("Envoi vers r2:apps-in-drive/teamfight-tactics…")
     #expect(progress.step == .upload)
     #expect(progress.fraction == nil)
   }
@@ -265,7 +265,7 @@ import Testing
     let script = FileManager.default.temporaryDirectory.appendingPathComponent("engine-stream-\(UUID().uuidString).sh")
     try "printf 'starting\\n' >&2\nprintf '@open\\n' >&2\nsleep 5\n".write(to: script, atomically: true, encoding: .utf8)
     defer { try? FileManager.default.removeItem(at: script) }
-    let engine = AppDriveEngine(script: script, environment: { [:] })
+    let engine = AppsInDriveEngine(script: script, environment: { [:] })
     let start = Date()
     var elapsed: TimeInterval?
     for try await line in engine.lines([]) where line == "@open" {
@@ -273,5 +273,28 @@ import Testing
       break
     }
     #expect(try #require(elapsed) < 2)
+  }
+}
+
+@Suite(.serialized) struct KeychainMigrationTests {
+  let legacy = "apps-in-drive-test-legacy-\(UUID().uuidString)"
+  let current = "apps-in-drive-test-\(UUID().uuidString)"
+  let keys = StorageKeys(accessKeyID: "AK", secretAccessKey: "SK")
+
+  @Test func movesKeysFromTheLegacyService() throws {
+    defer { Keychain.deleteStorageKeys(service: legacy); Keychain.deleteStorageKeys(service: current) }
+    try Keychain.save(keys, service: legacy)
+    Keychain.migrate(from: legacy, to: current)
+    #expect(Keychain.storageKeys(service: current) == keys)
+    #expect(Keychain.storageKeys(service: legacy) == nil)
+  }
+
+  @Test func keepsKeysAlreadySavedUnderTheCurrentService() throws {
+    defer { Keychain.deleteStorageKeys(service: legacy); Keychain.deleteStorageKeys(service: current) }
+    let newer = StorageKeys(accessKeyID: "AK2", secretAccessKey: "SK2")
+    try Keychain.save(keys, service: legacy)
+    try Keychain.save(newer, service: current)
+    Keychain.migrate(from: legacy, to: current)
+    #expect(Keychain.storageKeys(service: current) == newer)
   }
 }

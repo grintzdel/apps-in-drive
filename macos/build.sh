@@ -2,27 +2,28 @@
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-OUT="$HERE/build/AppDrive.app"
+APP_NAME="Apps in Drive"
+OUT="$HERE/build/$APP_NAME.app"
 VERSION=$(date +%Y.%m.%d)
 
 cd "$HERE"
-swift build -c release --product AppDrive
-BIN=$(swift build -c release --product AppDrive --show-bin-path)/AppDrive
+swift build -c release --product AppsInDrive
+BIN=$(swift build -c release --product AppsInDrive --show-bin-path)/AppsInDrive
 
 rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
-cp "$BIN" "$OUT/Contents/MacOS/AppDrive"
-cp "$HERE/../bin/appdrive" "$OUT/Contents/Resources/appdrive"
+cp "$BIN" "$OUT/Contents/MacOS/AppsInDrive"
+cp "$HERE/../bin/apps-in-drive" "$OUT/Contents/Resources/apps-in-drive"
 cat >"$OUT/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleExecutable</key><string>AppDrive</string>
-  <key>CFBundleIdentifier</key><string>io.appdrive.AppDrive</string>
-  <key>CFBundleName</key><string>AppDrive</string>
-  <key>CFBundleDisplayName</key><string>AppDrive</string>
-  <key>CFBundleDevelopmentRegion</key><string>fr</string>
-  <key>CFBundleLocalizations</key><array><string>fr</string></array>
+  <key>CFBundleExecutable</key><string>AppsInDrive</string>
+  <key>CFBundleIdentifier</key><string>io.apps-in-drive.app</string>
+  <key>CFBundleName</key><string>$APP_NAME</string>
+  <key>CFBundleDisplayName</key><string>$APP_NAME</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string></array>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
@@ -34,10 +35,12 @@ PLIST
 codesign --force --sign - "$OUT" >/dev/null
 
 if [ "${1:-}" = --install ]; then
-  DEST="$HOME/Applications/AppDrive.app"
+  DEST="$HOME/Applications/$APP_NAME.app"
+  LEGACY="$HOME/Applications/AppDrive.app"
+  pkill -x AppsInDrive 2>/dev/null || true
   pkill -x AppDrive 2>/dev/null || true
   mkdir -p "$HOME/Applications"
-  rm -rf "$DEST"
+  rm -rf "$DEST" "$LEGACY"
   ditto "$OUT" "$DEST"
   OUT=$DEST
 fi

@@ -1,4 +1,4 @@
-import AppDriveCore
+import AppsInDriveCore
 import AppKit
 import SwiftUI
 
@@ -74,7 +74,7 @@ struct ContentView: View {
         })
     }
     .alert(
-      "AppDrive",
+      "Apps in Drive",
       isPresented: Binding(get: { drive.error != nil }, set: { if !$0 { drive.error = nil } }),
       actions: { Button("OK") { drive.error = nil } },
       message: { Text(drive.error ?? "") })

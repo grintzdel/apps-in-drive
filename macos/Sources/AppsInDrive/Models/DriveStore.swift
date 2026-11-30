@@ -1,4 +1,4 @@
-import AppDriveCore
+import AppsInDriveCore
 import AppKit
 import Foundation
 import Observation
@@ -21,11 +21,12 @@ final class DriveStore {
   var error: String?
 
   let home: URL
-  private let engine: AppDriveEngine
+  private let engine: AppsInDriveEngine
 
-  init(home: URL = AppDriveHome.url, script: URL = AppDriveHome.script) {
+  init(home: URL = AppsInDriveHome.url, script: URL = AppsInDriveHome.script) {
     self.home = home
-    self.engine = AppDriveEngine(script: script) {
+    Keychain.migrate()
+    self.engine = AppsInDriveEngine(script: script) {
       EngineEnvironment.make(base: ProcessInfo.processInfo.environment, keys: Keychain.storageKeys())
     }
     loadSettings()
@@ -54,6 +55,7 @@ final class DriveStore {
     } catch {
       self.error = error.localizedDescription
     }
+    if !hasLoaded { loadSettings() }
     hasLoaded = true
   }
 
@@ -168,7 +170,7 @@ final class DriveStore {
       }
     }
     let freed = sizeBytes.map { " to get back \(Bytes.text($0))" } ?? ""
-    notice = "\(app.name) is uninstalled from the Mac and can still be launched from AppDrive. Empty the Trash\(freed)."
+    notice = "\(app.name) is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash\(freed)."
     return true
   }
 
@@ -246,13 +248,13 @@ final class DriveStore {
   }
 }
 
-enum AppDriveHome {
+enum AppsInDriveHome {
   static let url = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Application Support/AppDrive")
+    .appendingPathComponent("Library/Application Support/apps-in-drive")
 
   static var script: URL {
-    if let override = ProcessInfo.processInfo.environment["APPDRIVE_BIN"] { return URL(fileURLWithPath: override) }
-    return Bundle.main.url(forResource: "appdrive", withExtension: nil) ?? URL(fileURLWithPath: "/usr/local/bin/appdrive")
+    if let override = ProcessInfo.processInfo.environment["APPS_IN_DRIVE_BIN"] { return URL(fileURLWithPath: override) }
+    return Bundle.main.url(forResource: "apps-in-drive", withExtension: nil) ?? URL(fileURLWithPath: "/usr/local/bin/apps-in-drive")
   }
 }
 

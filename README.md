@@ -6,19 +6,19 @@ Run macOS apps whose files stay on a drive: iCloud Drive, or any storage rclone 
 
 Two kinds of drive:
 
-- **iCloud Drive** (default): the `AppDrive` folder in iCloud Drive, managed by macOS.
-- **rclone remote** (`appdrive use r2:appdrive`): `appdrive` mounts the remote in `~/Library/Application Support/AppDrive/drive` with `rclone nfsmount`, and keeps the bands it reads in a bounded local cache (`APPDRIVE_CACHE_MAX`, 20 GB by default). The least recently read bands leave the cache when it is full, and `evict` empties it for one app. Throughput and freed space are predictable, unlike iCloud (see Limits).
+- **iCloud Drive** (default): the `apps-in-drive` folder in iCloud Drive, managed by macOS.
+- **rclone remote** (`apps-in-drive use r2:apps-in-drive`): `apps-in-drive` mounts the remote in `~/Library/Application Support/apps-in-drive/drive` with `rclone nfsmount`, and keeps the bands it reads in a bounded local cache (`APPS_IN_DRIVE_CACHE_MAX`, 20 GB by default). The least recently read bands leave the cache when it is full, and `evict` empties it for one app. Throughput and freed space are predictable, unlike iCloud (see Limits).
 
 ```
-iCloud Drive/AppDrive/<name>/
+iCloud Drive/apps-in-drive/<name>/
 ├── image/              disk image (sparsebundle) split into 8 MB bands
 │   └── bands/0 1 2 …   each band is an iCloud file, downloaded only when read
-├── appdrive.conf       app name, bundle id, version
+├── apps-in-drive.conf       app name, bundle id, version
 └── startup-bands       bands read at startup, prefetched in parallel on later launches
 
-~/Library/Application Support/AppDrive/
+~/Library/Application Support/apps-in-drive/
 ├── drive/              rclone remote mount (rclone drive only)
-├── cache/              bands read, capped at APPDRIVE_CACHE_MAX (rclone drive only)
+├── cache/              bands read, capped at APPS_IN_DRIVE_CACHE_MAX (rclone drive only)
 ├── mnt/<name>/         image mount point
 ├── shadows/<name>.shadow  writes made by the app: they stay on the Mac, the image on the drive is never modified
 └── state/<name>.verified  the app has already been checked by macOS on this Mac
@@ -30,8 +30,8 @@ iCloud Drive/AppDrive/<name>/
 
 ## Launches
 
-- **First launch on a Mac**: macOS checks the app's signature and reads all of its files to do so. `appdrive` therefore downloads the whole image in parallel before launching the app. This happens again after an update (`mount --writable`).
-- **Later launches**: `appdrive` prefetches in parallel the bands read during previous sessions, then launches the app. Bands read are found through their access date on iCloud (reset before each mount), and on rclone as the ones that entered the cache during the session.
+- **First launch on a Mac**: macOS checks the app's signature and reads all of its files to do so. `apps-in-drive` therefore downloads the whole image in parallel before launching the app. This happens again after an update (`mount --writable`).
+- **Later launches**: `apps-in-drive` prefetches in parallel the bands read during previous sessions, then launches the app. Bands read are found through their access date on iCloud (reset before each mount), and on rclone as the ones that entered the cache during the session.
 
 Measurements with GoLand (3.9 GB, 498 bands), cold, meaning with 0 bytes on the Mac at the start:
 
@@ -55,14 +55,14 @@ On R2 there is no need to run `evict` after each session: the cache is capped an
 ## Usage
 
 ```bash
-bin/appdrive use r2:appdrive                  # once: apps on R2 ("use icloud" to go back)
-bin/appdrive pack ~/Applications/GoLand.app   # creates the image on the drive (the original is not touched)
-bin/appdrive evict goland                     # frees local space (iCloud: once the upload is done)
-bin/appdrive run goland                       # mounts the image and launches the app
-bin/appdrive eject goland --evict             # unmounts, records the bands read, frees local space
-bin/appdrive run goland --evict               # launches, waits for the app to quit, then unmounts and frees space
-bin/appdrive status goland
-bin/appdrive list
+bin/apps-in-drive use r2:apps-in-drive                  # once: apps on R2 ("use icloud" to go back)
+bin/apps-in-drive pack ~/Applications/GoLand.app   # creates the image on the drive (the original is not touched)
+bin/apps-in-drive evict goland                     # frees local space (iCloud: once the upload is done)
+bin/apps-in-drive run goland                       # mounts the image and launches the app
+bin/apps-in-drive eject goland --evict             # unmounts, records the bands read, frees local space
+bin/apps-in-drive run goland --evict               # launches, waits for the app to quit, then unmounts and frees space
+bin/apps-in-drive status goland
+bin/apps-in-drive list
 ```
 
 After the first successful `evict`, the original can be deleted by hand to get the space back.
@@ -70,17 +70,18 @@ After the first successful `evict`, the original can be deleted by hand to get t
 For an app that other software looks for at a specific place (League of Legends and the Riot client, for example), rename the original, then:
 
 ```bash
-bin/appdrive link lol "/Applications/League of Legends.app"   # link to the mounted image
+bin/apps-in-drive link lol "/Applications/League of Legends.app"   # link to the mounted image
 ```
 
-The link leads nowhere while the image is not mounted: launch the app with `appdrive run`, not directly.
+The link leads nowhere while the image is not mounted: launch the app with `apps-in-drive run`, not directly.
 
 Other commands:
 - `prefetch <name>` downloads the whole image, for offline use.
 - `evict <name> --no-release` removes the bands from the Mac without restarting the iCloud Drive processes (see Limits).
 - `mount <name> --writable` writes directly into the image on the drive, to apply an app update. Only the modified bands are uploaded again. If writes remain in the shadow file, add `--discard-shadow`: they will be dropped.
+- `migrate` finishes moving the data of an older version to the current names. It runs on its own with every command; run it by hand only when a command asks you to eject your apps first.
 
-Variables: `APPDRIVE_ROOT` (folder on the drive), `APPDRIVE_HOME` (local data), `APPDRIVE_PARALLEL` (simultaneous downloads, 16 by default).
+Variables: `APPS_IN_DRIVE_ROOT` (folder on the drive), `APPS_IN_DRIVE_HOME` (local data), `APPS_IN_DRIVE_PARALLEL` (simultaneous downloads, 16 by default).
 
 ## Limits
 
@@ -89,7 +90,7 @@ Variables: `APPDRIVE_ROOT` (folder on the drive), `APPDRIVE_HOME` (local data), 
 - iCloud takes about 1 s per band when the app requests them one by one. Parallel prefetch makes a cold launch acceptable when iCloud keeps up: 2.4 GB in 33 s one morning, but 18 min the afternoon of the same day, on a 343 Mbit/s connection.
 - On macOS 27, a file removed from the Mac by iCloud (`brctl evict`) keeps taking disk space. The space comes back when the Mac restarts, or after restarting the `bird`, `fileproviderd` and `cloudd` processes — which `evict` does — sometimes only a few minutes later.
 - iCloud may remove prefetched bands by itself during a session: they are downloaded again when read.
-- rclone drive: `rclone` must be installed (`brew install rclone`) and the remote configured (`rclone config`). The remote is mounted by the first command and stays mounted. For an app larger than the cache (LoL: 39 GB), the full download of the first launch exceeds `APPDRIVE_CACHE_MAX`: the oldest bands leave the cache and may be downloaded again during the macOS check.
+- rclone drive: `rclone` must be installed (`brew install rclone`) and the remote configured (`rclone config`). The remote is mounted by the first command and stays mounted. For an app larger than the cache (LoL: 39 GB), the full download of the first launch exceeds `APPS_IN_DRIVE_CACHE_MAX`: the oldest bands leave the cache and may be downloaded again during the macOS check.
 - Direct access to iCloud by rclone (without the macOS client) has been refused by Apple since late 2025 (error 400 at login).
 - Apps with anti-cheat, or that check their install path, may refuse to run from a mounted image.
 
