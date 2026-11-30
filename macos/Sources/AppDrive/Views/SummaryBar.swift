@@ -10,17 +10,17 @@ struct SummaryBar: View {
   var body: some View {
     HStack(spacing: 28) {
       stat("Drive", providerLabel, detail: summary?.remote)
-      stat("Sur le drive", Bytes.text(kb: driveKB), detail: appCount == 1 ? "1 app" : "\(appCount) apps")
+      stat("On the drive", Bytes.text(kb: driveKB), detail: appCount == 1 ? "1 app" : "\(appCount) apps")
       if let summary, summary.kind != "icloud" {
         VStack(alignment: .leading, spacing: 4) {
-          Text("Cache sur le Mac").font(.caption).foregroundStyle(.secondary)
-          Text("\(Bytes.text(kb: summary.cacheKB)) sur \(CacheSize.label(summary.cacheMax)) max").font(.headline).fixedSize()
+          Text("Cache on the Mac").font(.caption).foregroundStyle(.secondary)
+          Text("\(Bytes.text(kb: summary.cacheKB)) of \(CacheSize.label(summary.cacheMax)) max").font(.headline).fixedSize()
           ProgressView(value: min(Double(summary.cacheKB * 1024), Double(CacheSize.bytes(summary.cacheMax))),
             total: Double(max(CacheSize.bytes(summary.cacheMax), 1)))
             .frame(width: 160)
         }
       }
-      stat("Libre sur le Mac", summary.map { Bytes.text(kb: $0.freeKB) } ?? "—", detail: nil)
+      stat("Free on the Mac", summary.map { Bytes.text(kb: $0.freeKB) } ?? "—", detail: nil)
       Spacer()
     }
     .padding(.horizontal, 20)
@@ -47,6 +47,6 @@ enum CacheSize {
 
   static func label(_ value: String) -> String {
     guard let unit = value.last, "MGT".contains(unit), let n = Int(value.dropLast()) else { return value }
-    return "\(n) \(["M": "Mo", "G": "Go", "T": "To"][unit] ?? "")"
+    return "\(n) \(["M": "MB", "G": "GB", "T": "TB"][unit] ?? "")"
   }
 }

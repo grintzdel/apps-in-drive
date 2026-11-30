@@ -32,19 +32,19 @@ struct MenuBarContent: View {
 
   var body: some View {
     if apps.isEmpty {
-      Text("Aucune app sur le drive")
+      Text("No app on the drive")
     }
     ForEach(apps) { app in
-      Button(busy.contains(app.name) ? "\(app.displayName) (en cours)" : "Lancer \(app.displayName)") { onLaunch(app) }
+      Button(busy.contains(app.name) ? "\(app.displayName) (working)" : "Launch \(app.displayName)") { onLaunch(app) }
         .disabled(busy.contains(app.name))
     }
     Divider()
-    Button("Ouvrir AppDrive") {
+    Button("Open AppDrive") {
       openWindow(id: "main")
       NSApp.activate()
     }
-    Button("Actualiser", action: onRefresh)
+    Button("Refresh", action: onRefresh)
     Divider()
-    Button("Quitter AppDrive") { NSApp.terminate(nil) }
+    Button("Quit AppDrive") { NSApp.terminate(nil) }
   }
 }

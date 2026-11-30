@@ -99,7 +99,7 @@ import Testing
   }
 
   @Test func ignoresOtherLines() {
-    #expect(RcloneProgress.fraction(in: "Copie de l'app dans l'image…") == nil)
+    #expect(RcloneProgress.fraction(in: "Copying the app into the image…") == nil)
   }
 }
 

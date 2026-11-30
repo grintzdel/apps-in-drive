@@ -155,7 +155,7 @@ check "the startup list holds only the blocks read, not the whole image" test "$
 if [ "$BACKEND" = rclone ]; then
   "$BIN" evict hello-world >/dev/null 2>&1
   check "evict empties the local cache of the app" test "$(cached_kb)" -lt 1000
-  check "status reports nothing left on the Mac" sh -c '"$0" status hello-world | grep -q "0.0 Ko sur le Mac"' "$BIN"
+  check "status reports nothing left on the Mac" sh -c '"$0" status hello-world | grep -q "0.0 KB on the Mac"' "$BIN"
   MNT=$("$BIN" mount hello-world)
   cached=$(cached_kb)
   check "a later mount only downloads the startup blocks" test "$cached" -gt 0 -a "$cached" -lt 10000

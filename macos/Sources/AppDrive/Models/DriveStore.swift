@@ -76,28 +76,28 @@ final class DriveStore {
   func verify(_ app: DriveApp) {
     let arguments = app.hasFingerprint ? ["verify", app.name] : ["verify", app.name, "--deep"]
     let label = app.hasFingerprint
-      ? "Contrôle de \(app.displayName) sur le drive…"
-      : "Vérification complète de \(app.displayName) (lecture de toute l'app)…"
+      ? "Checking \(app.displayName) on the drive…"
+      : "Full check of \(app.displayName) (reads the whole app)…"
     perform(app.name, label: label, arguments) { last in
-      self.notice = "\(app.displayName) : \(last ?? "image contrôlée")."
+      self.notice = "\(app.displayName): \(last ?? "image checked")."
     }
   }
 
   func update(_ app: DriveApp) {
-    perform(app.name, label: "Mise à jour de \(app.displayName) : lance-la, laisse-la se mettre à jour, puis quitte-la",
+    perform(app.name, label: "Updating \(app.displayName): launch it, let it update, then quit it",
       ["run", app.name, "--update"])
   }
 
   func eject(_ app: DriveApp) {
-    perform(app.name, label: "Démontage de \(app.displayName)…", ["eject", app.name, "--force"])
+    perform(app.name, label: "Unmounting \(app.displayName)…", ["eject", app.name, "--force"])
   }
 
   func evict(_ app: DriveApp) {
-    perform(app.name, label: "Libération de l'espace de \(app.displayName)…", ["evict", app.name])
+    perform(app.name, label: "Freeing up space for \(app.displayName)…", ["evict", app.name])
   }
 
   func setLauncher(_ launcher: URL?, for app: DriveApp) {
-    perform(app.name, label: "Réglage du lanceur…", ["set", app.name, "launch", launcher?.path ?? ""])
+    perform(app.name, label: "Setting the launcher…", ["set", app.name, "launch", launcher?.path ?? ""])
   }
 
   func icon(for app: DriveApp) -> NSImage? {
@@ -117,7 +117,7 @@ final class DriveStore {
     let free = (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
       .volumeAvailableCapacityForImportantUsage) ?? 0
     guard free > sizeBytes + 1_000_000_000 else {
-      error = "Pas assez d'espace libre : il faut \(Bytes.text(sizeBytes + 1_000_000_000)) le temps de préparer l'image."
+      error = "Not enough free space: \(Bytes.text(sizeBytes + 1_000_000_000)) is needed while the image is prepared."
       return
     }
     saveIcon(NSWorkspace.shared.icon(forFile: app.url.path), name: name)
@@ -144,9 +144,9 @@ final class DriveStore {
           activities[key] = .moving(progress, detail: line.hasPrefix("@") ? nil : Self.readable(line))
         }
         if let launcher { _ = try await engine.output(["set", name, "launch", launcher.path]) }
-        notice = "\(app.name) est sur le drive et son image a été contrôlée. Tu peux le désinstaller du Mac depuis « Sur ce Mac »."
+        notice = "\(app.name) is on the drive and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"."
       } catch {
-        self.error = "Déplacement de \(app.name) : \(error.localizedDescription)"
+        self.error = "Moving \(app.name): \(error.localizedDescription)"
       }
       activities[key] = nil
       await refresh()
@@ -157,18 +157,18 @@ final class DriveStore {
     do {
       try FileManager.default.trashItem(at: app.url, resultingItemURL: nil)
     } catch {
-      self.error = "\(app.name) n'a pas pu aller à la corbeille : \(error.localizedDescription)"
+      self.error = "\(app.name) could not be moved to the Trash: \(error.localizedDescription)"
       return false
     }
     if keepLink {
       do {
         _ = try await engine.output(["link", copy.name, app.url.path])
       } catch {
-        self.error = "\(app.name) est à la corbeille, mais le lien n'a pas pu être créé : \(error.localizedDescription)"
+        self.error = "\(app.name) is in the Trash, but the link could not be created: \(error.localizedDescription)"
       }
     }
-    let freed = sizeBytes.map { " pour récupérer \(Bytes.text($0))" } ?? ""
-    notice = "\(app.name) est désinstallé du Mac et reste lançable depuis AppDrive. Vide la corbeille\(freed)."
+    let freed = sizeBytes.map { " to get back \(Bytes.text($0))" } ?? ""
+    notice = "\(app.name) is uninstalled from the Mac and can still be launched from AppDrive. Empty the Trash\(freed)."
     return true
   }
 
@@ -262,7 +262,7 @@ enum Rclone {
   }
 
   static func output(_ arguments: [String]) async throws -> String {
-    guard let path else { throw EngineError(message: "rclone introuvable : installe-le avec « brew install rclone »") }
+    guard let path else { throw EngineError(message: "rclone not found: install it with \"brew install rclone\"") }
     return try await Task.detached {
       let process = Process()
       process.executableURL = URL(fileURLWithPath: path)
@@ -273,7 +273,7 @@ enum Rclone {
       try process.run()
       let data = pipe.fileHandleForReading.readDataToEndOfFile()
       process.waitUntilExit()
-      guard process.terminationStatus == 0 else { throw EngineError(message: "rclone \(arguments.first ?? "") a échoué") }
+      guard process.terminationStatus == 0 else { throw EngineError(message: "rclone \(arguments.first ?? "") failed") }
       return String(decoding: data, as: UTF8.self)
     }.value
   }

@@ -1,104 +1,103 @@
-# appdrive
+# apps-in-drive
 
-Lancer des apps macOS dont les fichiers restent sur un drive : iCloud Drive, ou n'importe quel stockage que rclone sait monter (Cloudflare R2 par exemple). Seule la partie de l'app réellement lue est téléchargée sur le Mac.
+Run macOS apps whose files stay on a drive: iCloud Drive, or any storage rclone can mount (Cloudflare R2 for example). Only the part of the app that is actually read gets downloaded to the Mac.
 
-## Principe
+## How it works
 
-Deux drives possibles :
+Two kinds of drive:
 
-- **iCloud Drive** (par défaut) : le dossier `AppDrive` d'iCloud Drive, géré par macOS.
-- **Remote rclone** (`appdrive use r2:appdrive`) : `appdrive` monte le remote dans `~/Library/Application Support/AppDrive/drive` avec `rclone nfsmount`, et garde les blocs lus dans un cache local plafonné (`APPDRIVE_CACHE_MAX`, 20 Go par défaut). Les blocs les moins récemment lus sortent du cache quand il est plein, et `evict` le vide pour une app. Le débit et l'espace libéré sont prévisibles, contrairement à iCloud (voir Limites).
+- **iCloud Drive** (default): the `AppDrive` folder in iCloud Drive, managed by macOS.
+- **rclone remote** (`appdrive use r2:appdrive`): `appdrive` mounts the remote in `~/Library/Application Support/AppDrive/drive` with `rclone nfsmount`, and keeps the bands it reads in a bounded local cache (`APPDRIVE_CACHE_MAX`, 20 GB by default). The least recently read bands leave the cache when it is full, and `evict` empties it for one app. Throughput and freed space are predictable, unlike iCloud (see Limits).
 
 ```
-iCloud Drive/AppDrive/<nom>/
-├── image/              image disque (sparsebundle) découpée en blocs de 8 Mo
-│   └── bands/0 1 2 …   chaque bloc est un fichier iCloud, téléchargé seulement quand il est lu
-├── appdrive.conf       nom de l'app, bundle id, version
-└── startup-bands       blocs lus au démarrage, préchargés en parallèle aux lancements suivants
+iCloud Drive/AppDrive/<name>/
+├── image/              disk image (sparsebundle) split into 8 MB bands
+│   └── bands/0 1 2 …   each band is an iCloud file, downloaded only when read
+├── appdrive.conf       app name, bundle id, version
+└── startup-bands       bands read at startup, prefetched in parallel on later launches
 
 ~/Library/Application Support/AppDrive/
-├── drive/              montage du remote rclone (drive rclone seulement)
-├── cache/              blocs lus, plafonné à APPDRIVE_CACHE_MAX (drive rclone seulement)
-├── mnt/<nom>/          point de montage de l'image
-├── shadows/<nom>.shadow  écritures faites par l'app : restent sur le Mac, l'image du drive n'est jamais modifiée
-└── state/<nom>.verified  l'app a déjà été vérifiée par macOS sur ce Mac
+├── drive/              rclone remote mount (rclone drive only)
+├── cache/              bands read, capped at APPDRIVE_CACHE_MAX (rclone drive only)
+├── mnt/<name>/         image mount point
+├── shadows/<name>.shadow  writes made by the app: they stay on the Mac, the image on the drive is never modified
+└── state/<name>.verified  the app has already been checked by macOS on this Mac
 ```
 
-- **Image disque** : l'app garde ses liens symboliques, ses droits d'exécution, ses attributs étendus et donc sa signature, ce que le dossier iCloud ne préserve pas.
-- **Dossier ordinaire, pas un paquet `.sparsebundle`** : un paquet est envoyé par iCloud d'un seul tenant (4 Go d'un coup). Dans un dossier ordinaire, chaque bloc est un fichier indépendant qu'iCloud envoie, retire du Mac et retélécharge seul.
-- **Fichier shadow** : l'app peut écrire dans son propre dossier (caches, mises à jour) sans provoquer de synchronisation ni de conflit.
+- **Disk image**: the app keeps its symbolic links, execute permissions, extended attributes and therefore its signature, which an iCloud folder does not preserve.
+- **Plain folder, not a `.sparsebundle` package**: iCloud uploads a package in one piece (4 GB at once). In a plain folder, each band is an independent file that iCloud uploads, removes from the Mac and downloads again on its own.
+- **Shadow file**: the app can write into its own folder (caches, updates) without triggering a sync or a conflict.
 
-## Lancements
+## Launches
 
-- **Premier lancement sur un Mac** : macOS vérifie la signature de l'app et lit pour ça tous ses fichiers. `appdrive` télécharge donc toute l'image en parallèle avant de lancer l'app. Ça se refait après une mise à jour (`mount --writable`).
-- **Lancements suivants** : `appdrive` précharge en parallèle les blocs lus lors des sessions précédentes, puis lance l'app. Les blocs lus sont repérés grâce à leur date d'accès sur iCloud (remise à zéro avant chaque montage), et sur rclone comme ceux entrés dans le cache pendant la session.
+- **First launch on a Mac**: macOS checks the app's signature and reads all of its files to do so. `appdrive` therefore downloads the whole image in parallel before launching the app. This happens again after an update (`mount --writable`).
+- **Later launches**: `appdrive` prefetches in parallel the bands read during previous sessions, then launches the app. Bands read are found through their access date on iCloud (reset before each mount), and on rclone as the ones that entered the cache during the session.
 
-Mesures avec GoLand (3,9 Go, 498 blocs), à froid, c'est-à-dire avec 0 octet sur le Mac au départ :
+Measurements with GoLand (3.9 GB, 498 bands), cold, meaning with 0 bytes on the Mac at the start:
 
-| Lancement | Blocs téléchargés | App opérationnelle |
+| Launch | Bands downloaded | App ready |
 |---|---|---|
-| 1er, un bloc à la fois, vérification macOS | 496 | ~9 min |
-| 2e, un bloc à la fois | 298 (2,4 Go) | ~5 min 30 |
-| avec préchargement parallèle (16) | 298 (2,4 Go) | **~35 s** |
+| 1st, one band at a time, macOS check | 496 | ~9 min |
+| 2nd, one band at a time | 298 (2.4 GB) | ~5 min 30 |
+| with parallel prefetch (16) | 298 (2.4 GB) | **~35 s** |
 
-Mêmes mesures sur Cloudflare R2, connexion mesurée à 161 Mbit/s (≈ 20 Mo/s) par `networkQuality`. Les téléchargements vont à la vitesse de la connexion. L'envoi de l'image par `pack` a pris 127 s.
+Same measurements on Cloudflare R2, connection measured at 161 Mbit/s (≈ 20 MB/s) by `networkQuality`. Downloads run at the speed of the connection. Uploading the image with `pack` took 127 s.
 
-| Lancement | Téléchargé | App opérationnelle |
+| Launch | Downloaded | App ready |
 |---|---|---|
-| 1er, vérification macOS (image complète en parallèle) | 3,9 Go en 263 s | ~285 s |
-| 2e, cache vide, sans liste de démarrage | ~1,4 Go au fil de l'eau | ~2 min |
-| cache vide, préchargement parallèle (16) | 2,0 Go en 108 s | ~150 s |
-| cache déjà rempli (cas courant) | rien | ~25 s |
+| 1st, macOS check (full image in parallel) | 3.9 GB in 263 s | ~285 s |
+| 2nd, empty cache, no startup list | ~1.4 GB as needed | ~2 min |
+| empty cache, parallel prefetch (16) | 2.0 GB in 108 s | ~150 s |
+| cache already filled (usual case) | nothing | ~25 s |
 
-Sur R2, il n'y a pas besoin de lancer `evict` après chaque session : le cache est plafonné et garde les apps récemment utilisées.
+On R2 there is no need to run `evict` after each session: the cache is capped and keeps recently used apps.
 
-## Utilisation
+## Usage
 
 ```bash
-bin/appdrive use r2:appdrive                  # une fois pour toutes : apps sur R2 (« use icloud » pour revenir)
-bin/appdrive pack ~/Applications/GoLand.app   # crée l'image sur le drive (l'original n'est pas touché)
-bin/appdrive evict goland                     # libère l'espace local (iCloud : une fois l'envoi fini)
-bin/appdrive run goland                       # monte l'image et lance l'app
-bin/appdrive eject goland --evict             # démonte, mémorise les blocs lus, libère l'espace local
-bin/appdrive run goland --evict               # lance, attend la fermeture, puis démonte et libère
+bin/appdrive use r2:appdrive                  # once: apps on R2 ("use icloud" to go back)
+bin/appdrive pack ~/Applications/GoLand.app   # creates the image on the drive (the original is not touched)
+bin/appdrive evict goland                     # frees local space (iCloud: once the upload is done)
+bin/appdrive run goland                       # mounts the image and launches the app
+bin/appdrive eject goland --evict             # unmounts, records the bands read, frees local space
+bin/appdrive run goland --evict               # launches, waits for the app to quit, then unmounts and frees space
 bin/appdrive status goland
 bin/appdrive list
 ```
 
-Après le premier `evict` réussi, l'original peut être supprimé à la main pour récupérer l'espace.
+After the first successful `evict`, the original can be deleted by hand to get the space back.
 
-Pour une app que d'autres logiciels cherchent à un endroit précis (League of Legends et le client Riot, par exemple), renommer l'original puis :
+For an app that other software looks for at a specific place (League of Legends and the Riot client, for example), rename the original, then:
 
 ```bash
-bin/appdrive link lol "/Applications/League of Legends.app"   # lien vers l'image montée
+bin/appdrive link lol "/Applications/League of Legends.app"   # link to the mounted image
 ```
 
-Le lien ne mène nulle part tant que l'image n'est pas montée : lancer l'app avec `appdrive run`, pas directement.
+The link leads nowhere while the image is not mounted: launch the app with `appdrive run`, not directly.
 
-Autres commandes :
-- `prefetch <nom>` télécharge toute l'image, pour un usage hors ligne.
-- `evict <nom> --no-release` retire les blocs du Mac sans relancer les processus iCloud Drive (voir Limites).
-- `mount <nom> --writable` écrit directement dans l'image du drive, pour appliquer une mise à jour de l'app. Seuls les blocs modifiés sont renvoyés. S'il reste des écritures dans le fichier shadow, il faut ajouter `--discard-shadow` : elles seront abandonnées.
+Other commands:
+- `prefetch <name>` downloads the whole image, for offline use.
+- `evict <name> --no-release` removes the bands from the Mac without restarting the iCloud Drive processes (see Limits).
+- `mount <name> --writable` writes directly into the image on the drive, to apply an app update. Only the modified bands are uploaded again. If writes remain in the shadow file, add `--discard-shadow`: they will be dropped.
 
-Variables : `APPDRIVE_ROOT` (dossier sur le drive), `APPDRIVE_HOME` (données locales), `APPDRIVE_PARALLEL` (téléchargements simultanés, 16 par défaut).
+Variables: `APPDRIVE_ROOT` (folder on the drive), `APPDRIVE_HOME` (local data), `APPDRIVE_PARALLEL` (simultaneous downloads, 16 by default).
 
-## Limites
+## Limits
 
-- `pack` a besoin temporairement d'autant d'espace libre que la taille de l'app.
-- Sans connexion, seuls les blocs déjà présents sur le Mac sont lisibles. Pour partir hors ligne, lancer `prefetch` avant.
-- iCloud met environ 1 s par bloc quand l'app les demande un par un. Le préchargement parallèle rend le lancement à froid acceptable quand iCloud suit : 2,4 Go en 33 s un matin, mais 18 min l'après-midi du même jour, avec une connexion à 343 Mbit/s.
-- Sur macOS 27, un fichier retiré du Mac par iCloud (`brctl evict`) continue d'occuper le disque. La place revient au redémarrage du Mac, ou après relance des processus `bird`, `fileproviderd` et `cloudd` — ce que fait `evict` — parfois seulement quelques minutes plus tard.
-- iCloud peut retirer de lui-même des blocs préchargés pendant une session : ils se retéléchargent à la lecture.
-- Drive rclone : `rclone` doit être installé (`brew install rclone`) et le remote configuré (`rclone config`). Le remote est monté à la première commande et reste monté. Si le premier lancement d'une app plus grosse que le cache (LoL : 39 Go) dépasse `APPDRIVE_CACHE_MAX`, les blocs les plus anciens sortent du cache pendant le téléchargement et peuvent être retéléchargés pendant la vérification de macOS.
-- Drive rclone : `rclone` doit être installé (`brew install rclone`) et le remote configuré (`rclone config`). Le remote est monté à la première commande et le reste ensuite. Pour une app plus grosse que le cache (LoL : 39 Go), le téléchargement complet du premier lancement dépasse `APPDRIVE_CACHE_MAX` : les blocs les plus anciens sortent du cache et peuvent être retéléchargés pendant la vérification de macOS.
-- L'accès direct à iCloud par rclone (sans le client de macOS) est refusé par Apple depuis fin 2025 (erreur 400 à la connexion).
-- Les apps avec anti-triche ou qui vérifient leur chemin d'installation peuvent refuser de tourner depuis une image montée.
+- `pack` temporarily needs as much free space as the size of the app.
+- Without a connection, only the bands already on the Mac can be read. To go offline, run `prefetch` first.
+- iCloud takes about 1 s per band when the app requests them one by one. Parallel prefetch makes a cold launch acceptable when iCloud keeps up: 2.4 GB in 33 s one morning, but 18 min the afternoon of the same day, on a 343 Mbit/s connection.
+- On macOS 27, a file removed from the Mac by iCloud (`brctl evict`) keeps taking disk space. The space comes back when the Mac restarts, or after restarting the `bird`, `fileproviderd` and `cloudd` processes — which `evict` does — sometimes only a few minutes later.
+- iCloud may remove prefetched bands by itself during a session: they are downloaded again when read.
+- rclone drive: `rclone` must be installed (`brew install rclone`) and the remote configured (`rclone config`). The remote is mounted by the first command and stays mounted. For an app larger than the cache (LoL: 39 GB), the full download of the first launch exceeds `APPDRIVE_CACHE_MAX`: the oldest bands leave the cache and may be downloaded again during the macOS check.
+- Direct access to iCloud by rclone (without the macOS client) has been refused by Apple since late 2025 (error 400 at login).
+- Apps with anti-cheat, or that check their install path, may refuse to run from a mounted image.
 
 ## Tests
 
 ```bash
-test/smoke.sh          # drive en dossier ordinaire, comme iCloud
-test/smoke.sh rclone   # drive rclone, sur un remote local temporaire
+test/smoke.sh          # drive as a plain folder, like iCloud
+test/smoke.sh rclone   # rclone drive, on a temporary local remote
 ```
 
-Le test crée une fausse app signée et vérifie : l'aller-retour dans l'image (signature, liens symboliques, attributs étendus, contenu), l'isolation des écritures dans le fichier shadow, le mode `--writable` et la liste des blocs de démarrage. Avec `rclone`, il vérifie aussi l'envoi, le cache (premier lancement complet, puis seulement les blocs de démarrage) et `evict`. Il tourne dans un dossier temporaire, sans iCloud ni R2. Sur iCloud, `evict` et `prefetch` se vérifient à la main.
+The test creates a fake signed app and checks: the round trip through the image (signature, symbolic links, extended attributes, content), the isolation of writes in the shadow file, `--writable` mode and the list of startup bands. With `rclone`, it also checks the upload, the cache (full first launch, then only the startup bands) and `evict`. It runs in a temporary folder, without iCloud or R2. On iCloud, `evict` and `prefetch` are checked by hand.

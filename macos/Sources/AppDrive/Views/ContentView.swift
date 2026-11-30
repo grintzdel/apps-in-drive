@@ -16,9 +16,9 @@ struct ContentView: View {
   var body: some View {
     NavigationSplitView {
       List(selection: $pane) {
-        Label("Sur le drive", systemImage: "externaldrive.badge.icloud").tag(Pane.drive)
-        Label("Sur ce Mac", systemImage: "laptopcomputer").tag(Pane.mac)
-        Label("Réglages du drive", systemImage: "gearshape").tag(Pane.settings)
+        Label("On the drive", systemImage: "externaldrive.badge.icloud").tag(Pane.drive)
+        Label("On this Mac", systemImage: "laptopcomputer").tag(Pane.mac)
+        Label("Drive settings", systemImage: "gearshape").tag(Pane.settings)
       }
       .navigationSplitViewColumnWidth(210)
     } detail: {
@@ -94,7 +94,7 @@ struct ContentView: View {
         onUpdate: drive.update,
         onVerify: drive.verify,
         onChooseLauncher: { app in
-          if let url = chooseApp(message: "Choisis l'app à ouvrir à la place de \(app.displayName) (ex. Client Riot)") {
+          if let url = chooseApp(message: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)") {
             drive.setLauncher(url, for: app)
           }
         },
@@ -147,7 +147,7 @@ struct NoticeBar: View {
       Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
       Text(text)
       Spacer()
-      Button("Fermer", action: onClose).buttonStyle(.borderless)
+      Button("Close", action: onClose).buttonStyle(.borderless)
     }
     .padding(10)
     .background(.green.opacity(0.08))

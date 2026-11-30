@@ -37,14 +37,14 @@ struct DriveAppsView: View {
     }
     .overlay {
       if isLoading && apps.isEmpty {
-        ProgressView("Lecture du drive…")
+        ProgressView("Reading the drive…")
       } else if apps.isEmpty && moves.isEmpty {
         ContentUnavailableView {
-          Label("Aucune app sur le drive", systemImage: "externaldrive")
+          Label("No app on the drive", systemImage: "externaldrive")
         } description: {
-          Text("Déplace une app depuis « Sur ce Mac » pour libérer de la place.")
+          Text("Move an app from \"On this Mac\" to free up space.")
         } actions: {
-          Button("Voir les apps du Mac", action: onAddApps)
+          Button("See the apps on this Mac", action: onAddApps)
         }
       }
     }
@@ -75,20 +75,20 @@ struct DriveAppRow: View {
         HStack {
           Text(app.displayName).font(.headline)
           Text(app.version).foregroundStyle(.secondary)
-          if openState == nil && app.isMounted { Badge(text: "Monté", color: .blue) }
+          if openState == nil && app.isMounted { Badge(text: "Mounted", color: .blue) }
           if let checked = app.lastCheck {
-            Badge(text: "Contrôlée", color: .green).help("Image contrôlée sur le drive le \(checked.replacingOccurrences(of: "T", with: " à "))")
+            Badge(text: "Checked", color: .green).help("Image checked on the drive on \(checked.replacingOccurrences(of: "T", with: " at "))")
           }
         }
-        Text("\(Bytes.text(kb: app.driveKB)) sur le drive · \(Bytes.text(kb: app.localKB)) sur le Mac")
+        Text("\(Bytes.text(kb: app.driveKB)) on the drive · \(Bytes.text(kb: app.localKB)) on the Mac")
           .font(.callout).foregroundStyle(.secondary)
         if let launcher = app.launcher {
-          Text("S'ouvre avec \(URL(fileURLWithPath: launcher).deletingPathExtension().lastPathComponent)")
+          Text("Opens with \(URL(fileURLWithPath: launcher).deletingPathExtension().lastPathComponent)")
             .font(.caption).foregroundStyle(.secondary)
         }
         if app.shadowKB > 1_048_576 {
           Label(
-            "\(Bytes.text(kb: app.shadowKB)) d'écritures locales (mises à jour faites hors session de mise à jour). Lance « Mettre à jour » pour les envoyer sur le drive.",
+            "\(Bytes.text(kb: app.shadowKB)) of local writes (updates made outside an update session). Run \"Update\" to upload them to the drive.",
             systemImage: "exclamationmark.triangle"
           )
           .font(.caption).foregroundStyle(.orange)
@@ -98,30 +98,30 @@ struct DriveAppRow: View {
       Spacer()
       switch openState {
       case .some(true):
-        Button("Ouvert", action: {}).disabled(true)
+        Button("Open", action: {}).disabled(true)
       case .some(false):
         Button(action: {}) {
           HStack(spacing: 6) {
             ProgressView().controlSize(.mini)
-            Text("Ouverture…")
+            Text("Opening…")
           }
         }
         .disabled(true)
       case .none:
-        Button("Lancer", action: onLaunch)
+        Button("Launch", action: onLaunch)
           .buttonStyle(.borderedProminent)
           .disabled(activity != nil)
       }
       Menu {
-        Button(app.hasFingerprint ? "Vérifier l'image sur le drive" : "Vérification complète (lit toute l'app)…",
+        Button(app.hasFingerprint ? "Check the image on the drive" : "Full check (reads the whole app)…",
           action: onVerify)
           .disabled(app.isMounted)
-        Button("Mettre à jour…", action: onUpdate)
-        Button("Éjecter", action: onEject).disabled(!app.isMounted)
-        Button("Libérer l'espace sur le Mac", action: onEvict).disabled(app.isMounted)
+        Button("Update…", action: onUpdate)
+        Button("Eject", action: onEject).disabled(!app.isMounted)
+        Button("Free up space on the Mac", action: onEvict).disabled(app.isMounted)
         Divider()
-        Button("Choisir l'app qui l'ouvre…", action: onChooseLauncher)
-        if app.launcher != nil { Button("L'ouvrir directement", action: onClearLauncher) }
+        Button("Choose the app that opens it…", action: onChooseLauncher)
+        if app.launcher != nil { Button("Open it directly", action: onClearLauncher) }
       } label: {
         Image(systemName: "ellipsis.circle")
       }
@@ -142,7 +142,7 @@ struct MoveRow: View {
       AppIcon(image: nil)
       VStack(alignment: .leading, spacing: 4) {
         HStack {
-          Text("Étape \(progress.step.number)/\(MoveProgress.Step.allCases.count) · \(progress.step.title)").font(.callout)
+          Text("Step \(progress.step.number)/\(MoveProgress.Step.allCases.count) · \(progress.step.title)").font(.callout)
           Spacer()
           if let fraction = progress.fraction {
             Text(fraction, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(.secondary)

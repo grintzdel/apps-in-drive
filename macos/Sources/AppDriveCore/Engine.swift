@@ -97,7 +97,7 @@ public struct AppDriveEngine: Sendable {
           continuation.finish()
         } else {
           let message = errReader.lastLine.map { $0.replacingOccurrences(of: "appdrive: ", with: "") }
-          continuation.finish(throwing: EngineError(message: message ?? "échec (code \(proc.terminationStatus))"))
+          continuation.finish(throwing: EngineError(message: message ?? "failed (code \(proc.terminationStatus))"))
         }
       }
       continuation.onTermination = { reason in

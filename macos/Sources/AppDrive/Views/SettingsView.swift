@@ -21,10 +21,10 @@ struct SettingsView: View {
   var body: some View {
     Form {
       Section {
-        Picker("Stockage des apps", selection: $draft.provider) {
+        Picker("App storage", selection: $draft.provider) {
           ForEach(Provider.allCases) { Text($0.label).tag($0) }
         }
-        Picker("Taille max sur le Mac", selection: $draft.cacheMax) {
+        Picker("Max size on the Mac", selection: $draft.cacheMax) {
           ForEach(CacheSize.choices, id: \.self) { Text(CacheSize.label($0)).tag($0) }
         }
         .disabled(draft.provider == .icloud)
@@ -43,7 +43,7 @@ struct SettingsView: View {
 
       Section {
         HStack {
-          Button(working ? "Vérification…" : "Enregistrer et tester") { Task { await saveAndCheck() } }
+          Button(working ? "Checking…" : "Save and test") { Task { await saveAndCheck() } }
             .buttonStyle(.borderedProminent)
             .disabled(working || !isComplete)
           if let status {
@@ -53,8 +53,8 @@ struct SettingsView: View {
         }
         if let importedRemote, status?.ok == true {
           HStack {
-            Text("Les clés sont maintenant dans le trousseau. Supprimer le remote « \(importedRemote) » de rclone.conf ?")
-            Button("Supprimer") {
+            Text("The keys are now in the keychain. Remove the \"\(importedRemote)\" remote from rclone.conf?")
+            Button("Remove") {
               Task {
                 await onDeleteRemote(importedRemote)
                 self.importedRemote = nil
@@ -71,51 +71,51 @@ struct SettingsView: View {
 
   private var r2Section: some View {
     Section("Cloudflare R2") {
-      DisclosureGroup("Comment créer le stockage R2 (10 min)", isExpanded: $showGuide) { R2GuideView() }
-      TextField("Adresse S3", text: $r2Address, prompt: Text("https://<id>.r2.cloudflarestorage.com/appdrive"))
+      DisclosureGroup("How to create the R2 storage (10 min)", isExpanded: $showGuide) { R2GuideView() }
+      TextField("S3 address", text: $r2Address, prompt: Text("https://<id>.r2.cloudflarestorage.com/appdrive"))
         .onChange(of: r2Address) { _, value in
           if let parsed = R2Address.parse(value), let bucket = parsed.bucket { draft.bucket = bucket }
         }
       TextField("Bucket", text: $draft.bucket, prompt: Text("appdrive"))
       if !r2Address.isEmpty && R2Address.parse(r2Address) == nil {
-        Text("Adresse non reconnue : colle l'adresse S3 affichée par Cloudflare ou l'Account ID.")
+        Text("Address not recognized: paste the S3 address shown by Cloudflare or the Account ID.")
           .font(.caption).foregroundStyle(.red)
       }
-      Button("Importer depuis rclone (remote « r2 »)") { Task { await importRemote("r2") } }
+      Button("Import from rclone (\"r2\" remote)") { Task { await importRemote("r2") } }
     }
   }
 
   private var s3Section: some View {
-    Section("Stockage S3 (Backblaze B2, Wasabi, Scaleway, AWS…)") {
-      TextField("Adresse (endpoint)", text: $draft.endpoint, prompt: Text("https://s3.eu-central-003.backblazeb2.com"))
-      TextField("Région", text: $draft.region, prompt: Text("eu-central-003"))
+    Section("S3 storage (Backblaze B2, Wasabi, Scaleway, AWS…)") {
+      TextField("Address (endpoint)", text: $draft.endpoint, prompt: Text("https://s3.eu-central-003.backblazeb2.com"))
+      TextField("Region", text: $draft.region, prompt: Text("eu-central-003"))
       TextField("Bucket", text: $draft.bucket)
     }
   }
 
   private var rcloneSection: some View {
-    Section("Remote rclone") {
-      TextField("Remote et dossier", text: $draft.remote, prompt: Text("monremote:appdrive"))
-      Text("N'importe quel stockage configuré avec « rclone config » : Google Drive, Dropbox, OneDrive, SFTP…")
+    Section("rclone remote") {
+      TextField("Remote and folder", text: $draft.remote, prompt: Text("myremote:appdrive"))
+      Text("Any storage set up with \"rclone config\": Google Drive, Dropbox, OneDrive, SFTP…")
         .font(.caption).foregroundStyle(.secondary)
     }
   }
 
   private var keysSection: some View {
     Section {
-      TextField("Access Key ID", text: $accessKey, prompt: Text(hasKeys ? "déjà enregistrée" : ""))
-      SecureField("Secret Access Key", text: $secret, prompt: Text(hasKeys ? "déjà enregistrée" : ""))
+      TextField("Access Key ID", text: $accessKey, prompt: Text(hasKeys ? "already saved" : ""))
+      SecureField("Secret Access Key", text: $secret, prompt: Text(hasKeys ? "already saved" : ""))
     } header: {
-      Text("Clés d'accès")
+      Text("Access keys")
     } footer: {
-      Text("Rangées dans le trousseau macOS, jamais dans un fichier.").font(.caption).foregroundStyle(.secondary)
+      Text("Stored in the macOS keychain, never in a file.").font(.caption).foregroundStyle(.secondary)
     }
   }
 
   private var footer: String {
     switch draft.provider {
-    case .icloud: "Les apps sont dans le dossier AppDrive d'iCloud Drive. macOS gère le cache : débit et espace libéré imprévisibles."
-    default: "Les blocs lus restent sur le Mac jusqu'à cette taille. Au-delà, les plus anciens sont retirés."
+    case .icloud: "Apps are in the AppDrive folder of iCloud Drive. macOS manages the cache: throughput and freed space are unpredictable."
+    default: "Bands read stay on the Mac up to this size. Beyond it, the oldest are removed."
     }
   }
 
@@ -137,7 +137,7 @@ struct SettingsView: View {
 
   private func importRemote(_ name: String) async {
     guard let imported = await onImport(name) else {
-      status = (false, "Pas de remote S3 « \(name) » dans rclone")
+      status = (false, "No \"\(name)\" S3 remote in rclone")
       return
     }
     r2Address = imported.endpoint
@@ -145,7 +145,7 @@ struct SettingsView: View {
     secret = imported.secretAccessKey
     if draft.bucket.isEmpty { draft.bucket = "appdrive" }
     importedRemote = name
-    status = (true, "Réglages importés, clique sur « Enregistrer et tester »")
+    status = (true, "Settings imported, click \"Save and test\"")
   }
 
   private func saveAndCheck() async {
@@ -158,13 +158,13 @@ struct SettingsView: View {
     }
     let keys = accessKey.isEmpty || secret.isEmpty ? nil : StorageKeys(accessKeyID: accessKey, secretAccessKey: secret)
     guard await onSave(toSave, keys) else {
-      status = (false, "Enregistrement impossible")
+      status = (false, "Could not save")
       return
     }
     accessKey = ""
     secret = ""
     switch await onCheck() {
-    case .success(let text): status = (true, text.isEmpty ? "Connexion OK" : text)
+    case .success(let text): status = (true, text.isEmpty ? "Connection OK" : text)
     case .failure(let error): status = (false, error.localizedDescription)
     }
   }
@@ -173,13 +173,13 @@ struct SettingsView: View {
 struct R2GuideView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      step(1, "Crée un compte Cloudflare", "Inscription avec e-mail et mot de passe. Ignore l'ajout d'un site ou d'un domaine.",
-        link: ("Ouvrir dash.cloudflare.com", "https://dash.cloudflare.com/sign-up"))
-      step(2, "Active R2", "Menu de gauche, Storage & databases → R2 Object Storage. Cloudflare demande un moyen de paiement ; jusqu'à 10 Go stockés, c'est gratuit, ensuite environ 0,015 $ par Go et par mois. Le téléchargement est gratuit.",
-        link: ("Ouvrir R2", "https://dash.cloudflare.com/?to=/:account/r2/overview"))
-      step(3, "Crée le bucket", "Create bucket → nom « appdrive », emplacement Automatic, classe Standard.", link: nil)
-      step(4, "Crée une clé d'accès", "Sur la page R2 : Manage API tokens → Create API token. Permission « Object Read & Write », limitée au bucket « appdrive », durée Forever.", link: nil)
-      step(5, "Colle les valeurs ici", "L'adresse S3 (https://….r2.cloudflarestorage.com), puis l'Access Key ID et la Secret Access Key. La Secret n'est affichée qu'une fois : ne ferme pas la page Cloudflare avant d'avoir enregistré.", link: nil)
+      step(1, "Create a Cloudflare account", "Sign up with an email and a password. Skip adding a site or a domain.",
+        link: ("Open dash.cloudflare.com", "https://dash.cloudflare.com/sign-up"))
+      step(2, "Enable R2", "Left menu, Storage & databases → R2 Object Storage. Cloudflare asks for a payment method; up to 10 GB stored it is free, then about $0.015 per GB per month. Downloads are free.",
+        link: ("Open R2", "https://dash.cloudflare.com/?to=/:account/r2/overview"))
+      step(3, "Create the bucket", "Create bucket → name \"appdrive\", location Automatic, class Standard.", link: nil)
+      step(4, "Create an access key", "On the R2 page: Manage API tokens → Create API token. Permission \"Object Read & Write\", limited to the \"appdrive\" bucket, TTL Forever.", link: nil)
+      step(5, "Paste the values here", "The S3 address (https://….r2.cloudflarestorage.com), then the Access Key ID and the Secret Access Key. The secret is shown only once: do not close the Cloudflare page before saving.", link: nil)
     }
     .padding(.vertical, 6)
   }

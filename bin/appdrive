@@ -42,29 +42,29 @@ step() { if [ -n "${APPDRIVE_STEPS:-}" ]; then printf '@%s\n' "$1" >&2; fi; }
 
 usage() {
   cat <<'EOF'
-appdrive — lancer des apps macOS stockées sur un drive (iCloud Drive ou remote rclone, Cloudflare R2 par exemple)
+appdrive — run macOS apps stored on a drive (iCloud Drive or an rclone remote, Cloudflare R2 for example)
 
-  appdrive pack <App.app> [--name NOM] [--band-mb N]   emballe l'app dans une image sur le drive
-  appdrive run <nom> [--wait] [--evict]                monte l'image et lance l'app ; --evict libère l'espace à la fermeture
-  appdrive mount <nom> [--writable [--discard-shadow]] monte l'image, affiche le point de montage
-  appdrive eject <nom> [--force] [--evict]             démonte l'image
-  appdrive link <nom> <chemin>                         place un lien vers l'app là où d'autres logiciels l'attendent
-  appdrive evict <nom> [--no-release]                  libère l'espace local (les blocs restent sur le drive)
-  appdrive prefetch <nom>                              télécharge toute l'image (usage hors ligne)
-  appdrive status <nom>                                détail d'une app
-  appdrive list                                        apps présentes sur le drive
-  appdrive use [<remote:chemin> | icloud]              choisit le drive (sans argument : affiche le drive actuel)
-  appdrive run <nom> --update                          session de mise à jour : écrit dans l'image du drive
-  appdrive set <nom> launch <App.app | "">             app à ouvrir à la place (ex. Client Riot pour LoL)
-  appdrive verify <nom> [--deep]                     contrôle l'image sur le drive avec son empreinte (--deep : signature de l'app)
-  appdrive check                                       vérifie l'accès au drive
-  appdrive stop                                        démonte le drive rclone
-  appdrive list --porcelain / drive --porcelain        sorties pour l'app AppDrive
+  appdrive pack <App.app> [--name NAME] [--band-mb N]  packs the app into an image on the drive
+  appdrive run <name> [--wait] [--evict]               mounts the image and launches the app; --evict frees space when it quits
+  appdrive mount <name> [--writable [--discard-shadow]] mounts the image, prints the mount point
+  appdrive eject <name> [--force] [--evict]            unmounts the image
+  appdrive link <name> <path>                          puts a link to the app where other software expects it
+  appdrive evict <name> [--no-release]                 frees local space (the bands stay on the drive)
+  appdrive prefetch <name>                             downloads the whole image (offline use)
+  appdrive status <name>                               details of one app
+  appdrive list                                        apps on the drive
+  appdrive use [<remote:path> | icloud]                chooses the drive (no argument: prints the current drive)
+  appdrive run <name> --update                         update session: writes into the image on the drive
+  appdrive set <name> launch <App.app | "">            app to open instead (e.g. Riot Client for LoL)
+  appdrive verify <name> [--deep]                      checks the image on the drive against its checksums (--deep: app signature)
+  appdrive check                                       checks access to the drive
+  appdrive stop                                        unmounts the rclone drive
+  appdrive list --porcelain / drive --porcelain        output for the AppDrive app
 
-Réglages : ~/Library/Application Support/AppDrive/drive.conf (provider=r2|s3|rclone|icloud, endpoint, region, bucket,
-remote, cache_max). Clés R2/S3 : trousseau macOS (service AppDrive) ou APPDRIVE_ACCESS_KEY_ID / APPDRIVE_SECRET_ACCESS_KEY.
-Variables : APPDRIVE_REMOTE (remote rclone), APPDRIVE_ROOT (dossier iCloud), APPDRIVE_HOME (données locales),
-            APPDRIVE_PARALLEL (téléchargements simultanés), APPDRIVE_CACHE_MAX (taille du cache rclone, 20G par défaut)
+Settings: ~/Library/Application Support/AppDrive/drive.conf (provider=r2|s3|rclone|icloud, endpoint, region, bucket,
+remote, cache_max). R2/S3 keys: macOS keychain (service AppDrive) or APPDRIVE_ACCESS_KEY_ID / APPDRIVE_SECRET_ACCESS_KEY.
+Variables: APPDRIVE_REMOTE (rclone remote), APPDRIVE_ROOT (iCloud folder), APPDRIVE_HOME (local data),
+           APPDRIVE_PARALLEL (simultaneous downloads), APPDRIVE_CACHE_MAX (rclone cache size, 20G by default)
 EOF
 }
 
@@ -158,8 +158,8 @@ cache_meta_dir() { printf '%s/vfsMeta/%s/%s' "$CACHE_DIR" "$(cache_rel)" "$1"; }
 conf_get() { sed -n "s/^$2=//p" "$(conf_file "$1")" | head -n 1; }
 
 require_packed() {
-  [ -n "${1:-}" ] || die "nom d'app manquant (appdrive list)"
-  [ -f "$(conf_file "$1")" ] || die "« $1 » n'est pas sur le drive ($(drive_label))"
+  [ -n "${1:-}" ] || die "missing app name (appdrive list)"
+  [ -f "$(conf_file "$1")" ] || die "\"$1\" is not on the drive ($(drive_label))"
 }
 
 drive_label() {
@@ -204,10 +204,10 @@ ensure_drive() {
     --vfs-cache-max-size "$APPDRIVE_CACHE_MAX" --vfs-cache-max-age 8760h \
     --dir-cache-time 30s --use-server-modtime --vfs-fast-fingerprint --transfers 16 -o locallocks \
     --daemon --log-file "$APPDRIVE_HOME/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
-    die "montage du drive impossible (voir $APPDRIVE_HOME/rclone.log)"
+    die "could not mount the drive (see $APPDRIVE_HOME/rclone.log)"
   local waited=0
   until is_mounted "$APPDRIVE_ROOT"; do
-    [ "$waited" -lt 30 ] || die "le drive ne s'est pas monté (voir $APPDRIVE_HOME/rclone.log)"
+    [ "$waited" -lt 30 ] || die "the drive did not mount (see $APPDRIVE_HOME/rclone.log)"
     sleep 1
     waited=$((waited + 1))
   done
@@ -229,7 +229,7 @@ stop_drive() {
   done
 }
 
-human_kb() { awk -v kb="$1" 'BEGIN { split("Ko Mo Go To", u); i = 1; while (kb >= 1024 && i < 4) { kb /= 1024; i++ } printf "%.1f %s", kb, u[i] }'; }
+human_kb() { awk -v kb="$1" 'BEGIN { split("KB MB GB TB", u); i = 1; while (kb >= 1024 && i < 4) { kb /= 1024; i++ } printf "%.1f %s", kb, u[i] }'; }
 
 cache_records() {
   local dir
@@ -278,10 +278,10 @@ hydrate_list() {
   todo=$(cat)
   [ -n "$todo" ] || return 0
   n=$(printf '%s\n' "$todo" | count_lines)
-  info "$label : $n blocs, $APPDRIVE_PARALLEL en parallèle…"
+  info "$label: $n bands, $APPDRIVE_PARALLEL in parallel…"
   start=$SECONDS
   printf '%s\n' "$todo" | tr '\n' '\0' | xargs -0 -n 4 -P "$APPDRIVE_PARALLEL" cat >/dev/null
-  info "  fait en $((SECONDS - start)) s"
+  info "  done in $((SECONDS - start)) s"
 }
 
 prefetch_startup() {
@@ -290,7 +290,7 @@ prefetch_startup() {
   [ -f "$profile" ] || return 0
   cloud_bands "$name" | while IFS= read -r p; do
     if grep -qxF "${p##*/}" "$profile"; then printf '%s\n' "$p"; fi
-  done | hydrate_list "Préchargement du démarrage"
+  done | hydrate_list "Prefetching startup bands"
 }
 
 reset_access_times() {
@@ -335,7 +335,7 @@ wait_uploads() {
   uses_rclone || return 0
   sleep 1
   while n=$(pending_uploads "$name") && [ "$n" -gt 0 ]; do
-    [ "$shown" = 1 ] || info "Envoi des modifications vers le drive ($n fichiers)…"
+    [ "$shown" = 1 ] || info "Uploading changes to the drive ($n files)…"
     shown=1
     sleep 2
   done
@@ -353,46 +353,46 @@ cmd_pack() {
   done
   [ -n "$src" ] || die "usage : appdrive pack <App.app> [--name NOM] [--band-mb N]"
   src=${src%/}
-  case $src in *.app) ;; *) die "$src n'est pas une application .app" ;; esac
+  case $src in *.app) ;; *) die "$src is not a .app application" ;; esac
   [ -d "$src" ] || die "$src introuvable"
-  case $band_mb in '' | *[!0-9]*) die "--band-mb attend un nombre de Mo" ;; esac
+  case $band_mb in '' | *[!0-9]*) die "--band-mb expects a number of MB" ;; esac
 
   local app
   app=$(basename "$src")
   [ -n "$name" ] || name=$(slug "$app")
   local dest
   dest=$(app_dir "$name")
-  [ ! -e "$dest" ] || die "« $name » existe déjà sur le drive"
+  [ ! -e "$dest" ] || die "\"$name\" already exists on the drive"
 
   local kb out stage stage_mnt
   kb=$(du -sk "$src" | cut -f1)
   out="$APPDRIVE_HOME/staging/$name"
   stage="$APPDRIVE_HOME/staging/$name.sparsebundle"
   stage_mnt="$APPDRIVE_HOME/staging/$name.mnt"
-  [ ! -e "$stage" ] && [ ! -e "$out" ] || die "image temporaire déjà présente dans $APPDRIVE_HOME/staging (supprime-la puis relance)"
+  [ ! -e "$stage" ] && [ ! -e "$out" ] || die "a temporary image is already in $APPDRIVE_HOME/staging (delete it, then try again)"
   mkdir -p "$APPDRIVE_HOME/staging" "$stage_mnt"
 
   step copy
-  info "Création de l'image pour $app ($(human_kb "$kb"), blocs de $band_mb Mo)…"
+  info "Creating the image for $app ($(human_kb "$kb"), $band_mb MB bands)…"
   hdi create -quiet -size "$((kb / 1024 * 2 + 2048))m" -type SPARSEBUNDLE -fs APFS -volname "$name" \
     -imagekey "sparse-band-size=$((band_mb * 2048))" "$stage"
   hdi attach -quiet -nobrowse -noautoopen -mountpoint "$stage_mnt" "$stage" >/dev/null
-  info "Copie de l'app dans l'image…"
+  info "Copying the app into the image…"
   if ! ditto "$src" "$stage_mnt/$app"; then
     hdi detach -quiet -force "$stage_mnt" || true
-    die "copie impossible, image temporaire laissée dans $stage"
+    die "copy failed, temporary image left in $stage"
   fi
   step check
-  info "Vérification de la copie…"
+  info "Checking the copy…"
   local problem=""
   if [ "$(find "$src" | wc -l)" != "$(find "$stage_mnt/$app" | wc -l)" ]; then
-    problem="la copie n'a pas le même nombre de fichiers que l'original"
+    problem="the copy does not have the same number of files as the original"
   elif codesign --verify --deep --strict "$src" 2>/dev/null && ! codesign --verify --deep --strict "$stage_mnt/$app" 2>/dev/null; then
-    problem="la signature de la copie n'est pas valide"
+    problem="the signature of the copy is not valid"
   fi
   if [ -n "$problem" ]; then
     hdi detach -quiet -force "$stage_mnt" || true
-    die "$problem : rien n'a été envoyé, image temporaire laissée dans $stage"
+    die "$problem: nothing was uploaded, temporary image left in $stage"
   fi
   hdi detach -quiet "$stage_mnt"
   rmdir "$stage_mnt" 2>/dev/null || true
@@ -419,14 +419,14 @@ cmd_pack() {
     local start=$SECONDS
     rclone move "$out" "$APPDRIVE_REMOTE/$name" --transfers "$APPDRIVE_PARALLEL" --delete-empty-src-dirs \
       --stats 2s --stats-one-line --stats-log-level NOTICE ||
-      die "envoi interrompu : relance « rclone move \"$out\" \"$APPDRIVE_REMOTE/$name\" » pour le reprendre"
+      die "upload interrupted: run \"rclone move \"$out\" \"$APPDRIVE_REMOTE/$name\"\" to resume it"
     rmdir "$out" 2>/dev/null || true
-    info "  envoyé en $((SECONDS - start)) s"
+    info "  uploaded in $((SECONDS - start)) s"
     if stop_drive; then ensure_drive; fi
     local waited=0
     until [ -f "$APPDRIVE_ROOT/$name/appdrive.conf" ]; do
       force_nfs_listing_refresh
-      [ "$waited" -lt 90 ] || die "« $name » est envoyé mais n'apparaît pas encore sur le drive : réessaie dans une minute"
+      [ "$waited" -lt 90 ] || die "\"$name\" is uploaded but does not show on the drive yet: try again in a minute"
       sleep 2
       waited=$((waited + 2))
     done
@@ -437,15 +437,15 @@ cmd_pack() {
 
   rm -f "$(shadow_file "$name")" "$(verified_marker "$name")" "$(session_marker "$name")"
   step verify
-  info "Contrôle de l'image sur le drive…"
+  info "Checking the image on the drive…"
   local status=0
   check_image "$name" || status=$?
-  [ "$status" = 0 ] || die "l'image sur le drive ne correspond pas à la copie envoyée (${CHECK_BAD:-?} fichier(s) en cause) : l'original n'a pas été touché"
-  info "« $name » est sur le drive ($(drive_label)), $CHECKED_FILES fichiers contrôlés"
+  [ "$status" = 0 ] || die "the image on the drive does not match the uploaded copy (${CHECK_BAD:-?} file(s) affected): the original was not touched"
+  info "\"$name\" is on the drive ($(drive_label)), $CHECKED_FILES files checked"
   if uses_rclone; then
-    info "L'original n'a pas été touché."
+    info "The original was not touched."
   else
-    info "L'original n'a pas été touché. Une fois l'envoi iCloud terminé : appdrive evict $name"
+    info "The original was not touched. Once the iCloud upload is done: appdrive evict $name"
   fi
   printf '%s\n' "$name"
 }
@@ -469,7 +469,7 @@ cmd_mount() {
     return 0
   fi
   if [ "$writable" = 1 ] && [ -e "$shadow" ] && [ "$discard" != 1 ]; then
-    die "des écritures locales existent ($shadow) ; --discard-shadow pour les abandonner"
+    die "local writes exist ($shadow); use --discard-shadow to drop them"
   fi
   mkdir -p "$mnt" "$(dirname "$shadow")" "$APPDRIVE_HOME/state"
   local session=normal
@@ -477,7 +477,7 @@ cmd_mount() {
     session=writable
   elif [ ! -e "$(verified_marker "$name")" ]; then
     session=first
-    cloud_bands "$name" | hydrate_list "Premier lancement sur ce Mac (macOS vérifie toute l'app)"
+    cloud_bands "$name" | hydrate_list "First launch on this Mac (macOS checks the whole app)"
   else
     prefetch_startup "$name"
   fi
@@ -510,10 +510,10 @@ cmd_eject() {
   local mnt
   mnt=$(mount_point "$name")
   if ! is_mounted "$mnt"; then
-    info "« $name » n'est pas monté"
+    info "\"$name\" is not mounted"
     return 0
   fi
-  hdi detach -quiet ${force:+"$force"} "$mnt" || die "démontage impossible (l'app tourne encore ? --force pour forcer)"
+  hdi detach -quiet ${force:+"$force"} "$mnt" || die "could not unmount (is the app still running? use --force)"
   rmdir "$mnt" 2>/dev/null || true
   local session=""
   if [ -f "$(session_marker "$name")" ]; then session=$(sed -n 1p "$(session_marker "$name")"); fi
@@ -521,7 +521,7 @@ cmd_eject() {
   wait_uploads "$name"
   if [ "$session" = writable ]; then
     write_sums "$name"
-    check_image "$name" || die "l'image modifiée ne correspond pas à son empreinte"
+    check_image "$name" || die "the modified image does not match its checksums"
   fi
   [ "$evict" = 0 ] || cmd_evict "$name"
 }
@@ -547,14 +547,14 @@ cmd_run() {
     mnt=$(cmd_mount "$name")
   fi
   app="$mnt/$(conf_get "$name" app)"
-  [ -d "$app" ] || die "$app introuvable dans l'image"
+  [ -d "$app" ] || die "$app not found in the image"
   target=$(conf_get "$name" launch)
   if [ -z "$target" ] && [ -f "$(link_record "$name")" ]; then
     target=$(cat "$(link_record "$name")")
     [ -L "$target" ] && [ "$(readlink "$target")" = "$app" ] || target=""
   fi
   [ -n "$target" ] || target=$app
-  info "Image montée en $((SECONDS - start)) s, lancement de $(basename "$target")…"
+  info "Image mounted in $((SECONDS - start)) s, launching $(basename "$target")…"
   step open
   if [ "$wait" = 1 ]; then
     "$APPDRIVE_OPEN" -W "$target"
@@ -581,32 +581,32 @@ cmd_verify() {
   local status=0
   check_image "$name" || status=$?
   case $status in
-    0) info "Image intacte sur le drive : $CHECKED_FILES fichiers contrôlés" ;;
-    2) die "pas d'empreinte pour « $name » (envoyée avant cette version) : appdrive verify $name --deep" ;;
-    *) die "$CHECK_BAD fichier(s) de l'image manquant(s) ou différent(s) sur le drive" ;;
+    0) info "Image intact on the drive: $CHECKED_FILES files checked" ;;
+    2) die "no checksums for \"$name\" (uploaded before this version): appdrive verify $name --deep" ;;
+    *) die "$CHECK_BAD image file(s) missing or different on the drive" ;;
   esac
 }
 
 verify_signature() {
   local name=$1 mnt="$APPDRIVE_HOME/staging/$1.verify" app
-  ! is_mounted "$(mount_point "$name")" || die "« $name » est monté : éjecte-le d'abord"
+  ! is_mounted "$(mount_point "$name")" || die "\"$name\" is mounted: eject it first"
   app=$(conf_get "$name" app)
-  cloud_bands "$name" | hydrate_list "Lecture de toute l'image"
+  cloud_bands "$name" | hydrate_list "Reading the whole image"
   mkdir -p "$mnt"
   hdi attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mnt" "$(image_dir "$name")" >/dev/null
-  info "Vérification de la signature de $app…"
+  info "Checking the signature of $app…"
   local problem=""
   if ! codesign -d "$mnt/$app" 2>/dev/null; then
-    problem="$app n'est pas signée : vérification complète impossible"
+    problem="$app is not signed: a full check is not possible"
   elif ! codesign --verify --deep --strict "$mnt/$app" 2>/dev/null; then
-    problem="la signature de $app sur le drive n'est pas valide"
+    problem="the signature of $app on the drive is not valid"
   fi
   hdi detach -quiet "$mnt" || hdi detach -quiet -force "$mnt" || true
   rmdir "$mnt" 2>/dev/null || true
   [ -z "$problem" ] || die "$problem"
   write_sums "$name"
-  check_image "$name" || die "l'empreinte enregistrée ne correspond pas à l'image"
-  info "Signature valide, empreinte de l'image enregistrée sur le drive"
+  check_image "$name" || die "the recorded checksums do not match the image"
+  info "Valid signature, image checksums recorded on the drive"
 }
 
 cmd_set() {
@@ -630,15 +630,15 @@ cmd_set() {
 cmd_link() {
   local name=${1:-} path=${2:-}
   require_packed "$name"
-  [ -n "$path" ] || die "usage : appdrive link <nom> <chemin où l'app est attendue>"
+  [ -n "$path" ] || die "usage: appdrive link <name> <path where the app is expected>"
   path=${path%/}
   if [ -e "$path" ] && [ ! -L "$path" ]; then
-    die "$path existe déjà et n'est pas un lien : déplace ou supprime l'original d'abord"
+    die "$path already exists and is not a link: move or delete the original first"
   fi
   mkdir -p "$APPDRIVE_HOME/state"
   ln -sfn "$(mount_point "$name")/$(conf_get "$name" app)" "$path"
   printf '%s\n' "$path" >"$(link_record "$name")"
-  info "$path pointe maintenant vers l'image (lancer avec : appdrive run $name)"
+  info "$path now points to the image (launch with: appdrive run $name)"
 }
 
 free_kb() { df -k "$APPDRIVE_ROOT" | awk 'END { print $4 }'; }
@@ -647,7 +647,7 @@ free_kb() { df -k "$APPDRIVE_ROOT" | awk 'END { print $4 }'; }
 release_icloud_space() {
   local before
   before=$(free_kb)
-  info "Redémarrage des processus iCloud Drive pour rendre l'espace au disque…"
+  info "Restarting the iCloud Drive processes to give the space back to the disk…"
   killall -u "$USER" bird fileproviderd cloudd 2>/dev/null || true
   local waited=0
   while [ "$waited" -lt 60 ]; do
@@ -662,9 +662,9 @@ evict_rclone_cache() {
   local name=$1 before
   wait_uploads "$name"
   before=$(local_kb "$name")
-  stop_drive || die "d'autres images sont montées depuis le drive : éjecte-les d'abord"
+  stop_drive || die "other images are mounted from the drive: eject them first"
   rm -rf -- "$(cache_data_dir "$name")" "$(cache_meta_dir "$name")"
-  info "$(human_kb "$before") retirés du Mac"
+  info "$(human_kb "$before") removed from the Mac"
 }
 
 cmd_evict() {
@@ -677,7 +677,7 @@ cmd_evict() {
     esac
   done
   require_packed "$name"
-  is_mounted "$(mount_point "$name")" && die "« $name » est monté ; appdrive eject $name d'abord"
+  is_mounted "$(mount_point "$name")" && die "\"$name\" is mounted; run appdrive eject $name first"
   if uses_rclone; then
     evict_rclone_cache "$name"
     return 0
@@ -687,8 +687,8 @@ cmd_evict() {
   local_bands "$name" | tr '\n' '\0' | xargs -0 -n 1 -P 8 brctl evict >/dev/null 2>&1 || true
   after=$(local_kb "$name")
   left=$(local_bands "$name" | count_lines)
-  info "$(human_kb $((before - after))) retirés du Mac, $(human_kb "$after") encore présents"
-  [ "$left" = 0 ] || info "$left blocs n'ont pas pu être retirés (envoi iCloud pas terminé ? relance plus tard)"
+  info "$(human_kb $((before - after))) removed from the Mac, $(human_kb "$after") still there"
+  [ "$left" = 0 ] || info "$left bands could not be removed (iCloud upload not finished? try again later)"
   [ "$release" = 1 ] && [ $((before - after)) -gt 0 ] && release_icloud_space
   return 0
 }
@@ -696,8 +696,8 @@ cmd_evict() {
 cmd_prefetch() {
   local name=${1:-}
   require_packed "$name"
-  [ -n "$(cloud_bands "$name")" ] || { info "tout est déjà sur le Mac"; return 0; }
-  cloud_bands "$name" | hydrate_list "Téléchargement complet"
+  [ -n "$(cloud_bands "$name")" ] || { info "everything is already on the Mac"; return 0; }
+  cloud_bands "$name" | hydrate_list "Full download"
 }
 
 cmd_status() {
@@ -710,34 +710,34 @@ cmd_status() {
   mnt=$(mount_point "$name")
   [ -e "$(shadow_file "$name")" ] && shadow_kb=$(du -sk "$(shadow_file "$name")" | cut -f1)
   printf '%s\n' "$name — $(conf_get "$name" app) $(conf_get "$name" version)"
-  printf '  image      %s sur le drive, %s sur le Mac (%s/%s blocs)\n' \
+  printf '  image      %s on the drive, %s on the Mac (%s/%s bands)\n' \
     "$(human_kb "$total_kb")" "$(human_kb "$(local_kb "$name")")" "$here" "$total"
-  printf '  écritures  %s en local (shadow)\n' "$(human_kb "$shadow_kb")"
+  printf '  writes     %s local (shadow)\n' "$(human_kb "$shadow_kb")"
   if [ -f "$(profile_file "$name")" ]; then
-    printf '  démarrage  %s blocs préchargés au lancement\n' "$(count_lines <"$(profile_file "$name")")"
+    printf '  startup    %s bands prefetched at launch\n' "$(count_lines <"$(profile_file "$name")")"
   fi
   if [ -f "$(link_record "$name")" ]; then
     printf '  lien       %s\n' "$(cat "$(link_record "$name")")"
   fi
   if is_mounted "$mnt"; then
-    printf '  monté sur  %s\n' "$mnt"
+    printf '  mounted on %s\n' "$mnt"
   else
-    printf '  non monté\n'
+    printf '  not mounted\n'
   fi
 }
 
 cmd_list() {
-  [ -d "$APPDRIVE_ROOT" ] || { info "aucune app sur le drive ($(drive_label))"; return 0; }
+  [ -d "$APPDRIVE_ROOT" ] || { info "no app on the drive ($(drive_label))"; return 0; }
   local conf name found=0
   for conf in "$APPDRIVE_ROOT"/*/appdrive.conf; do
     [ -f "$conf" ] || continue
     found=1
     name=$(basename "$(dirname "$conf")")
     local state="—"
-    is_mounted "$(mount_point "$name")" && state="monté"
-    printf '%-24s %-32s %s sur le Mac  %s\n' "$name" "$(conf_get "$name" app)" "$(human_kb "$(local_kb "$name")")" "$state"
+    is_mounted "$(mount_point "$name")" && state="mounted"
+    printf '%-24s %-32s %s on the Mac  %s\n' "$name" "$(conf_get "$name" app)" "$(human_kb "$(local_kb "$name")")" "$state"
   done
-  [ "$found" = 1 ] || info "aucune app sur le drive ($(drive_label))"
+  [ "$found" = 1 ] || info "no app on the drive ($(drive_label))"
 }
 
 cmd_use() {
@@ -754,7 +754,7 @@ cmd_use() {
       ;;
     *) die "usage : appdrive use <remote:chemin> | icloud" ;;
   esac
-  stop_drive || die "des images sont montées depuis le drive actuel : éjecte-les d'abord"
+  stop_drive || die "images are mounted from the current drive: eject them first"
   mkdir -p "$APPDRIVE_HOME"
   rm -f "$APPDRIVE_HOME/remote"
   if [ "$target" = icloud ]; then
@@ -767,7 +767,7 @@ cmd_use() {
 }
 
 cmd_stop() {
-  stop_drive || die "des images sont montées depuis le drive : éjecte-les d'abord"
+  stop_drive || die "images are mounted from the drive: eject them first"
 }
 
 cmd_check() {
@@ -781,13 +781,13 @@ cmd_check() {
   probe=$(mktemp)
   printf 'appdrive\n' >"$probe"
   count=$(rclone lsf --dirs-only --max-depth 1 "$APPDRIVE_REMOTE" 2>/dev/null | count_lines) ||
-    die "drive inaccessible ($APPDRIVE_REMOTE) : vérifie l'adresse, le bucket et les clés"
+    die "drive unreachable ($APPDRIVE_REMOTE): check the address, the bucket and the keys"
   rclone copyto "$probe" "$APPDRIVE_REMOTE/.appdrive-probe" 2>/dev/null &&
     [ "$(rclone cat "$APPDRIVE_REMOTE/.appdrive-probe" 2>/dev/null)" = appdrive ] &&
     rclone deletefile "$APPDRIVE_REMOTE/.appdrive-probe" 2>/dev/null ||
-    { rm -f "$probe"; die "lecture seule ou écriture refusée sur $APPDRIVE_REMOTE : la clé doit avoir le droit Object Read & Write"; }
+    { rm -f "$probe"; die "read-only or write refused on $APPDRIVE_REMOTE: the key needs the Object Read & Write permission"; }
   rm -f "$probe"
-  printf 'Connexion OK : lecture et écriture, %s app(s) sur le drive\n' "$count"
+  printf 'Connection OK: read and write, %s app(s) on the drive\n' "$count"
 }
 
 cmd_drive() {
