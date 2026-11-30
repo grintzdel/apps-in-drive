@@ -45,6 +45,7 @@ struct ContentView: View {
       MoveSheet(
         app: app,
         sizeBytes: macApps.sizes[app.url],
+        driveApps: drive.apps,
         onCancel: { moving = nil },
         onConfirm: { name, launcher in
           drive.move(app, sizeBytes: macApps.sizes[app.url] ?? 0, name: name, launcher: launcher)
@@ -107,7 +108,8 @@ struct ContentView: View {
         sizes: macApps.sizes,
         isScanning: macApps.isScanning,
         movingNames: Set(drive.activities.keys.filter { $0.hasPrefix("move:") }.map { String($0.dropFirst(5)) }),
-        canMove: drive.isConfigured,
+        isConfigured: drive.isConfigured,
+        driveListLoaded: drive.listLoaded,
         onMove: { moving = $0 },
         onUninstall: { uninstalling = Uninstall(app: $0, copy: $1) },
         onRescan: { Task { await macApps.reload() } })

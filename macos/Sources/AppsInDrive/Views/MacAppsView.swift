@@ -8,7 +8,8 @@ struct MacAppsView: View {
   let sizes: [URL: Int64]
   let isScanning: Bool
   let movingNames: Set<String>
-  let canMove: Bool
+  let isConfigured: Bool
+  let driveListLoaded: Bool
   let onMove: (InstalledApp) -> Void
   let onUninstall: (InstalledApp, DriveApp) -> Void
   let onRescan: () -> Void
@@ -22,7 +23,11 @@ struct MacAppsView: View {
           .foregroundStyle(.secondary)
         if isScanning || sizes.count < apps.count { ProgressView().controlSize(.small) }
         Spacer()
-        if !canMove { Text("Set up the drive in Settings first").foregroundStyle(.orange) }
+        if !isConfigured {
+          Text("Set up the drive in Settings first").foregroundStyle(.orange)
+        } else if !driveListLoaded {
+          Text("Reading the drive…").foregroundStyle(.secondary)
+        }
         Button("Refresh", action: onRescan)
       }
       .padding(.horizontal, 20)
@@ -52,18 +57,22 @@ struct MacAppsView: View {
   }
 
   @ViewBuilder private func action(for app: InstalledApp) -> some View {
-    if let copy = InstalledApps.driveCopy(of: app, in: driveApps) {
+    switch InstalledApps.moveAvailability(
+      of: app, driveApps: driveApps, driveListLoaded: driveListLoaded, isConfigured: isConfigured,
+      movingNames: movingNames)
+    {
+    case .onDrive(let copy):
       HStack(spacing: 8) {
         Badge(text: copy.lastCheck == nil ? "On the drive" : "On the drive ✓", color: .green)
         Button("Uninstall") { onUninstall(app, copy) }
           .controlSize(.small)
       }
-    } else if movingNames.contains(Slug.make(app.url.lastPathComponent)) {
+    case .moving:
       HStack(spacing: 6) {
         ProgressView().controlSize(.small)
         Text("Moving…").foregroundStyle(.secondary)
       }
-    } else {
+    case .available, .driveListLoading, .driveNotConfigured:
       Button {
         onMove(app)
       } label: {
@@ -71,7 +80,8 @@ struct MacAppsView: View {
       }
       .buttonStyle(.borderedProminent)
       .controlSize(.small)
-      .disabled(!canMove)
+      .disabled(!isConfigured || !driveListLoaded)
+      .help(driveListLoaded ? "" : "Available once the list of apps on the drive is loaded")
     }
   }
 }
@@ -79,6 +89,7 @@ struct MacAppsView: View {
 struct MoveSheet: View {
   let app: InstalledApp
   let sizeBytes: Int64?
+  let driveApps: [DriveApp]
   let onCancel: () -> Void
   let onConfirm: (String, URL?) -> Void
   @State private var name = ""
@@ -90,6 +101,9 @@ struct MoveSheet: View {
         subtitle: sizeBytes.map { "\(Bytes.text($0)) to upload" } ?? "Calculating size")
       Form {
         TextField("Name on the drive", text: $name)
+        if let problem = InstalledApps.nameProblem(name, driveApps: driveApps), !name.isEmpty {
+          Text(problem).font(.caption).foregroundStyle(.red)
+        }
         LabeledContent("Open with") {
           HStack {
             Text(launcher?.deletingPathExtension().lastPathComponent ?? "the app itself")
@@ -107,7 +121,7 @@ struct MoveSheet: View {
         Button("Cancel", role: .cancel, action: onCancel)
         Button("Move") { onConfirm(name, launcher) }
           .buttonStyle(.borderedProminent)
-          .disabled(name.isEmpty)
+          .disabled(InstalledApps.nameProblem(name, driveApps: driveApps) != nil)
       }
     }
     .padding(24)

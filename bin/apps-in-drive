@@ -417,9 +417,14 @@ cmd_pack() {
   local app
   app=$(basename "$src")
   [ -n "$name" ] || name=$(slug "$app")
+  printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || die "--name expects lowercase letters, digits and dashes"
   local dest
   dest=$(app_dir "$name")
   [ ! -e "$dest" ] || die "\"$name\" already exists on the drive"
+  if uses_rclone; then
+    require_rclone
+    [ -z "$(rclone lsf "$APPS_IN_DRIVE_REMOTE/$name" 2>/dev/null)" ] || die "\"$name\" already exists on the drive"
+  fi
 
   local kb out stage stage_mnt
   kb=$(du -sk "$src" | cut -f1)
@@ -472,7 +477,7 @@ cmd_pack() {
   step upload
   if uses_rclone; then
     require_rclone
-    info "Envoi vers $APPS_IN_DRIVE_REMOTE/$name…"
+    info "Uploading to $APPS_IN_DRIVE_REMOTE/$name…"
     local start=$SECONDS
     rclone move "$out" "$APPS_IN_DRIVE_REMOTE/$name" --transfers "$APPS_IN_DRIVE_PARALLEL" --delete-empty-src-dirs \
       --stats 2s --stats-one-line --stats-log-level NOTICE ||

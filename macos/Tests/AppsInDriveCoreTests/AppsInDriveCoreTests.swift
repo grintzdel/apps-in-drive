@@ -298,3 +298,48 @@ import Testing
     #expect(Keychain.storageKeys(service: current) == newer)
   }
 }
+
+@Suite struct MoveAvailabilityTests {
+  let game = InstalledApp(
+    url: URL(fileURLWithPath: "/Applications/Big Game.app"), name: "Big Game", bundleID: "io.example.game", version: "1")
+  let copy = DriveApp(
+    name: "big-game", appFile: "Big Game.app", version: "1", driveKB: 1, localKB: 0, shadowKB: 0,
+    isMounted: false, link: nil, launcher: nil, bundleID: "io.example.game")
+
+  @Test func waitsForTheDriveListBeforeOfferingAMove() {
+    let state = InstalledApps.moveAvailability(
+      of: game, driveApps: [], driveListLoaded: false, isConfigured: true, movingNames: [])
+    #expect(state == .driveListLoading)
+  }
+
+  @Test func offersTheMoveOnceTheListIsKnownAndTheAppIsNotThere() {
+    let state = InstalledApps.moveAvailability(
+      of: game, driveApps: [], driveListLoaded: true, isConfigured: true, movingNames: [])
+    #expect(state == .available)
+  }
+
+  @Test func showsTheDriveCopyInsteadOfAMove() {
+    let state = InstalledApps.moveAvailability(
+      of: game, driveApps: [copy], driveListLoaded: true, isConfigured: true, movingNames: [])
+    #expect(state == .onDrive(copy))
+  }
+
+  @Test func neverOffersASecondMoveWhileOneIsRunning() {
+    let state = InstalledApps.moveAvailability(
+      of: game, driveApps: [], driveListLoaded: true, isConfigured: true, movingNames: ["big-game"])
+    #expect(state == .moving)
+  }
+
+  @Test func asksForTheDriveSettingsFirst() {
+    let state = InstalledApps.moveAvailability(
+      of: game, driveApps: [], driveListLoaded: false, isConfigured: false, movingNames: [])
+    #expect(state == .driveNotConfigured)
+  }
+
+  @Test func refusesANameAlreadyUsedOnTheDrive() {
+    #expect(InstalledApps.nameProblem("big-game", driveApps: [copy]) == "\"big-game\" is already used on the drive")
+    #expect(InstalledApps.nameProblem("Big Game", driveApps: []) == "Use lowercase letters, digits and dashes")
+    #expect(InstalledApps.nameProblem("", driveApps: []) == "Enter a name")
+    #expect(InstalledApps.nameProblem("big-game-2", driveApps: [copy]) == nil)
+  }
+}

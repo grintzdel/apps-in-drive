@@ -17,6 +17,7 @@ final class DriveStore {
   private(set) var hasKeys = false
   private(set) var activities: [String: Activity] = [:]
   private(set) var hasLoaded = false
+  private(set) var listLoaded = false
   var notice: String?
   var error: String?
 
@@ -52,6 +53,7 @@ final class DriveStore {
     do {
       summary = Porcelain.drive(try await engine.output(["drive", "--porcelain"]))
       apps = Porcelain.apps(try await engine.output(["list", "--porcelain"]))
+      listLoaded = true
     } catch {
       self.error = error.localizedDescription
     }
@@ -116,6 +118,14 @@ final class DriveStore {
   func move(_ app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?) {
     let key = "move:\(name)"
     guard activities[key] == nil else { return }
+    guard listLoaded else {
+      error = "The list of apps on the drive is not loaded yet: try again in a moment."
+      return
+    }
+    if let problem = InstalledApps.nameProblem(name, driveApps: apps) {
+      error = "\(app.name) cannot be moved: \(problem)."
+      return
+    }
     let free = (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
       .volumeAvailableCapacityForImportantUsage) ?? 0
     guard free > sizeBytes + 1_000_000_000 else {
@@ -180,6 +190,7 @@ final class DriveStore {
   }
 
   func save(_ newSettings: DriveSettings, keys: StorageKeys?) async -> Bool {
+    listLoaded = false
     do {
       _ = try await engine.output(["stop"])
       if let keys { try Keychain.save(keys) }

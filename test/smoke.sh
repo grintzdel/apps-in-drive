@@ -105,6 +105,7 @@ check "pack records the app name" grep -qx 'app=Hello World.app' "$APPS_IN_DRIVE
 check "pack records the bundle id" grep -qx 'bundle_id=io.apps-in-drive.hello' "$APPS_IN_DRIVE_ROOT/hello-world/apps-in-drive.conf"
 check "pack refuses a second app with the same name" fails "$BIN" pack "$SRC" --band-mb 1
 check "pack rejects a path that is not an .app" fails "$BIN" pack "$WORK/src"
+check "pack rejects a name that is not lowercase letters, digits and dashes" fails "$BIN" pack "$SRC" --name "Hello World"
 check "list shows the packed app" sh -c '"$0" list | grep -q hello-world' "$BIN"
 check "porcelain list gives one row per app" test "$("$BIN" list --porcelain | wc -l | tr -d " ")" = 1
 check "porcelain list names the app and its version" test "$(field 2)|$(field 3)" = "Hello World.app|1.2.3"
@@ -276,5 +277,13 @@ if [ "$BACKEND" = folder ]; then
   check "migrate can run again once everything moved" as_user migrate
 fi
 
+if [ "$BACKEND" = rclone ]; then
+  "$BIN" list >/dev/null 2>&1
+  mkdir -p "$WORK/remote/taken"
+  printf 'app=Other.app\n' >"$WORK/remote/taken/apps-in-drive.conf"
+  check "pack refuses a name the remote already holds, even before the mounted listing shows it" \
+    fails "$BIN" pack "$SRC" --name taken --band-mb 1
+  check "a refused pack leaves nothing in the local staging area" test -z "$(ls -A "$APPS_IN_DRIVE_HOME/staging" 2>/dev/null)"
+fi
 check "unknown app is reported" fails "$BIN" mount nope
 echo "$pass checks passed"
