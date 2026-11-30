@@ -106,6 +106,9 @@ check "pack records the bundle id" grep -qx 'bundle_id=io.apps-in-drive.hello' "
 check "pack refuses a second app with the same name" fails "$BIN" pack "$SRC" --band-mb 1
 check "pack rejects a path that is not an .app" fails "$BIN" pack "$WORK/src"
 check "pack rejects a name that is not lowercase letters, digits and dashes" fails "$BIN" pack "$SRC" --name "Hello World"
+mkdir -p "$WORK/odd/日本.app"
+check "pack asks for a name when the app name gives none" \
+  sh -c '"$0" pack "$1" 2>&1 | grep -qF -- "--name"' "$BIN" "$WORK/odd/日本.app"
 check "list shows the packed app" sh -c '"$0" list | grep -q hello-world' "$BIN"
 check "porcelain list gives one row per app" test "$("$BIN" list --porcelain | wc -l | tr -d " ")" = 1
 check "porcelain list names the app and its version" test "$(field 2)|$(field 3)" = "Hello World.app|1.2.3"

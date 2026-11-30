@@ -81,7 +81,7 @@ struct MacAppsView: View {
       .buttonStyle(.borderedProminent)
       .controlSize(.small)
       .disabled(!isConfigured || !driveListLoaded)
-      .help(driveListLoaded ? "" : "Available once the list of apps on the drive is loaded")
+      .help(driveListLoaded ? "Copy the app to the drive" : "Available once the list of apps on the drive is loaded")
     }
   }
 }

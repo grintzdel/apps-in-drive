@@ -83,3 +83,25 @@ public enum InstalledApps {
     return total
   }
 }
+
+public struct DriveListTracker: Sendable {
+  public private(set) var ticket = 0
+  public private(set) var isKnown = false
+
+  public init() {}
+
+  public mutating func driveChanged() {
+    ticket += 1
+    isKnown = false
+  }
+
+  public mutating func loaded(ticket: Int) -> Bool {
+    guard ticket == self.ticket else { return false }
+    isKnown = true
+    return true
+  }
+
+  public mutating func failed(ticket: Int) {
+    if ticket == self.ticket { isKnown = false }
+  }
+}

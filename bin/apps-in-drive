@@ -416,14 +416,22 @@ cmd_pack() {
 
   local app
   app=$(basename "$src")
-  [ -n "$name" ] || name=$(slug "$app")
+  if [ -z "$name" ]; then
+    name=$(slug "$app")
+    [ -n "$name" ] || die "no usable name in \"$app\": choose one with --name"
+  fi
   printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || die "--name expects lowercase letters, digits and dashes"
   local dest
   dest=$(app_dir "$name")
   [ ! -e "$dest" ] || die "\"$name\" already exists on the drive"
   if uses_rclone; then
     require_rclone
-    [ -z "$(rclone lsf "$APPS_IN_DRIVE_REMOTE/$name" 2>/dev/null)" ] || die "\"$name\" already exists on the drive"
+    local held rc=0
+    held=$(rclone lsf "$APPS_IN_DRIVE_REMOTE/$name" 2>/dev/null) || rc=$?
+    case $rc in
+      0 | 3) [ -z "$held" ] || die "\"$name\" already exists on the drive" ;;
+      *) die "could not check whether \"$name\" is already on the drive ($APPS_IN_DRIVE_REMOTE unreachable?)" ;;
+    esac
   fi
 
   local kb out stage stage_mnt

@@ -343,3 +343,48 @@ import Testing
     #expect(InstalledApps.nameProblem("big-game-2", driveApps: [copy]) == nil)
   }
 }
+
+@Suite struct DriveListTrackerTests {
+  @Test func startsUnknown() {
+    #expect(DriveListTracker().isKnown == false)
+  }
+
+  @Test func becomesKnownWhenAReadSucceeds() {
+    var tracker = DriveListTracker()
+    let accepted = tracker.loaded(ticket: tracker.ticket)
+    #expect(accepted)
+    #expect(tracker.isKnown)
+  }
+
+  @Test func ignoresAReadStartedBeforeTheDriveChanged() {
+    var tracker = DriveListTracker()
+    let stale = tracker.ticket
+    tracker.driveChanged()
+    let accepted = tracker.loaded(ticket: stale)
+    #expect(accepted == false)
+    #expect(tracker.isKnown == false)
+  }
+
+  @Test func forgetsTheListWhenTheDriveChanges() {
+    var tracker = DriveListTracker()
+    _ = tracker.loaded(ticket: tracker.ticket)
+    tracker.driveChanged()
+    #expect(tracker.isKnown == false)
+  }
+
+  @Test func forgetsTheListWhenAReadFails() {
+    var tracker = DriveListTracker()
+    _ = tracker.loaded(ticket: tracker.ticket)
+    tracker.failed(ticket: tracker.ticket)
+    #expect(tracker.isKnown == false)
+  }
+
+  @Test func aStaleFailureDoesNotForgetTheNewList() {
+    var tracker = DriveListTracker()
+    let stale = tracker.ticket
+    tracker.driveChanged()
+    _ = tracker.loaded(ticket: tracker.ticket)
+    tracker.failed(ticket: stale)
+    #expect(tracker.isKnown)
+  }
+}
