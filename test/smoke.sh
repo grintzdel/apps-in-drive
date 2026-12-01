@@ -82,6 +82,7 @@ stored_dir() {
   if [ "$BACKEND" = rclone ]; then printf '%s/remote/%s' "$WORK" "$1"; else printf '%s/%s' "$APPS_IN_DRIVE_ROOT" "$1"; fi
 }
 drive_field() { "$BIN" drive --porcelain | cut -f"$1"; }
+cached_bands() { find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/image/bands/*" -type f 2>/dev/null | wc -l | tr -d ' '; }
 
 echo "apps-in-drive smoke test, $BACKEND backend ($WORK)"
 check "no variable name runs into a non-ASCII character (bash 3.2 reads it as part of the name)" \
@@ -151,17 +152,42 @@ check "porcelain list says the app is mounted" test "$(field 7)" = 1
 check "eject unmounts" fails test -d "$APP"
 check "runtime writes never touch the drive image" test "$(bands_sum)" = "$before"
 check "runtime writes land in the local shadow file" test -s "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
-check "the first session on this Mac records no startup list" fails test -e "$APPS_IN_DRIVE_ROOT/hello-world/startup-bands"
+check "the first session on this Mac records no startup list" fails test -e "$(stored_dir hello-world)/startup-bands"
+if [ "$BACKEND" = rclone ]; then
+  check "after the first session the cache keeps nothing until the app's own reads are known" test "$(cached_kb)" -lt 1000
+fi
 
 if [ "$BACKEND" = rclone ]; then "$BIN" evict hello-world >/dev/null 2>&1; fi
 MNT=$("$BIN" mount hello-world)
 check "runtime writes persist across mounts" test -f "$MNT/Hello World.app/Contents/Resources/written-at-runtime"
 head -c 100000 "$MNT/Hello World.app/Contents/Resources/blob.bin" >/dev/null
 "$BIN" eject hello-world >/dev/null
-total_bands=$(find "$(stored_bands)" -type f | wc -l)
-read_bands=$(wc -l <"$APPS_IN_DRIVE_ROOT/hello-world/startup-bands" 2>/dev/null || echo 0)
+total_bands=$(find "$(stored_bands)" -type f | wc -l | tr -d " ")
+read_bands=$(wc -l <"$(stored_dir hello-world)/startup-bands" 2>/dev/null | tr -d ' ' || echo 0)
 check "later sessions record the blocks they read" test "$read_bands" -gt 0
 check "the startup list holds only the blocks read, not the whole image" test "$read_bands" -lt $((total_bands / 2))
+if [ "$BACKEND" = rclone ]; then
+  check "after a session the cache keeps only the blocks the app read" test "$(cached_bands hello-world)" = "$read_bands"
+fi
+
+check "set refuses an unknown cache rule" fails "$BIN" set hello-world cache sometimes
+check "porcelain list shows the default cache rule" test "$(field 13)" = read
+check "status names the default cache rule" sh -c '"$0" status hello-world | grep -q "cache .*what the app reads"' "$BIN"
+"$BIN" set hello-world cache all >/dev/null
+check "porcelain list shows an app kept on the Mac" test "$(field 13)" = all
+if [ "$BACKEND" = rclone ]; then
+  "$BIN" mount hello-world >/dev/null
+  check "an app kept on the Mac is downloaded whole at mount" test "$(cached_bands hello-world)" = "$total_bands"
+  "$BIN" eject hello-world >/dev/null
+  check "an app kept on the Mac stays whole in the cache after a session" test "$(cached_bands hello-world)" = "$total_bands"
+fi
+"$BIN" set hello-world cache read >/dev/null
+if [ "$BACKEND" = rclone ]; then
+  "$BIN" mount hello-world >/dev/null
+  "$BIN" eject hello-world >/dev/null
+  check "back to the default rule, the next session shrinks the cache to what the app read" \
+    test "$(cached_bands hello-world)" = "$read_bands"
+fi
 
 if [ "$BACKEND" = rclone ]; then
   "$BIN" evict hello-world >/dev/null 2>&1
@@ -230,6 +256,17 @@ if [ "$BACKEND" = rclone ]; then
   check "an app packed while another is mounted can be linked right away" \
     "$BIN" link second "$WORK/apps/Second.app"
   "$BIN" eject hello-world >/dev/null
+  "$BIN" mount hello-world >/dev/null
+  "$BIN" mount second >/dev/null
+  "$BIN" eject second >/dev/null
+  check "the cache of an app shrinks later while another app is mounted" test -f "$APPS_IN_DRIVE_HOME/state/second.shrink"
+  check "a pending shrink leaves the cache untouched meanwhile" test "$(cached_bands second)" -gt 0
+  "$BIN" eject hello-world >/dev/null
+  check "ejecting the last app applies the pending shrink" test "$(cached_bands second)" = 0
+  check "no shrink stays pending once applied" fails test -e "$APPS_IN_DRIVE_HOME/state/second.shrink"
+  check "an app still reads correctly after a shrink" \
+    sh -c 'm=$("$0" mount second) && cmp -s "$1" "$m/Second.app/Contents/Resources/blob.bin"' "$BIN" "$SRC/Contents/Resources/blob.bin"
+  "$BIN" eject second >/dev/null 2>&1
 fi
 
 mv "$APPS_IN_DRIVE_ROOT/hello-world/apps-in-drive.conf" "$APPS_IN_DRIVE_ROOT/hello-world/appdrive.conf"

@@ -14,11 +14,12 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
   public let bundleID: String?
   public let lastCheck: String?
   public let hasFingerprint: Bool
+  public let keepsWholeApp: Bool
 
   public init(
     name: String, appFile: String, version: String, driveKB: Int64, localKB: Int64, shadowKB: Int64,
     isMounted: Bool, link: String?, launcher: String?, bundleID: String?, lastCheck: String? = nil,
-    hasFingerprint: Bool = false
+    hasFingerprint: Bool = false, keepsWholeApp: Bool = false
   ) {
     self.name = name
     self.appFile = appFile
@@ -32,6 +33,7 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
     self.bundleID = bundleID
     self.lastCheck = lastCheck
     self.hasFingerprint = hasFingerprint
+    self.keepsWholeApp = keepsWholeApp
   }
 
   public var displayName: String {
@@ -65,7 +67,8 @@ public enum Porcelain {
         isMounted: f[6] == "1", link: nonEmpty(f[7]), launcher: nonEmpty(f[8]),
         bundleID: f.count > 9 ? nonEmpty(f[9]) : nil,
         lastCheck: f.count > 10 ? nonEmpty(f[10]) : nil,
-        hasFingerprint: f.count > 11 && f[11] == "1")
+        hasFingerprint: f.count > 11 && f[11] == "1",
+        keepsWholeApp: f.count > 12 && f[12] == "all")
     }
   }
 

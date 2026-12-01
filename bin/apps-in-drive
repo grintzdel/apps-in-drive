@@ -96,6 +96,7 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive use [<remote:path> | icloud]                chooses the drive (no argument: prints the current drive)
   apps-in-drive run <name> --update                         update session: writes into the image on the drive
   apps-in-drive set <name> launch <App.app | "">            app to open instead (e.g. Riot Client for LoL)
+  apps-in-drive set <name> cache <read | all>               after a session, keep only what the app read (default) or the whole app
   apps-in-drive verify <name> [--deep [--against <App.app>]] checks the image against its checksums (--deep: app signature, or
                                                             every file against the installed copy when the signature is invalid)
   apps-in-drive check                                       checks access to the drive
@@ -135,6 +136,9 @@ shadow_file() { printf '%s/shadows/%s.shadow' "$APPS_IN_DRIVE_HOME" "$1"; }
 verified_marker() { printf '%s/state/%s.verified' "$APPS_IN_DRIVE_HOME" "$1"; }
 session_marker() { printf '%s/state/%s.session' "$APPS_IN_DRIVE_HOME" "$1"; }
 check_record() { printf '%s/state/%s.checked' "$APPS_IN_DRIVE_HOME" "$1"; }
+cache_rule_file() { printf '%s/state/%s.cache' "$APPS_IN_DRIVE_HOME" "$1"; }
+shrink_marker() { printf '%s/state/%s.shrink' "$APPS_IN_DRIVE_HOME" "$1"; }
+cache_rule() { if [ -f "$(cache_rule_file "$1")" ]; then cat "$(cache_rule_file "$1")"; else printf 'read\n'; fi; }
 sums_file() { printf '%s/image.md5' "$(app_dir "$1")"; }
 
 image_store() {
@@ -239,6 +243,7 @@ require_rclone() {
 ensure_drive() {
   uses_rclone || return 0
   is_mounted "$APPS_IN_DRIVE_ROOT" && return 0
+  rclone_running || apply_pending_shrinks
   require_rclone
   mkdir -p "$APPS_IN_DRIVE_ROOT" "$CACHE_DIR"
   rclone nfsmount "$APPS_IN_DRIVE_REMOTE" "$APPS_IN_DRIVE_ROOT" \
@@ -342,13 +347,13 @@ hydrate_list() {
   info "  done in $((SECONDS - start)) s"
 }
 
-prefetch_startup() {
+startup_cloud_bands() {
   local name=$1 profile
   profile=$(profile_file "$name")
   [ -f "$profile" ] || return 0
   cloud_bands "$name" | while IFS= read -r p; do
     if grep -qxF "${p##*/}" "$profile"; then printf '%s\n' "$p"; fi
-  done | hydrate_list "Prefetching startup bands"
+  done
 }
 
 reset_access_times() {
@@ -381,6 +386,69 @@ record_session() {
     touch "$(verified_marker "$name")"
   fi
   rm -f "$marker"
+}
+
+shrink_candidates() {
+  local name=$1 keep=$2 data meta
+  data="$(cache_data_dir "$name")/image/bands"
+  meta="$(cache_meta_dir "$name")/image/bands"
+  { find "$data" "$meta" -type f 2>/dev/null || true; } | sed 's#.*/##' | LC_ALL=C sort -u |
+    while IFS= read -r band; do
+      grep -qxF "$band" "$keep" && continue
+      grep -qE '"Dirty": *true' "$meta/$band" 2>/dev/null && continue
+      printf '%s\n' "$band"
+    done
+}
+
+schedule_shrink() {
+  local name=$1 keep marker
+  marker=$(shrink_marker "$name")
+  keep="$marker.keep"
+  if [ -f "$(profile_file "$name")" ]; then cat "$(profile_file "$name")" >"$keep"; else : >"$keep"; fi
+  if [ -n "$(shrink_candidates "$name" "$keep")" ]; then mv "$keep" "$marker"; else rm -f "$keep"; fi
+}
+
+apply_shrink() {
+  local name=$1 marker data meta band n=0
+  marker=$(shrink_marker "$name")
+  [ -f "$marker" ] || return 0
+  data="$(cache_data_dir "$name")/image/bands"
+  meta="$(cache_meta_dir "$name")/image/bands"
+  while IFS= read -r band; do
+    rm -f -- "$data/$band" "$meta/$band"
+    n=$((n + 1))
+  done < <(shrink_candidates "$name" "$marker")
+  rm -f "$marker"
+  [ "$n" = 0 ] || info "$name: $n blocks the app did not read left the cache"
+}
+
+apply_pending_shrinks() {
+  local marker
+  for marker in "$APPS_IN_DRIVE_HOME"/state/*.shrink; do
+    [ -f "$marker" ] || continue
+    apply_shrink "$(basename "$marker" .shrink)"
+  done
+}
+
+images_mounted() {
+  local mnt
+  for mnt in "$APPS_IN_DRIVE_HOME"/mnt/*; do
+    [ -d "$mnt" ] && is_mounted "$mnt" && return 0
+  done
+  return 1
+}
+
+shrinks_pending() { compgen -G "$APPS_IN_DRIVE_HOME/state/*.shrink" >/dev/null; }
+
+shrink_after_session() {
+  local name=$1
+  schedule_shrink "$name"
+  shrinks_pending || return 0
+  if images_mounted; then
+    [ ! -f "$(shrink_marker "$name")" ] || info "The cache of $name will shrink once the other apps are ejected"
+  elif stop_drive; then
+    apply_pending_shrinks
+  fi
 }
 
 pending_uploads() {
@@ -543,19 +611,27 @@ cmd_mount() {
     die "local writes exist ($shadow); use --discard-shadow to drop them"
   fi
   mkdir -p "$mnt" "$(dirname "$shadow")" "$APPS_IN_DRIVE_HOME/state"
-  local session=normal
+  local session=normal prefetched=""
   if [ "$writable" = 1 ]; then
     session=writable
   elif [ ! -e "$(verified_marker "$name")" ]; then
     session=first
-    cloud_bands "$name" | hydrate_list "First launch on this Mac (macOS checks the whole app)"
+    prefetched=$(cloud_bands "$name")
+    printf '%s' "$prefetched" | hydrate_list "First launch on this Mac (macOS checks the whole app)"
+  elif [ "$(cache_rule "$name")" = all ]; then
+    prefetched=$(cloud_bands "$name")
+    printf '%s' "$prefetched" | hydrate_list "Keeping the whole app on this Mac"
   else
-    prefetch_startup "$name"
+    prefetched=$(startup_cloud_bands "$name")
+    printf '%s' "$prefetched" | hydrate_list "Prefetching startup bands"
   fi
   reset_access_times "$name"
   {
     printf '%s\n' "$session"
-    if uses_rclone; then cache_records "$name" | awk -F'\t' '$2 == "full" { print $1 }'; fi
+    if uses_rclone; then
+      cache_records "$name" | awk -F'\t' '$2 == "full" { print $1 }'
+      if [ -n "$prefetched" ]; then printf '%s\n' "$prefetched" | sed 's#.*/##'; fi
+    fi
   } >"$(session_marker "$name")"
 
   if [ "$writable" = 1 ]; then
@@ -594,7 +670,11 @@ cmd_eject() {
     write_sums "$name"
     check_image "$name" || die "the modified image does not match its checksums"
   fi
-  [ "$evict" = 0 ] || cmd_evict "$name"
+  if [ "$evict" = 1 ]; then
+    cmd_evict "$name"
+  elif uses_rclone && [ -n "$session" ] && [ "$session" != writable ] && [ "$(cache_rule "$name")" = read ]; then
+    shrink_after_session "$name"
+  fi
 }
 
 cmd_run() {
@@ -748,7 +828,21 @@ verify_signature() {
 cmd_set() {
   local name=${1:-} key=${2:-} value=${3-}
   require_packed "$name"
-  [ "$key" = launch ] || die "usage: apps-in-drive set <name> launch <App.app | \"\">"
+  case $key in
+    launch) set_launcher "$name" "$value" ;;
+    cache)
+      case $value in
+        read) rm -f "$(cache_rule_file "$name")" ;;
+        all) mkdir -p "$APPS_IN_DRIVE_HOME/state" && printf 'all\n' >"$(cache_rule_file "$name")" ;;
+        *) die "usage: apps-in-drive set <name> cache <read | all>" ;;
+      esac
+      ;;
+    *) die "usage: apps-in-drive set <name> launch <App.app | \"\"> | cache <read | all>" ;;
+  esac
+}
+
+set_launcher() {
+  local name=$1 value=$2
   if [ -n "$value" ]; then
     value=${value%/}
     [ -d "$value" ] || die "$value not found"
@@ -800,6 +894,7 @@ evict_rclone_cache() {
   before=$(local_kb "$name")
   stop_drive || die "other images are mounted from the drive: eject them first"
   rm -rf -- "$(cache_data_dir "$name")" "$(cache_meta_dir "$name")"
+  rm -f "$(shrink_marker "$name")"
   info "$(human_kb "$before") removed from the Mac"
 }
 
@@ -851,6 +946,11 @@ cmd_status() {
   printf '  writes     %s local (shadow)\n' "$(human_kb "$shadow_kb")"
   if [ -f "$(profile_file "$name")" ]; then
     printf '  startup    %s bands prefetched at launch\n' "$(count_lines <"$(profile_file "$name")")"
+  fi
+  if [ "$(cache_rule "$name")" = all ]; then
+    printf '  cache      keeps the whole app on this Mac\n'
+  else
+    printf '  cache      keeps only what the app reads\n'
   fi
   if [ -f "$(link_record "$name")" ]; then
     printf '  link       %s\n' "$(cat "$(link_record "$name")")"
@@ -951,9 +1051,9 @@ list_porcelain() {
     [ -f "$(check_record "$name")" ] && checked=$(cat "$(check_record "$name")")
     sums=0
     [ -s "$(sums_file "$name")" ] && sums=1
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" "$(conf_get "$name" version)" \
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" "$(conf_get "$name" version)" \
       "$drive_kb" "$(local_kb "$name")" "$shadow_kb" "$mnt" "$link" "$(conf_get "$name" launch)" "$(conf_get "$name" bundle_id)" \
-      "$checked" "$sums"
+      "$checked" "$sums" "$(cache_rule "$name")"
   done
 }
 
