@@ -87,6 +87,16 @@ cached_outside_startup() {
   comm -23 <(find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/image/bands/*" -type f 2>/dev/null | sed 's#.*/##' | sort) \
     <(sort "$(stored_dir "$1")/startup-bands" 2>/dev/null) | wc -l | tr -d ' '
 }
+startup_count() { wc -l <"$(stored_dir "$1")/startup-bands" 2>/dev/null | tr -d ' ' || echo 0; }
+status_shows_all_bands_local() {
+  local i
+  for i in $(seq 1 90); do
+    "$BIN" status "$1" | sed -n 's#.*(\([0-9]*\)/\([0-9]*\) bands).*#\1 \2#p' | awk '$1 > 0 && $1 == $2 { ok = 1 } END { exit !ok }' &&
+      return 0
+    sleep 1
+  done
+  return 1
+}
 
 echo "apps-in-drive smoke test, $BACKEND backend ($WORK)"
 check "no variable name runs into a non-ASCII character (bash 3.2 reads it as part of the name)" \
@@ -167,7 +177,7 @@ check "runtime writes persist across mounts" test -f "$MNT/Hello World.app/Conte
 head -c 100000 "$MNT/Hello World.app/Contents/Resources/blob.bin" >/dev/null
 "$BIN" eject hello-world >/dev/null
 total_bands=$(find "$(stored_bands)" -type f | wc -l | tr -d " ")
-read_bands=$(wc -l <"$(stored_dir hello-world)/startup-bands" 2>/dev/null | tr -d ' ' || echo 0)
+read_bands=$(startup_count hello-world)
 check "later sessions record the blocks they read" test "$read_bands" -gt 0
 check "the startup list holds only the blocks read, not the whole image" test "$read_bands" -lt $((total_bands / 2))
 if [ "$BACKEND" = rclone ]; then
@@ -184,6 +194,8 @@ if [ "$BACKEND" = rclone ]; then
   check "an app kept on the Mac is downloaded whole at mount" test "$(cached_bands hello-world)" = "$total_bands"
   "$BIN" eject hello-world >/dev/null
   check "an app kept on the Mac stays whole in the cache after a session" test "$(cached_bands hello-world)" = "$total_bands"
+  check "status counts every band of an app kept on the Mac as local once rclone has closed them" \
+    status_shows_all_bands_local hello-world
 fi
 "$BIN" set hello-world cache read >/dev/null
 if [ "$BACKEND" = rclone ]; then
@@ -198,8 +210,9 @@ if [ "$BACKEND" = rclone ]; then
   check "evict empties the local cache of the app" test "$(cached_kb)" -lt 1000
   check "status reports nothing left on the Mac" sh -c '"$0" status hello-world | grep -q "0.0 KB on the Mac"' "$BIN"
   MNT=$("$BIN" mount hello-world)
-  cached=$(cached_kb)
-  check "a later mount only downloads the startup blocks" test "$cached" -gt 0 -a "$cached" -lt 10000
+  cached=$(cached_bands hello-world)
+  check "a later mount only downloads the startup blocks" \
+    test "$cached" -ge "$(startup_count hello-world)" -a "$cached" -gt 0 -a "$cached" -lt "$total_bands"
   check "the app still reads correctly after eviction" cmp -s "$SRC/Contents/Resources/blob.bin" "$MNT/Hello World.app/Contents/Resources/blob.bin"
   "$BIN" eject hello-world >/dev/null
   "$BIN" mount hello-world >/dev/null
