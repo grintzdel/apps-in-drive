@@ -386,6 +386,8 @@ import Testing
     _ = tracker.loaded(ticket: tracker.ticket)
     tracker.failed(ticket: stale)
     #expect(tracker.isKnown)
+  }
+}
 
 @Suite struct VerifyArgumentsTests {
   func app(fingerprint: Bool) -> DriveApp {

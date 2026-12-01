@@ -264,9 +264,30 @@ rm "$(stored_dir fourth)/image.md5"
 check "a deep verify finds the installed copy in the app folders" \
   sh -c 'APPS_IN_DRIVE_APP_FOLDERS="$1" "$0" verify fourth --deep >/dev/null 2>&1' "$BIN" "$WORK/src4"
 rm "$(stored_dir fourth)/image.md5"
-printf 'changed since' >>"$SELF_MODIFIED/Contents/Resources/blob.bin"
-check "the file-by-file check catches a file that differs" fails "$BIN" verify fourth --deep --against "$SELF_MODIFIED"
-check "the file-by-file check records no fingerprint when files differ" fails test -e "$(stored_dir fourth)/image.md5"
+VARIANT="$WORK/variant/Hello World.app"
+variant() { rm -rf "$WORK/variant"; mkdir -p "$WORK/variant"; ditto "$SELF_MODIFIED" "$VARIANT"; }
+differs() { "$BIN" verify fourth --deep --against "$VARIANT" >/dev/null 2>&1 && return 1; ! test -e "$(stored_dir fourth)/image.md5"; }
+variant
+mkdir "$VARIANT/Contents/Resources/empty folder"
+check "a deep verify with spaces and an empty folder in the copy reports the folder as a difference" differs
+variant
+printf 'changed since' >>"$VARIANT/Contents/Resources/blob.bin"
+check "the file-by-file check catches a file whose content differs" differs
+variant
+rm "$VARIANT/Contents/Resources/lib/v1/data"
+check "the file-by-file check catches a file missing from the installed copy" differs
+variant
+ln -sfn elsewhere "$VARIANT/Contents/Resources/lib/current"
+check "the file-by-file check catches a link that points elsewhere" differs
+variant
+chmod 600 "$VARIANT/Contents/MacOS/hello"
+check "the file-by-file check catches a lost executable bit" differs
+variant
+chmod 000 "$VARIANT/Contents/Resources/blob.bin"
+check "the file-by-file check fails when a file cannot be read" differs
+chmod 644 "$VARIANT/Contents/Resources/blob.bin"
+check "an unreadable file is reported as such" \
+  sh -c 'chmod 000 "$1/Contents/Resources/blob.bin"; "$0" verify fourth --deep --against "$1" 2>&1 | grep -q "could not be read"; r=$?; chmod 644 "$1/Contents/Resources/blob.bin"; exit $r' "$BIN" "$VARIANT"
 check "the file-by-file check leaves the app unmounted" test "$(field_of fourth 7)" = 0
 check "the file-by-file check refuses a copy that is not an app" fails "$BIN" verify fourth --deep --against "$WORK/src4"
 unset APPS_IN_DRIVE_APP_FOLDERS

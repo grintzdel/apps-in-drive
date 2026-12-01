@@ -663,9 +663,9 @@ cmd_verify() {
 app_manifest() {
   (
     cd "$1" || exit 1
-    find . -type l -print0 | xargs -0 -n 64 sh -c 'for l; do printf "link %s -> %s\n" "$l" "$(readlink "$l")"; done' sh
-    find . -type d -print0 | xargs -0 -n 256 sh -c 'for d; do printf "dir %s\n" "$d"; done' sh
-    find . -type f -print0 | xargs -0 -n 64 -P 4 md5 -r | awk '{ h = $1; sub(/^[^ ]+ /, ""); print "file " $0 " " h }'
+    find . -type l -print0 | xargs -0 -n 64 sh -c 'for l; do printf "link %s -> %s\n" "$l" "$(readlink "$l")"; done' sh || exit 1
+    find . ! -type l -print0 | xargs -0 stat -f 'mode %N %Lp' || exit 1
+    find . -type f -print0 | xargs -0 md5 -r | awk '{ h = $1; sub(/^[^ ]+ /, ""); print "file " $0 " " h }' || exit 1
   ) | LC_ALL=C sort
 }
 
@@ -686,16 +686,24 @@ installed_copy() {
 }
 
 compare_with_installed() {
-  local name=$1 image_app=$2 original=$3 ours theirs differ
+  local name=$1 image_app=$2 original=$3 ours theirs errors differ ours_rc=0 theirs_rc=0
   [ -f "$original/Contents/Info.plist" ] || { COMPARE_PROBLEM="$original is not an app"; return 1; }
   info "Comparing every file with the installed copy at $original…"
   ours="$APPS_IN_DRIVE_HOME/state/$name.files.image"
   theirs="$APPS_IN_DRIVE_HOME/state/$name.files.installed"
-  app_manifest "$image_app" >"$ours"
-  app_manifest "$original" >"$theirs"
-  differ=$(comm -3 "$ours" "$theirs" | count_lines)
+  errors="$APPS_IN_DRIVE_HOME/state/$name.files.errors"
+  app_manifest "$image_app" >"$ours" 2>"$errors" &
+  local ours_pid=$!
+  app_manifest "$original" >"$theirs" 2>>"$errors" || theirs_rc=$?
+  wait "$ours_pid" || ours_rc=$?
+  if [ "$ours_rc" != 0 ] || [ "$theirs_rc" != 0 ] || [ -s "$errors" ]; then
+    COMPARE_PROBLEM="some files could not be read ($(head -n 1 "$errors"))"
+    rm -f "$ours" "$theirs" "$errors"
+    return 1
+  fi
+  differ=$(LC_ALL=C comm -3 "$ours" "$theirs" | count_lines)
   COMPARED_FILES=$(grep -c '^file ' "$ours" || true)
-  rm -f "$ours" "$theirs"
+  rm -f "$ours" "$theirs" "$errors"
   [ "$differ" = 0 ] && return 0
   COMPARE_PROBLEM="$differ difference(s) between the image and the installed copy at $original (was the app updated since it was moved?)"
   return 1
@@ -709,6 +717,7 @@ verify_signature() {
   cloud_bands "$name" | hydrate_list "Reading the whole image"
   mkdir -p "$mnt" "$APPS_IN_DRIVE_HOME/state"
   hdi attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mnt" "$(image_dir "$name")" >/dev/null
+  trap 'hdiutil detach -quiet -force "$mnt" 2>/dev/null; exit 130' INT TERM
   info "Checking the signature of $app…"
   local problem="" outcome="Valid signature"
   if ! codesign -d "$mnt/$app" 2>/dev/null; then
@@ -728,6 +737,7 @@ verify_signature() {
     fi
   fi
   hdi detach -quiet "$mnt" || hdi detach -quiet -force "$mnt" || true
+  trap - INT TERM
   rmdir "$mnt" 2>/dev/null || true
   [ -z "$problem" ] || die "$problem"
   write_sums "$name"
