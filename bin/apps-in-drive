@@ -310,7 +310,8 @@ start_drive() {
   local waited=0
   stop_drive || die "the drive is still stopping: try again in a moment"
   apply_pending_shrinks
-  mkdir -p "$APPS_IN_DRIVE_ROOT" "$CACHE_DIR"
+  mkdir -p "$APPS_IN_DRIVE_ROOT" "$CACHE_DIR" "$APPS_IN_DRIVE_HOME/state"
+  : >"$(drive_stamp)"
   rclone nfsmount "$APPS_IN_DRIVE_REMOTE" "$APPS_IN_DRIVE_ROOT" \
     --vfs-cache-mode full --cache-dir "$CACHE_DIR" \
     --vfs-cache-max-size "$APPS_IN_DRIVE_CACHE_MAX" --vfs-cache-max-age 8760h \
@@ -345,9 +346,27 @@ force_nfs_listing_refresh() {
   mkdir "$APPS_IN_DRIVE_ROOT/.apps-in-drive-refresh" 2>/dev/null && rmdir "$APPS_IN_DRIVE_ROOT/.apps-in-drive-refresh" 2>/dev/null || true
 }
 
+drive_stamp() { printf '%s/state/drive.started' "$APPS_IN_DRIVE_HOME"; }
+
+unsaved_records() {
+  [ -f "$(drive_stamp)" ] || return 0
+  find "$CACHE_DIR/vfsMeta/$(cache_rel)" -path '*/image/bands/*' -type f -newer "$(drive_stamp)" \
+    -exec grep -lE '"Rs": *null' {} + 2>/dev/null || true
+}
+
+# rclone saves a band's ranges about 5 s after the read and drops them if it stops first; older records never settle.
+wait_saved_records() {
+  local tries=0
+  while [ -n "$(unsaved_records)" ] && [ "$tries" -lt 40 ]; do
+    sleep 0.25
+    tries=$((tries + 1))
+  done
+}
+
 stop_drive() {
   uses_rclone || return 0
   if is_mounted "$APPS_IN_DRIVE_ROOT"; then
+    wait_saved_records
     umount "$APPS_IN_DRIVE_ROOT" 2>/dev/null || return 1
   fi
   local waited=0

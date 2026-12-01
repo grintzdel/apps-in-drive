@@ -83,6 +83,9 @@ stored_dir() {
 }
 drive_field() { "$BIN" drive --porcelain | cut -f"$1"; }
 cached_bands() { find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/image/bands/*" -type f 2>/dev/null | wc -l | tr -d ' '; }
+band_meta() { find "$APPS_IN_DRIVE_HOME/cache/vfsMeta" -path "*/$1/image/bands" -type d; }
+uncached_band() { comm -23 <(ls "$(stored_bands)" | sort) <(ls "$(band_meta hello-world)" | sort) | head -n 1; }
+saved_record() { test -f "$(band_meta hello-world)/$1" && ! grep -qE '"Rs": *null' "$(band_meta hello-world)/$1"; }
 cached_outside_startup() {
   comm -23 <(find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/image/bands/*" -type f 2>/dev/null | sed 's#.*/##' | sort) \
     <(sort "$(stored_dir "$1")/startup-bands" 2>/dev/null) | wc -l | tr -d ' '
@@ -218,6 +221,11 @@ if [ "$BACKEND" = rclone ]; then
   "$BIN" mount hello-world >/dev/null
   check "evict refuses while the app is mounted" fails "$BIN" evict hello-world
   "$BIN" eject hello-world >/dev/null
+  "$BIN" list >/dev/null
+  band=$(uncached_band)
+  cat "$APPS_IN_DRIVE_ROOT/hello-world/image/bands/$band" >/dev/null
+  "$BIN" stop >/dev/null
+  check "a block read just before the drive stops keeps its downloaded ranges" saved_record "$band"
   startup_before=$(wc -l <"$(stored_dir hello-world)/startup-bands" | tr -d ' ')
   "$BIN" evict hello-world >/dev/null 2>&1
   "$BIN" prefetch hello-world >/dev/null 2>&1
