@@ -443,3 +443,15 @@ import Testing
     #expect(RcloneImport.driveSettings(remote: "r2:", imported: r2, cacheMax: "20G") == nil)
   }
 }
+
+@Suite struct PorcelainCacheRuleTests {
+  @Test func readsAnAppKeptWholeOnTheMac() {
+    let app = Porcelain.apps("lol\tLeague of Legends.app\t1\t1\t0\t0\t0\t\t\tcom.riot\t\t1\tall\n").first
+    #expect(app?.keepsWholeApp == true)
+  }
+
+  @Test func keepsOnlyWhatTheAppReadsByDefault() {
+    #expect(Porcelain.apps("lol\tLeague of Legends.app\t1\t1\t0\t0\t0\t\t\tcom.riot\t\t1\tread\n").first?.keepsWholeApp == false)
+    #expect(Porcelain.apps("goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\n").first?.keepsWholeApp == false)
+  }
+}

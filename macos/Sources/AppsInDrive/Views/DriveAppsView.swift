@@ -12,6 +12,7 @@ struct DriveAppsView: View {
   let onEvict: (DriveApp) -> Void
   let onUpdate: (DriveApp) -> Void
   let onVerify: (DriveApp) -> Void
+  let onKeepWhole: (DriveApp, Bool) -> Void
   let onChooseLauncher: (DriveApp) -> Void
   let onClearLauncher: (DriveApp) -> Void
   let onAddApps: () -> Void
@@ -31,7 +32,8 @@ struct DriveAppsView: View {
         DriveAppRow(
           app: app, activity: activities[app.name], icon: icon(app),
           onLaunch: { onLaunch(app) }, onEject: { onEject(app) }, onEvict: { onEvict(app) },
-          onUpdate: { onUpdate(app) }, onVerify: { onVerify(app) }, onChooseLauncher: { onChooseLauncher(app) },
+          onUpdate: { onUpdate(app) }, onVerify: { onVerify(app) }, onKeepWhole: { onKeepWhole(app, $0) },
+          onChooseLauncher: { onChooseLauncher(app) },
           onClearLauncher: { onClearLauncher(app) })
       }
     }
@@ -60,6 +62,7 @@ struct DriveAppRow: View {
   let onEvict: () -> Void
   let onUpdate: () -> Void
   let onVerify: () -> Void
+  let onKeepWhole: (Bool) -> Void
   let onChooseLauncher: () -> Void
   let onClearLauncher: () -> Void
 
@@ -76,6 +79,9 @@ struct DriveAppRow: View {
           Text(app.displayName).font(.headline)
           Text(app.version).foregroundStyle(.secondary)
           if openState == nil && app.isMounted { Badge(text: "Mounted", color: .blue) }
+          if app.keepsWholeApp {
+            Badge(text: "Kept on this Mac", color: .purple).help("The whole app stays in the cache on this Mac")
+          }
           if let checked = app.lastCheck {
             Badge(text: "Checked", color: .green).help("Image checked on the drive on \(checked.replacingOccurrences(of: "T", with: " at "))")
           }
@@ -119,6 +125,7 @@ struct DriveAppRow: View {
         Button("Update…", action: onUpdate)
         Button("Eject", action: onEject).disabled(!app.isMounted)
         Button("Free up space on the Mac", action: onEvict).disabled(app.isMounted)
+        Toggle("Keep the whole app on this Mac", isOn: Binding(get: { app.keepsWholeApp }, set: onKeepWhole))
         Divider()
         Button("Choose the app that opens it…", action: onChooseLauncher)
         if app.launcher != nil { Button("Open it directly", action: onClearLauncher) }

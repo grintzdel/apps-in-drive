@@ -106,6 +106,11 @@ final class DriveStore {
     perform(app.name, label: "Freeing up space for \(app.displayName)…", ["evict", app.name])
   }
 
+  func setKeepsWholeApp(_ keep: Bool, for app: DriveApp) {
+    let label = keep ? "Keeping \(app.displayName) whole on this Mac…" : "Keeping only what \(app.displayName) reads…"
+    perform(app.name, label: label, ["set", app.name, "cache", keep ? "all" : "read"])
+  }
+
   func setLauncher(_ launcher: URL?, for app: DriveApp) {
     perform(app.name, label: "Setting the launcher…", ["set", app.name, "launch", launcher?.path ?? ""])
   }
