@@ -1,0 +1,41 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install rclone
+        run: brew install rclone
+
+      - name: Unlock a keychain for the keychain tests
+        run: |
+          security create-keychain -p ci ci.keychain
+          security default-keychain -s ci.keychain
+          security unlock-keychain -p ci ci.keychain
+          security set-keychain-settings ci.keychain
+
+      - name: Engine, folder drive
+        run: test/smoke.sh
+
+      - name: Engine, rclone drive
+        run: test/smoke.sh rclone
+
+      - name: Swift tests
+        working-directory: macos
+        run: swift test
+
+      - name: Build the app
+        run: macos/build.sh
