@@ -60,7 +60,7 @@ struct ContentView: View {
         sizeBytes: macApps.sizes[item.app.url],
         onCancel: { uninstalling = nil },
         onVerify: {
-          drive.verify(item.copy)
+          drive.verify(item.copy, installedCopy: item.app.url)
           uninstalling = nil
           pane = .drive
         },
@@ -93,7 +93,9 @@ struct ContentView: View {
         onEject: drive.eject,
         onEvict: drive.evict,
         onUpdate: drive.update,
-        onVerify: drive.verify,
+        onVerify: { app in
+          drive.verify(app, installedCopy: macApps.apps.first { $0.bundleID != nil && $0.bundleID == app.bundleID }?.url)
+        },
         onChooseLauncher: { app in
           if let url = chooseApp(message: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)") {
             drive.setLauncher(url, for: app)

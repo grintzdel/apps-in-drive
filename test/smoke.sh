@@ -246,6 +246,52 @@ check "verify passes once the deep verify recorded a fingerprint" "$BIN" verify 
 printf x >>"$(stored_dir third)/image/bands/0"
 check "verify catches a damaged block" fails "$BIN" verify third
 
+mkdir -p "$WORK/src4" "$WORK/no-apps"
+make_fake_app "$WORK/src4" >/dev/null 2>&1
+SELF_MODIFIED="$WORK/src4/Hello World.app"
+printf 'patched by the game itself' >>"$SELF_MODIFIED/Contents/Resources/lib/v1/data"
+check "the self-modified test app has an invalid signature" fails codesign --verify --deep --strict "$SELF_MODIFIED"
+"$BIN" pack "$SELF_MODIFIED" --name fourth --band-mb 1 >/dev/null 2>&1
+rm "$(stored_dir fourth)/image.md5"
+export APPS_IN_DRIVE_APP_FOLDERS="$WORK/no-apps"
+check "a deep verify of an app with an invalid signature fails without an installed copy" fails "$BIN" verify fourth --deep
+check "the failure points to the file-by-file check" \
+  sh -c '"$0" verify fourth --deep 2>&1 | grep -qF -- "--against"' "$BIN"
+check "a deep verify falls back to comparing files with the installed copy" \
+  sh -c '"$0" verify fourth --deep --against "$1" >/dev/null 2>&1 && test -s "$2/image.md5"' "$BIN" "$SELF_MODIFIED" "$(stored_dir fourth)"
+check "verify passes once the file-by-file check recorded a fingerprint" "$BIN" verify fourth
+rm "$(stored_dir fourth)/image.md5"
+check "a deep verify finds the installed copy in the app folders" \
+  sh -c 'APPS_IN_DRIVE_APP_FOLDERS="$1" "$0" verify fourth --deep >/dev/null 2>&1' "$BIN" "$WORK/src4"
+rm "$(stored_dir fourth)/image.md5"
+VARIANT="$WORK/variant/Hello World.app"
+variant() { rm -rf "$WORK/variant"; mkdir -p "$WORK/variant"; ditto "$SELF_MODIFIED" "$VARIANT"; }
+differs() { "$BIN" verify fourth --deep --against "$VARIANT" >/dev/null 2>&1 && return 1; ! test -e "$(stored_dir fourth)/image.md5"; }
+variant
+mkdir "$VARIANT/Contents/Resources/empty folder"
+check "a deep verify with spaces and an empty folder in the copy reports the folder as a difference" differs
+variant
+printf 'changed since' >>"$VARIANT/Contents/Resources/blob.bin"
+check "the file-by-file check catches a file whose content differs" differs
+variant
+rm "$VARIANT/Contents/Resources/lib/v1/data"
+check "the file-by-file check catches a file missing from the installed copy" differs
+variant
+ln -sfn elsewhere "$VARIANT/Contents/Resources/lib/current"
+check "the file-by-file check catches a link that points elsewhere" differs
+variant
+chmod 600 "$VARIANT/Contents/MacOS/hello"
+check "the file-by-file check catches a lost executable bit" differs
+variant
+chmod 000 "$VARIANT/Contents/Resources/blob.bin"
+check "the file-by-file check fails when a file cannot be read" differs
+chmod 644 "$VARIANT/Contents/Resources/blob.bin"
+check "an unreadable file is reported as such" \
+  sh -c 'chmod 000 "$1/Contents/Resources/blob.bin"; "$0" verify fourth --deep --against "$1" 2>&1 | grep -q "could not be read"; r=$?; chmod 644 "$1/Contents/Resources/blob.bin"; exit $r' "$BIN" "$VARIANT"
+check "the file-by-file check leaves the app unmounted" test "$(field_of fourth 7)" = 0
+check "the file-by-file check refuses a copy that is not an app" fails "$BIN" verify fourth --deep --against "$WORK/src4"
+unset APPS_IN_DRIVE_APP_FOLDERS
+
 if [ "$BACKEND" = rclone ]; then
   "$BIN" stop >/dev/null
   check "an engine call that mounts the drive does not keep its output pipe open" \
