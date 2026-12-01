@@ -4,7 +4,8 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 APP_NAME="Apps in Drive"
 OUT="$HERE/build/$APP_NAME.app"
-VERSION=$(date +%Y.%m.%d)
+VERSION=${APPS_IN_DRIVE_VERSION:-0.0.0}
+BUILD=$(date +%Y%m%d%H%M)
 
 cd "$HERE"
 swift build -c release --product AppsInDrive
@@ -26,7 +27,7 @@ cat >"$OUT/Contents/Info.plist" <<PLIST
   <key>CFBundleLocalizations</key><array><string>en</string></array>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
-  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$BUILD</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>
