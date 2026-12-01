@@ -486,7 +486,7 @@ cmd_pack() {
   step upload
   if uses_rclone; then
     require_rclone
-    info "Uploading to $APPS_IN_DRIVE_REMOTE/$name…"
+    info "Uploading to $APPS_IN_DRIVE_REMOTE/${name}…"
     local start=$SECONDS
     rclone move "$out" "$APPS_IN_DRIVE_REMOTE/$name" --transfers "$APPS_IN_DRIVE_PARALLEL" --delete-empty-src-dirs \
       --stats 2s --stats-one-line --stats-log-level NOTICE ||
@@ -688,7 +688,7 @@ installed_copy() {
 compare_with_installed() {
   local name=$1 image_app=$2 original=$3 ours theirs errors differ ours_rc=0 theirs_rc=0
   [ -f "$original/Contents/Info.plist" ] || { COMPARE_PROBLEM="$original is not an app"; return 1; }
-  info "Comparing every file with the installed copy at $original…"
+  info "Comparing every file with the installed copy at ${original}…"
   ours="$APPS_IN_DRIVE_HOME/state/$name.files.image"
   theirs="$APPS_IN_DRIVE_HOME/state/$name.files.installed"
   errors="$APPS_IN_DRIVE_HOME/state/$name.files.errors"
@@ -718,7 +718,7 @@ verify_signature() {
   mkdir -p "$mnt" "$APPS_IN_DRIVE_HOME/state"
   hdi attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mnt" "$(image_dir "$name")" >/dev/null
   trap 'hdiutil detach -quiet -force "$mnt" 2>/dev/null; exit 130' INT TERM
-  info "Checking the signature of $app…"
+  info "Checking the signature of ${app}…"
   local problem="" outcome="Valid signature"
   if ! codesign -d "$mnt/$app" 2>/dev/null; then
     problem="$app is not signed"
