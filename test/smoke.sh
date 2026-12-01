@@ -32,13 +32,14 @@ trap cleanup EXIT
 
 pass=0
 check() {
-  local label=$1
+  local label=$1 log="$WORK/check.log"
   shift
-  if "$@"; then
+  if "$@" >"$log" 2>&1; then
     pass=$((pass + 1))
     printf '  ok  %s\n' "$label"
   else
     printf 'FAIL  %s\n' "$label" >&2
+    sed 's/^/      /' "$log" >&2
     exit 1
   fi
 }
@@ -240,7 +241,7 @@ check "pack announces its steps in order" test "$(grep '^@' "$WORK/steps.log" | 
 rm "$(stored_dir third)/image.md5"
 check "verify refuses an image without a fingerprint" fails "$BIN" verify third
 check "a deep verify checks the app signature and records a fingerprint" \
-  sh -c '"$0" verify third --deep >/dev/null 2>&1 && test -s "$1/image.md5"' "$BIN" "$(stored_dir third)"
+  sh -c '"$0" verify third --deep && test -s "$1/image.md5"' "$BIN" "$(stored_dir third)"
 check "a deep verify leaves the app unmounted" test "$(field_of third 7)" = 0
 check "verify passes once the deep verify recorded a fingerprint" "$BIN" verify third
 printf x >>"$(stored_dir third)/image/bands/0"
