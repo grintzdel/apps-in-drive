@@ -205,6 +205,13 @@ if [ "$BACKEND" = rclone ]; then
   "$BIN" mount hello-world >/dev/null
   check "evict refuses while the app is mounted" fails "$BIN" evict hello-world
   "$BIN" eject hello-world >/dev/null
+  startup_before=$(wc -l <"$(stored_dir hello-world)/startup-bands" | tr -d ' ')
+  "$BIN" evict hello-world >/dev/null 2>&1
+  "$BIN" prefetch hello-world >/dev/null 2>&1
+  "$BIN" mount hello-world >/dev/null
+  "$BIN" eject hello-world >/dev/null
+  check "a session right after a full download leaves the startup list as it was" \
+    test "$(wc -l <"$(stored_dir hello-world)/startup-bands" | tr -d ' ')" = "$startup_before"
 fi
 
 check "writable mount refuses to drop pending local writes" fails "$BIN" mount hello-world --writable

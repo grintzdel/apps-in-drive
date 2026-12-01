@@ -373,13 +373,15 @@ cache_records() {
   dir="$(cache_meta_dir "$1")/image/bands"
   [ -d "$dir" ] || return 0
   find "$dir" -type f -exec awk '
-    function flush(  size, full) {
+    function flush(  size, state) {
       if (file == "") return
       size = ""
       if (match(buf, /"Size":[0-9]+,"Rs"/)) size = substr(buf, RSTART + 7, RLENGTH - 12)
-      full = (size == "0" || index(buf, "\"Rs\":[{\"Pos\":0,\"Size\":" size "}]") > 0) ? "full" : "part"
+      if (size == "0" || index(buf, "\"Rs\":[{\"Pos\":0,\"Size\":" size "}]") > 0) state = "full"
+      else if (index(buf, "\"Rs\":null") > 0) state = "unsaved"
+      else state = "part"
       sub(/.*\//, "", file)
-      print file "\t" full
+      print file "\t" state
     }
     FNR == 1 { flush(); file = FILENAME; buf = "" }
     { gsub(/[ \t]/, ""); buf = buf $0 }
@@ -712,7 +714,8 @@ cmd_mount() {
   {
     printf '%s\n' "$session"
     if uses_rclone; then
-      cache_records "$name" | awk -F'\t' '$2 == "full" { print $1 }'
+      # rclone saves a band's ranges about 5 s after the read, so an unsaved record was downloaded before this session.
+      cache_records "$name" | awk -F'\t' '$2 != "part" { print $1 }'
       if [ -n "$prefetched" ]; then printf '%s\n' "$prefetched" | sed 's#.*/##'; fi
     fi
   } >"$(session_marker "$name")"
