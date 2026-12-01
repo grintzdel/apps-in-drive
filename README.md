@@ -77,8 +77,8 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 
 - After each session, the cache keeps only the bands the app read: its startup list. Bands read for the macOS check
   of the first launch leave the cache when the app quits, so the next session learns what the app really reads.
-- Removing bands from the cache needs the drive unmounted for a moment. When other apps are still open, it waits until
-  the last one quits.
+- Removing bands from the cache needs the drive unmounted for a moment. While other apps are open, or another command
+  uses the drive (a move, a check), it waits until they are done.
 - **Keep the whole app on this Mac** (`set <name> cache all`) downloads the whole app at each launch if needed and
   never shrinks it. The drive-wide cache limit still applies.
 - **Free up space** (`evict`) empties the cache of one app.
@@ -154,11 +154,13 @@ copies).
 ## Limits
 
 - `pack` temporarily needs as much free space as the size of the app.
-- Without a connection, only the bands already on the Mac can be read. To go offline, run `prefetch` first or keep the
-  whole app on the Mac.
-- rclone drives: the drive is mounted by the first command and stays mounted. For an app larger than the cache (League
-  of Legends: 39 GB), the full download of the first launch exceeds the cache: the oldest bands leave it and may be
-  downloaded again during the macOS check.
+- Without a connection, only the bands already on the Mac can be read. To go offline, keep the whole app on the Mac:
+  `prefetch` alone lasts until the end of the next session.
+- The startup list only learns bands that were not in the cache when the session started, so a session that starts
+  with a full cache teaches it nothing ([#60](https://github.com/grintzdel/apps-in-drive/issues/60)).
+- rclone drives: the drive is mounted by the first command and stays mounted, apart from a short stop after a session
+  to shrink the cache. For an app larger than the cache (League of Legends: 39 GB), the full download of the first
+  launch exceeds the cache: the oldest bands leave it and may be downloaded again during the macOS check.
 - iCloud takes about 1 s per band when the app requests them one by one. Parallel prefetch makes a cold launch
   acceptable when iCloud keeps up: 2.4 GB in 33 s one morning, but 18 min the afternoon of the same day, on a
   343 Mbit/s connection.
