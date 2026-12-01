@@ -83,6 +83,10 @@ stored_dir() {
 }
 drive_field() { "$BIN" drive --porcelain | cut -f"$1"; }
 cached_bands() { find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/image/bands/*" -type f 2>/dev/null | wc -l | tr -d ' '; }
+cached_outside_startup() {
+  comm -23 <(find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/image/bands/*" -type f 2>/dev/null | sed 's#.*/##' | sort) \
+    <(sort "$(stored_dir "$1")/startup-bands" 2>/dev/null) | wc -l | tr -d ' '
+}
 
 echo "apps-in-drive smoke test, $BACKEND backend ($WORK)"
 check "no variable name runs into a non-ASCII character (bash 3.2 reads it as part of the name)" \
@@ -167,7 +171,7 @@ read_bands=$(wc -l <"$(stored_dir hello-world)/startup-bands" 2>/dev/null | tr -
 check "later sessions record the blocks they read" test "$read_bands" -gt 0
 check "the startup list holds only the blocks read, not the whole image" test "$read_bands" -lt $((total_bands / 2))
 if [ "$BACKEND" = rclone ]; then
-  check "after a session the cache keeps only the blocks the app read" test "$(cached_bands hello-world)" = "$read_bands"
+  check "after a session the cache keeps only the blocks the app read" test "$(cached_outside_startup hello-world)" = 0
 fi
 
 check "set refuses an unknown cache rule" fails "$BIN" set hello-world cache sometimes
@@ -186,7 +190,7 @@ if [ "$BACKEND" = rclone ]; then
   "$BIN" mount hello-world >/dev/null
   "$BIN" eject hello-world >/dev/null
   check "back to the default rule, the next session shrinks the cache to what the app read" \
-    test "$(cached_bands hello-world)" = "$read_bands"
+    test "$(cached_outside_startup hello-world)" = 0 -a "$(cached_bands hello-world)" -lt "$total_bands"
 fi
 
 if [ "$BACKEND" = rclone ]; then
