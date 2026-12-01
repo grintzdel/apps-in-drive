@@ -416,6 +416,30 @@ cache_records() {
     END { flush() }' {} +
 }
 
+cache_atimes() {
+  local dir
+  dir="$(cache_meta_dir "$1")/image/bands"
+  [ -d "$dir" ] || return 0
+  find "$dir" -type f -exec awk '
+    function epoch(t,  y, m, d, rest, z, off) {
+      y = substr(t, 1, 4) + 0; m = substr(t, 6, 2) + 0; d = substr(t, 9, 2) + 0
+      if (m <= 2) { y--; m += 12 }
+      rest = substr(t, 18); off = 0
+      if (match(rest, /[Z+-]/)) {
+        z = substr(rest, RSTART); rest = substr(rest, 1, RSTART - 1)
+        if (z != "Z") off = (substr(z, 1, 1) == "-" ? -1 : 1) * (substr(z, 2, 2) * 3600 + substr(z, 5, 2) * 60)
+      }
+      return (365 * y + int(y / 4) - int(y / 100) + int(y / 400) + int((153 * (m - 3) + 2) / 5) + d - 719469) * 86400 \
+        + substr(t, 12, 2) * 3600 + substr(t, 15, 2) * 60 + rest - off
+    }
+    /"ATime"/ { split($0, q, "\""); f = FILENAME; sub(/.*\//, "", f); printf "%s\t%.6f\n", f, epoch(q[4]) }' {} +
+}
+
+read_since_drive_start() {
+  [ -f "$(drive_stamp)" ] || return 0
+  cache_atimes "$1" | awk -F'\t' -v t="$(stat -f %Fm "$(drive_stamp)")" '$2 >= t { print $1 }'
+}
+
 band_states() {
   if uses_rclone; then
     local full
@@ -468,7 +492,8 @@ reset_access_times() {
 bands_read_since() {
   local name=$1 marker=$2
   if uses_rclone; then
-    cache_records "$name" | awk -F'\t' 'FNR == NR { if (FNR > 1) seen[$1] = 1; next } !($1 in seen) { print $1 }' "$marker" -
+    cache_atimes "$name" | awk -F'\t' -v t="$(stat -f %Fm "$marker")" \
+      'FNR == NR { if (FNR > 1) seen[$1] = 1; next } !($1 in seen) || $2 >= t { print $1 }' "$marker" -
   else
     find "$(bands_dir "$name")" -type f -neweram "$marker" | sed 's#.*/##'
   fi
@@ -502,11 +527,16 @@ shrink_candidates() {
 }
 
 schedule_shrink() {
-  local name=$1 keep marker
+  local name=$1 session=$2 keep marker unseen=""
   marker=$(shrink_marker "$name")
   keep="$marker.keep"
   if [ -f "$(profile_file "$name")" ]; then cat "$(profile_file "$name")" >"$keep"; else : >"$keep"; fi
-  if [ -n "$(shrink_candidates "$name" "$keep")" ]; then mv "$keep" "$marker"; else rm -f "$keep"; fi
+  # The NFS client serves a band the running drive already served from its own cache: rclone never sees that read.
+  if [ "$session" = normal ]; then
+    unseen=$(LC_ALL=C comm -23 <(read_since_drive_start "$name" | LC_ALL=C sort) <(LC_ALL=C sort "$keep"))
+    if [ -n "$unseen" ]; then printf '%s\n' "$unseen" >>"$keep"; fi
+  fi
+  if [ -n "$unseen" ] || [ -n "$(shrink_candidates "$name" "$keep")" ]; then mv "$keep" "$marker"; else rm -f "$keep"; fi
 }
 
 apply_shrink() {
@@ -548,8 +578,8 @@ images_mounted() {
 shrinks_pending() { compgen -G "$APPS_IN_DRIVE_HOME/state/*.shrink" >/dev/null; }
 
 shrink_after_session() {
-  local name=$1
-  schedule_shrink "$name"
+  local name=$1 session=$2
+  schedule_shrink "$name" "$session"
   shrinks_pending || return 0
   wait_for_other_users
   drive_lock
@@ -1024,7 +1054,7 @@ cmd_eject() {
   if [ "$evict" = 1 ]; then
     cmd_evict "$name"
   elif uses_rclone && [ -n "$session" ] && [ "$session" != writable ] && [ "$(cache_rule "$name")" = read ]; then
-    shrink_after_session "$name"
+    shrink_after_session "$name" "$session"
   fi
 }
 
