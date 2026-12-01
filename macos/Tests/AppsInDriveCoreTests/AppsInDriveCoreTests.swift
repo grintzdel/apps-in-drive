@@ -410,3 +410,36 @@ import Testing
     #expect(VerifyArguments.make(for: app(fingerprint: false), installedCopy: nil) == ["verify", "lol", "--deep"])
   }
 }
+
+@Suite struct RcloneDriveConversionTests {
+  let r2 = ImportedS3Remote(
+    endpoint: "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com", region: "auto",
+    accessKeyID: "AK", secretAccessKey: "SK", isCloudflare: true)
+
+  @Test func namesTheRemoteOfAnRcloneDrive() {
+    #expect(RcloneImport.remoteName(of: "r2:appdrive") == "r2")
+    #expect(RcloneImport.remoteName(of: "/Volumes/NAS/apps") == nil)
+  }
+
+  @Test func turnsAnR2RemoteIntoAnR2Drive() throws {
+    let settings = try #require(RcloneImport.driveSettings(remote: "r2:appdrive", imported: r2, cacheMax: "50G"))
+    #expect(settings == DriveSettings(
+      provider: .r2, endpoint: r2.endpoint, region: "auto", bucket: "appdrive", remote: "", cacheMax: "50G"))
+    #expect(settings.engineRemote == "r2:appdrive")
+  }
+
+  @Test func turnsAnotherS3RemoteIntoAnS3Drive() throws {
+    let b2 = ImportedS3Remote(
+      endpoint: "https://s3.eu-central-003.backblazeb2.com", region: "eu-central-003",
+      accessKeyID: "AK", secretAccessKey: "SK", isCloudflare: false)
+    let settings = try #require(RcloneImport.driveSettings(remote: "b2:apps/", imported: b2, cacheMax: "20G"))
+    #expect(settings.provider == .s3)
+    #expect(settings.bucket == "apps")
+    #expect(settings.region == "eu-central-003")
+  }
+
+  @Test func refusesAFolderInsideTheBucket() {
+    #expect(RcloneImport.driveSettings(remote: "r2:appdrive/games", imported: r2, cacheMax: "20G") == nil)
+    #expect(RcloneImport.driveSettings(remote: "r2:", imported: r2, cacheMax: "20G") == nil)
+  }
+}

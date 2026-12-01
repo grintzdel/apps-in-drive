@@ -129,3 +129,20 @@ public enum RcloneImport {
       accessKeyID: key, secretAccessKey: secret, isCloudflare: remote["provider"] == "Cloudflare")
   }
 }
+
+extension RcloneImport {
+  public static func remoteName(of remote: String) -> String? {
+    guard !remote.hasPrefix("/"), let colon = remote.firstIndex(of: ":"), colon != remote.startIndex else { return nil }
+    return String(remote[..<colon])
+  }
+
+  public static func driveSettings(remote: String, imported: ImportedS3Remote, cacheMax: String) -> DriveSettings? {
+    guard let colon = remote.firstIndex(of: ":") else { return nil }
+    var path = String(remote[remote.index(after: colon)...])
+    while path.hasSuffix("/") { path.removeLast() }
+    guard !path.isEmpty, !path.contains("/") else { return nil }
+    return DriveSettings(
+      provider: imported.isCloudflare ? .r2 : .s3, endpoint: imported.endpoint,
+      region: imported.isCloudflare ? "auto" : imported.region, bucket: path, remote: "", cacheMax: cacheMax)
+  }
+}

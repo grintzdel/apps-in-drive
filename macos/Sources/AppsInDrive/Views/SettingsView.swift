@@ -98,6 +98,12 @@ struct SettingsView: View {
       TextField("Remote and folder", text: $draft.remote, prompt: Text("myremote:apps-in-drive"))
       Text("Any storage set up with \"rclone config\": Google Drive, Dropbox, OneDrive, SFTP…")
         .font(.caption).foregroundStyle(.secondary)
+      if let name = RcloneImport.remoteName(of: draft.remote) {
+        HStack {
+          Button("Move the keys of \"\(name)\" to the keychain") { Task { await convertRcloneDrive(name) } }
+          Text("For an S3 or R2 remote: its keys leave rclone.conf.").font(.caption).foregroundStyle(.secondary)
+        }
+      }
     }
   }
 
@@ -146,6 +152,24 @@ struct SettingsView: View {
     if draft.bucket.isEmpty { draft.bucket = "apps-in-drive" }
     importedRemote = name
     status = (true, "Settings imported, click \"Save and test\"")
+  }
+
+  private func convertRcloneDrive(_ name: String) async {
+    guard let imported = await onImport(name) else {
+      status = (false, "\"\(name)\" is not an S3 remote: its settings stay in rclone")
+      return
+    }
+    guard let converted = RcloneImport.driveSettings(remote: draft.remote, imported: imported, cacheMax: draft.cacheMax)
+    else {
+      status = (false, "Only a whole bucket can be used without rclone, not a folder inside it")
+      return
+    }
+    draft = converted
+    r2Address = converted.provider == .r2 ? converted.endpoint : ""
+    accessKey = imported.accessKeyID
+    secret = imported.secretAccessKey
+    importedRemote = name
+    status = (true, "Keys found, click \"Save and test\" to keep them in the keychain")
   }
 
   private func saveAndCheck() async {
