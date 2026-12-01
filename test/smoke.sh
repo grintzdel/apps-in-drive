@@ -7,6 +7,7 @@ BACKEND=${1:-folder}
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/apps-in-drive-test.XXXXXX")
 WORK=$(cd "$WORK" && pwd -P)
 export APPS_IN_DRIVE_HOME="$WORK/home"
+export LC_ALL=C LANG=
 case $BACKEND in
   folder) export APPS_IN_DRIVE_ROOT="$WORK/cloud" APPS_IN_DRIVE_REMOTE="" ;;
   rclone)
@@ -83,6 +84,8 @@ stored_dir() {
 drive_field() { "$BIN" drive --porcelain | cut -f"$1"; }
 
 echo "apps-in-drive smoke test, $BACKEND backend ($WORK)"
+check "no variable name runs into a non-ASCII character (bash 3.2 reads it as part of the name)" \
+  sh -c '! LC_ALL=C grep -nE "\\\$[A-Za-z_][A-Za-z0-9_]*[^ -~]" "$0"' "$BIN"
 mkdir -p "$WORK/src"
 make_fake_app "$WORK/src"
 SRC="$WORK/src/Hello World.app"
