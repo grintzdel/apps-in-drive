@@ -1,5 +1,23 @@
 import Foundation
 
+public struct WriteLock: Equatable, Sendable {
+  public enum State: String, Sendable {
+    case thisMac = "mine"
+    case otherMac = "other"
+    case abandoned = "stale"
+  }
+
+  public let holder: String
+  public let since: String
+  public let state: State
+
+  public init(holder: String, since: String, state: State) {
+    self.holder = holder
+    self.since = since
+    self.state = state
+  }
+}
+
 public struct DriveApp: Equatable, Identifiable, Sendable {
   public var id: String { name }
   public let name: String
@@ -15,11 +33,12 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
   public let lastCheck: String?
   public let hasFingerprint: Bool
   public let keepsWholeApp: Bool
+  public let writeLock: WriteLock?
 
   public init(
     name: String, appFile: String, version: String, driveKB: Int64, localKB: Int64, shadowKB: Int64,
     isMounted: Bool, link: String?, launcher: String?, bundleID: String?, lastCheck: String? = nil,
-    hasFingerprint: Bool = false, keepsWholeApp: Bool = false
+    hasFingerprint: Bool = false, keepsWholeApp: Bool = false, writeLock: WriteLock? = nil
   ) {
     self.name = name
     self.appFile = appFile
@@ -34,6 +53,7 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
     self.lastCheck = lastCheck
     self.hasFingerprint = hasFingerprint
     self.keepsWholeApp = keepsWholeApp
+    self.writeLock = writeLock
   }
 
   public var displayName: String {
@@ -68,8 +88,14 @@ public enum Porcelain {
         bundleID: f.count > 9 ? nonEmpty(f[9]) : nil,
         lastCheck: f.count > 10 ? nonEmpty(f[10]) : nil,
         hasFingerprint: f.count > 11 && f[11] == "1",
-        keepsWholeApp: f.count > 12 && f[12] == "all")
+        keepsWholeApp: f.count > 12 && f[12] == "all",
+        writeLock: writeLock(f))
     }
+  }
+
+  private static func writeLock(_ f: [String]) -> WriteLock? {
+    guard f.count > 15, let state = WriteLock.State(rawValue: f[15]) else { return nil }
+    return WriteLock(holder: f[13], since: f[14], state: state)
   }
 
   public static func drive(_ output: String) -> DriveSummary? {

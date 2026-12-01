@@ -455,3 +455,28 @@ import Testing
     #expect(Porcelain.apps("goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\n").first?.keepsWholeApp == false)
   }
 }
+
+@Suite struct PorcelainWriteLockTests {
+  private func app(_ lock: String) -> DriveApp? {
+    Porcelain.apps("lol\tLeague of Legends.app\t1\t1\t0\t0\t0\t\t\tcom.riot\t\t1\tread\t\(lock)\n").first
+  }
+
+  @Test func readsTheMacThatWritesTheApp() {
+    let lock = app("Studio Mac\t2026-12-02T03:00:00Z\tother")?.writeLock
+    #expect(lock == WriteLock(holder: "Studio Mac", since: "2026-12-02T03:00:00Z", state: .otherMac))
+  }
+
+  @Test func readsALockHeldByThisMacOrAbandoned() {
+    #expect(app("MacBook\t2026-12-02T03:00:00Z\tmine")?.writeLock?.state == .thisMac)
+    #expect(app("Studio Mac\t2026-12-01T03:00:00Z\tstale")?.writeLock?.state == .abandoned)
+  }
+
+  @Test func treatsAnEmptyOrOlderOutputAsUnlocked() {
+    #expect(app("\t\t")?.writeLock == nil)
+    #expect(Porcelain.apps("goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\n").first?.writeLock == nil)
+  }
+
+  @Test func ignoresAnUnknownLockState() {
+    #expect(app("Studio Mac\t2026-12-02T03:00:00Z\tsomething")?.writeLock == nil)
+  }
+}

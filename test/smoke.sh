@@ -7,7 +7,7 @@ BACKEND=${1:-folder}
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/apps-in-drive-test.XXXXXX")
 WORK=$(cd "$WORK" && pwd -P)
 export APPS_IN_DRIVE_HOME="$WORK/home"
-export LC_ALL=C LANG=
+export LC_ALL=C LANG= APPS_IN_DRIVE_LOCK_SETTLE=0
 case $BACKEND in
   folder) export APPS_IN_DRIVE_ROOT="$WORK/cloud" APPS_IN_DRIVE_REMOTE="" ;;
   rclone)
@@ -23,9 +23,16 @@ cleanup() {
   mount | sed -n "s| on \($WORK/[^(]*\) (.*|\1|p" | while IFS= read -r m; do
     hdiutil detach -quiet -force "$m" 2>/dev/null || true
   done
+  mount | sed -n "s|^\(/dev/disk[0-9]*\)s[0-9]* on $WORK/.*|\1|p" | while IFS= read -r d; do
+    hdiutil detach -quiet -force "$d" 2>/dev/null || true
+  done
   for m in "$APPS_IN_DRIVE_HOME"/mnt/*; do
     [ -d "$m" ] && hdiutil detach -quiet -force "$m" 2>/dev/null || true
   done
+  for k in "$WORK"/*/state/*.lock-keeper; do
+    [ -f "$k" ] && kill "$(cat "$k")" 2>/dev/null || true
+  done
+  [ "$BACKEND" = rclone ] && umount "$WORK/other-mac/drive" 2>/dev/null || true
   [ "$BACKEND" = rclone ] && umount "$APPS_IN_DRIVE_ROOT" 2>/dev/null || true
   case "$WORK" in */apps-in-drive-test.*) rm -rf -- "$WORK" ;; esac
 }
@@ -123,6 +130,7 @@ else
   check "the drive is mounted from the remote" sh -c 'mount | grep -qF " on $0 ("' "$APPS_IN_DRIVE_ROOT"
   check "freshly packed bands are not in the local cache" test "$(cached_kb)" -lt 1000
 fi
+check "pack leaves no write lock on the drive" fails test -e "$(stored_dir hello-world)/write.lock"
 check "pack records the app name" grep -qx 'app=Hello World.app' "$APPS_IN_DRIVE_ROOT/hello-world/apps-in-drive.conf"
 check "pack records the bundle id" grep -qx 'bundle_id=io.apps-in-drive.hello' "$APPS_IN_DRIVE_ROOT/hello-world/apps-in-drive.conf"
 check "pack refuses a second app with the same name" fails "$BIN" pack "$SRC" --band-mb 1
@@ -136,6 +144,7 @@ check "porcelain list gives one row per app" test "$("$BIN" list --porcelain | w
 check "porcelain list names the app and its version" test "$(field 2)|$(field 3)" = "Hello World.app|1.2.3"
 check "porcelain list gives the image size on the drive" test "$(field 4)" -gt 19000
 check "porcelain list says the app is not mounted" test "$(field 7)" = 0
+check "porcelain list shows no write lock" test -z "$(field 14)$(field 15)$(field 16)"
 check "pack leaves a fingerprint of the image on the drive" test -s "$(stored_dir hello-world)/image.md5"
 check "pack checks the image on the drive after sending it" test -n "$(field 11)"
 check "porcelain list says the image has a fingerprint" test "$(field 12)" = 1
@@ -266,11 +275,87 @@ check "an update session leaves no local writes" fails test -e "$APPS_IN_DRIVE_H
 MNT=$("$BIN" mount hello-world)
 check "an update session writes into the drive image" test -f "$MNT/Hello World.app/Contents/updated"
 "$BIN" eject hello-world >/dev/null
+check "an update session releases the write lock when it ends" fails test -e "$(stored_dir hello-world)/write.lock"
+
+OTHER="$WORK/other-mac"
+mkdir -p "$OTHER"
+if [ "$BACKEND" = rclone ]; then cp "$APPS_IN_DRIVE_HOME/drive.conf" "$OTHER/drive.conf"; fi
+other() { APPS_IN_DRIVE_HOME="$OTHER" APPS_IN_DRIVE_LOCK_REFRESH=1 "$BIN" "$@"; }
+LOCK="$(stored_dir hello-world)/write.lock"
+HOST=$(scutil --get ComputerName)
+lock_value() { sed -n "s/^$1=//p" "$LOCK"; }
+utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+foreign_lock() { printf 'host_id=0000-far\nhost=Faraway Mac\npid=1\nsince=%s\nrefreshed=%s\n' "$2" "$2" >"$1"; }
+eventually() { local i; for i in $(seq 1 30); do "$@" && return 0; sleep 0.5; done; return 1; }
+refreshed_since() { [ "$(lock_value refreshed)" != "$1" ]; }
+
+check "this Mac has local writes before another Mac takes the lock" test -e "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
+other mount hello-world --writable >/dev/null
+check "a writable mount takes the write lock on the drive" grep -qxF "host=$HOST" "$LOCK"
+check "the Mac that writes sees its own lock in the porcelain list" \
+  test "$(other list --porcelain | awk -F'\t' '$1 == "hello-world"' | cut -f16)" = mine
+check "another Mac cannot mount the image for writing meanwhile" fails "$BIN" mount hello-world --writable --discard-shadow
+check "the refusal says which Mac writes and since when" \
+  sh -c '"$0" mount hello-world --writable --discard-shadow 2>&1 | grep -F "$1" | grep -q since' "$BIN" "$HOST"
+check "another Mac cannot start an update session meanwhile" fails env APPS_IN_DRIVE_OPEN=true "$BIN" run hello-world --update
+check "a refused update keeps the local writes of this Mac" test -e "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
+check "status names the Mac that writes the app" sh -c '"$0" status hello-world | grep "write lock" | grep -qF "$1"' "$BIN" "$HOST"
+if [ "$BACKEND" = folder ]; then
+  check "the porcelain list of another Mac shows who writes the app" test "$(field 14)|$(field 16)" = "$HOST|other"
+fi
+check "a write lock that is still refreshed cannot be broken" fails "$BIN" unlock hello-world
+check "the Mac that writes keeps refreshing its lock" eventually refreshed_since "$(lock_value refreshed)"
+other eject hello-world >/dev/null
+check "ejecting the image releases the write lock" fails test -e "$LOCK"
+sleep 2
+check "no late refresh brings a released lock back" fails test -e "$LOCK"
+if [ "$BACKEND" = rclone ]; then "$BIN" evict hello-world >/dev/null 2>&1; fi
+"$BIN" mount hello-world --writable --discard-shadow >/dev/null
+check "once the lock is released another Mac can write the image" test "$(field 16)" = mine
+"$BIN" eject hello-world >/dev/null
+check "its writable session releases the lock too" fails test -e "$LOCK"
+
+foreign_lock "$LOCK" "$(utc_now)"
+check "a fresh write lock of another Mac cannot be broken" fails "$BIN" unlock hello-world
+check "an app another Mac writes can still be launched read-only" \
+  sh -c 'm=$("$0" mount hello-world 2>"$1") && test -d "$m/Hello World.app"' "$BIN" "$WORK/note.log"
+if [ "$BACKEND" = folder ]; then
+  check "a read-only launch says which Mac writes the app meanwhile" grep -q "Faraway Mac" "$WORK/note.log"
+fi
+"$BIN" eject hello-world >/dev/null
+check "set refuses to change an app another Mac writes" fails "$BIN" set hello-world launch ""
+check "verify refuses while another Mac writes the image" fails "$BIN" verify hello-world
+foreign_lock "$LOCK" 2000-01-01T00:00:00Z
+check "a writable mount never breaks an abandoned lock by itself" fails "$BIN" mount hello-world --writable --discard-shadow
+check "the refusal says how to break an abandoned lock" \
+  sh -c '"$0" mount hello-world --writable --discard-shadow 2>&1 | grep -qF "apps-in-drive unlock hello-world"' "$BIN"
+check "status says when a lock looks abandoned" sh -c '"$0" status hello-world | grep "write lock" | grep -q abandoned' "$BIN"
+check "an abandoned lock of another Mac can be broken explicitly" "$BIN" unlock hello-world
+check "breaking a lock removes it from the drive" fails test -e "$LOCK"
+check "unlock without a lock changes nothing" "$BIN" unlock hello-world
+
+APPS_IN_DRIVE_LOCK_SETTLE=3 "$BIN" mount hello-world --writable --discard-shadow >/dev/null 2>"$WORK/race.log" &
+racer=$!
+eventually test -e "$LOCK"
+foreign_lock "$LOCK" "$(utc_now)"
+racer_failed() { ! wait "$racer"; }
+check "a Mac that loses the race for the lock gives up" racer_failed
+check "the Mac that lost the race says so" grep -q "same time" "$WORK/race.log"
+check "the Mac that lost the race leaves the lock of the winner" grep -qx host_id=0000-far "$LOCK"
+check "the Mac that lost the race does not mount the image" test "$(field 7)" = 0
+rm -f "$LOCK"
+
+mkdir -p "$(stored_dir packing)"
+foreign_lock "$(stored_dir packing)/write.lock" "$(utc_now)"
+check "pack refuses a name another Mac is packing" \
+  sh -c '"$0" pack "$1" --name packing --band-mb 1 2>&1 | grep -q "Faraway Mac"' "$BIN" "$SRC"
+rm -rf "$(stored_dir packing)"
 
 mkdir -p "$WORK/apps/Launcher.app"
 check "set refuses a launcher that does not exist" fails "$BIN" set hello-world launch "$WORK/nope.app"
 "$BIN" set hello-world launch "$WORK/apps/Launcher.app" >/dev/null
 check "porcelain list shows the launcher" test "$(field 9)" = "$WORK/apps/Launcher.app"
+check "set leaves no write lock on the drive" fails test -e "$LOCK"
 check "run announces when the app opens" sh -c 'APPS_IN_DRIVE_STEPS=1 APPS_IN_DRIVE_OPEN=true "$0" run hello-world 2>&1 >/dev/null | grep -qx @open' "$BIN"
 "$BIN" eject hello-world >/dev/null
 check "run opens the launcher instead of the app" sh -c 'APPS_IN_DRIVE_OPEN=echo "$0" run hello-world 2>/dev/null | grep -qxF "$1"' "$BIN" "$WORK/apps/Launcher.app"
@@ -337,6 +422,7 @@ rm "$(stored_dir third)/image.md5"
 check "verify refuses an image without a fingerprint" fails "$BIN" verify third
 check "a deep verify checks the app signature and records a fingerprint" \
   sh -c '"$0" verify third --deep && test -s "$1/image.md5"' "$BIN" "$(stored_dir third)"
+check "a deep verify leaves no write lock on the drive" fails test -e "$(stored_dir third)/write.lock"
 check "a deep verify leaves the app unmounted" test "$(field_of third 7)" = 0
 check "verify passes once the deep verify recorded a fingerprint" "$BIN" verify third
 printf x >>"$(stored_dir third)/image/bands/0"
