@@ -267,6 +267,29 @@ if [ "$BACKEND" = rclone ]; then
   check "an app still reads correctly after a shrink" \
     sh -c 'm=$("$0" mount second) && cmp -s "$1" "$m/Second.app/Contents/Resources/blob.bin"' "$BIN" "$SRC/Contents/Resources/blob.bin"
   "$BIN" eject second >/dev/null 2>&1
+  check "prefetch says how to keep the whole app after the next session" \
+    sh -c '"$0" prefetch second 2>&1 | grep -q "set second cache all"' "$BIN"
+  "$BIN" set second cache all >/dev/null
+  "$BIN" mount second >/dev/null
+  "$BIN" eject second >/dev/null 2>&1
+  "$BIN" set second cache read >/dev/null
+  "$BIN" mount second >/dev/null
+  sleep 120 &
+  busy=$!
+  mkdir -p "$APPS_IN_DRIVE_HOME/state/users"
+  : >"$APPS_IN_DRIVE_HOME/state/users/$busy"
+  "$BIN" eject second >/dev/null 2>&1
+  check "the shrink waits while another command uses the drive" test -f "$APPS_IN_DRIVE_HOME/state/second.shrink"
+  check "the drive stays mounted while another command uses it" sh -c 'mount | grep -qF " on $0 "' "$APPS_IN_DRIVE_ROOT"
+  kill "$busy"
+  wait "$busy" 2>/dev/null || true
+  "$BIN" set second cache all >/dev/null
+  check "keeping an app on the Mac cancels its pending shrink" fails test -e "$APPS_IN_DRIVE_HOME/state/second.shrink"
+  "$BIN" set second cache read >/dev/null
+  mkdir "$APPS_IN_DRIVE_HOME/state/drive.lock"
+  echo 999999 >"$APPS_IN_DRIVE_HOME/state/drive.lock/pid"
+  check "a lock left by a command that died does not block the drive" "$BIN" list
+  check "no command leaves the drive lock behind" fails test -e "$APPS_IN_DRIVE_HOME/state/drive.lock"
 fi
 
 mv "$APPS_IN_DRIVE_ROOT/hello-world/apps-in-drive.conf" "$APPS_IN_DRIVE_ROOT/hello-world/appdrive.conf"
