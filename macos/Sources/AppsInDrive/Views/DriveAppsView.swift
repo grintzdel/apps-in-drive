@@ -94,7 +94,7 @@ struct DriveAppRow: View {
         }
         if app.shadowKB > 1_048_576 {
           Label(
-            "\(Bytes.text(kb: app.shadowKB)) of local writes (updates made outside an update session). Run \"Update\" to upload them to the drive.",
+            "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac. These changes are not on the drive, and Update drops them. To put the new version on the drive, choose Update… and let \(app.displayName) update once more.",
             systemImage: "exclamationmark.triangle"
           )
           .font(.caption).foregroundStyle(.orange)
