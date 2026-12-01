@@ -1,0 +1,32 @@
+name: Bug
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: drive
+    attributes:
+      label: Drive
+      options: [Cloudflare R2, Other S3 storage, Existing rclone remote, iCloud Drive]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: macOS, Apps in Drive (About window or release tag), rclone (`rclone version`).
+      placeholder: macOS 27.0.1, apps-in-drive 0.2.0, rclone 1.76.0
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Engine output
+      description: The output of the command that failed, run in Terminal (`bin/apps-in-drive ...`). Remove keys, account ids and bucket addresses.
+      render: text
