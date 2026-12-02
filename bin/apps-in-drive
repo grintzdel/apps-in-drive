@@ -151,6 +151,7 @@ image_store() {
 
 image_sums() {
   local path=$1
+  if uses_rclone; then require_rclone; fi
   if command -v rclone >/dev/null 2>&1; then
     rclone md5sum "$path"
   else
@@ -160,6 +161,7 @@ image_sums() {
 
 stored_sums() {
   if uses_rclone; then
+    require_rclone
     rclone cat "$APPS_IN_DRIVE_REMOTE/$1/image.md5" 2>/dev/null || true
   elif [ -f "$(sums_file "$1")" ]; then
     cat "$(sums_file "$1")"
@@ -171,6 +173,7 @@ write_sums() {
   mkdir -p "$APPS_IN_DRIVE_HOME/state"
   image_sums "$(image_store "$1")" >"$tmp"
   if uses_rclone; then
+    require_rclone
     rclone copyto "$tmp" "$APPS_IN_DRIVE_REMOTE/$1/image.md5"
     rm -f "$tmp"
   else
@@ -228,7 +231,9 @@ rclone_pids() { { pgrep -fl rclone 2>/dev/null || true; } | grep -F -- "--cache-
 keychain_get() { security find-generic-password -s apps-in-drive -a "$1" -w 2>/dev/null || true; }
 
 require_rclone() {
+  [ -z "${RCLONE_READY:-}" ] || return 0
   command -v rclone >/dev/null || die "rclone not found (brew install rclone)"
+  RCLONE_READY=1
   case $PROVIDER in r2 | s3) ;; *) return 0 ;; esac
   local prefix key secret
   prefix="RCLONE_CONFIG_$(printf '%s' "$PROVIDER" | tr '[:lower:]' '[:upper:]')"
@@ -598,10 +603,7 @@ load_host_id() { if [ -z "${HOST_ID:-}" ]; then HOST_ID=$(host_id); fi; }
 
 lock_ready() {
   load_host_id
-  if uses_rclone && [ -z "${LOCK_RCLONE:-}" ]; then
-    require_rclone
-    LOCK_RCLONE=1
-  fi
+  if uses_rclone; then require_rclone; fi
 }
 
 lock_field() { printf '%s\n' "$1" | sed -n "s/^$2=//p" | head -n 1; }
@@ -778,6 +780,7 @@ name_taken() {
   local held rc=0
   [ -z "$(ls -A "$(app_dir "$1")" 2>/dev/null | grep -vxE 'write\.lock(\.tmp)?' || true)" ] || return 0
   uses_rclone || return 1
+  require_rclone
   held=$(rclone lsf "$APPS_IN_DRIVE_REMOTE/$1" 2>/dev/null) || rc=$?
   case $rc in
     0 | 3) [ -n "$(printf '%s\n' "$held" | grep -vx 'write.lock' || true)" ] ;;
