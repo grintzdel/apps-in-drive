@@ -695,6 +695,7 @@ kill -TERM "$engine"
 wait "$engine" 2>/dev/null || true
 check "stopping run --wait stops the open it waits on" eventually fails pgrep -f "$WORK/slow-open"
 check "the app can be ejected once it quits" eventually "$BIN" eject tally
+"$BIN" list >/dev/null 2>&1
 
 mv "$APPS_IN_DRIVE_ROOT/hello-world/apps-in-drive.conf" "$APPS_IN_DRIVE_ROOT/hello-world/appdrive.conf"
 check "list still finds an app whose settings file has the old name" sh -c '"$0" list | grep -q hello-world' "$BIN"
