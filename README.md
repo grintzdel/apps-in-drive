@@ -75,8 +75,10 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 ### Launches
 
 - **First launch on a Mac**: macOS checks the app's signature and reads all of its files to do so. The whole image is
-  therefore downloaded in parallel before the app opens. This happens again after an update, made on this Mac or on
-  another one (see Several Macs).
+  therefore downloaded in parallel before the app opens. This happens again after an update made on another Mac (see
+  Several Macs); the Mac that made the update already holds what changed. On rclone drives the download stops at what
+  the cache can hold (the app's cache limit, or the drive cache), startup bands first: the rest downloads as macOS
+  reads it, since bands downloaded beyond the cache would leave it before macOS gets to them.
 - **Later launches**: the bands read during earlier sessions are prefetched in parallel, then the app opens.
 - **End of a session** (`run --wait`, the app's Launch button, `--update`): the session lasts while a process runs
   whose executable is in the launcher, in the image or behind its link, including processes started or relaunched
@@ -94,7 +96,7 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 - Removing bands from the cache needs the drive unmounted for a moment. While other apps are open, or another command
   uses the drive (a move, a check), it waits until they are done.
 - **Keep the whole app on this Mac** (`set <name> cache all`) downloads the whole app at each launch if needed and
-  never shrinks it. The drive-wide cache limit still applies.
+  never shrinks it. The drive-wide cache limit still applies: the download stops at what the drive cache holds.
 - **Cache limit** (`set <name> cache-limit 2G`, `none` to remove it; sizes in K, M, G or T, such as `500M` or
   `1.5G`) caps what one app keeps on this Mac. Each time its cache shrinks (after a session, after `prefetch`), the
   cache keeps its startup bands first, then its other bands, both most recently read first, and drops the rest once
@@ -173,7 +175,7 @@ fields, separated by tabs:
 | Field | Meaning |
 |---|---|
 | start | when the session started (`run` or `mount` called), UTC, `2026-12-02T14:03:12Z` |
-| kind | `first` (first launch on this Mac or after an update: the whole app is downloaded for the macOS check), `normal`, `writable` (update session) or `prefetch` |
+| kind | `first` (first launch on this Mac or after another Mac's update: the whole app is downloaded for the macOS check), `normal`, `writable` (update session) or `prefetch` |
 | mount | seconds from the start until the image is mounted, startup prefetch included |
 | launch | seconds from the start of `run` until the app runs: with `--wait` (the app), until a process runs from its `Contents/MacOS`; without, until `open` returns. Empty for `mount` alone, or when no such process was seen before the app quit |
 | duration | seconds from the start until the image is unmounted |
@@ -249,7 +251,7 @@ Other commands:
   every file with the installed copy instead (`--against <App.app>`, or found in /Applications and ~/Applications).
 - `set <name> cache all | read` keeps the whole app on this Mac, or only what it reads (the default).
 - `set <name> cache-limit <size | none>` keeps at most that much of the app in the cache on this Mac (rclone drives).
-- `prefetch <name>` downloads the whole image, for offline use.
+- `prefetch <name>` downloads the whole image, for offline use, or as much of it as the cache holds (startup bands first).
 - `stats <name>` shows the sessions of the app on this Mac, newest first, with a summary: number of sessions, average
   launch time, data downloaded in all. `stats <name> --porcelain` prints the raw history (see Session statistics).
 - `run <name> --update` (or `mount <name> --writable`) writes directly into the image on the drive, to apply an app
