@@ -173,9 +173,10 @@ stored_sums() {
 }
 
 write_sums() {
-  local tmp="$APPS_IN_DRIVE_HOME/state/$1.md5.tmp"
+  local tmp="$APPS_IN_DRIVE_HOME/state/$1.md5.tmp" version
   mkdir -p "$APPS_IN_DRIVE_HOME/state"
   image_sums "$(image_store "$1")" >"$tmp"
+  version=$(version_of <"$tmp")
   if uses_rclone; then
     require_rclone
     rclone copyto "$tmp" "$APPS_IN_DRIVE_REMOTE/$1/image.md5"
@@ -183,6 +184,75 @@ write_sums() {
   else
     mv "$tmp" "$(sums_file "$1")"
   fi
+  remember_version "$1" "$version"
+}
+
+version_record() { printf '%s/state/%s.image-version' "$APPS_IN_DRIVE_HOME" "$1"; }
+seen_version() { if [ -f "$(version_record "$1")" ]; then cat "$(version_record "$1")"; fi; }
+remember_version() { mkdir -p "$APPS_IN_DRIVE_HOME/state" && printf '%s\n' "$2" >"$(version_record "$1")"; }
+
+version_of() {
+  local sums
+  sums=$(cat)
+  if [ -n "$sums" ]; then printf '%s\n' "$sums" | md5 -q; else printf 'none\n'; fi
+}
+
+drive_version() {
+  local sums="" rc=0
+  if uses_rclone; then
+    require_rclone
+    sums=$(rclone cat "$APPS_IN_DRIVE_REMOTE/$1/image.md5" 2>/dev/null) || rc=$?
+    case $rc in 0 | 3) ;; *) return 1 ;; esac
+  elif [ -f "$(sums_file "$1")" ]; then
+    sums=$(cat "$(sums_file "$1")") || return 1
+  fi
+  printf '%s' "$sums" | version_of
+}
+
+changed_elsewhere() {
+  local seen
+  if uses_rclone; then require_rclone; fi
+  DRIVE_VERSION=$(drive_version "$1") || { DRIVE_VERSION=""; return 1; }
+  seen=$(seen_version "$1")
+  [ -n "$seen" ] && [ "$seen" != "$DRIVE_VERSION" ]
+}
+
+follow_image_version() {
+  local name=$1 shadow kb
+  if ! changed_elsewhere "$name"; then
+    [ -z "$DRIVE_VERSION" ] || remember_version "$name" "$DRIVE_VERSION"
+    return 0
+  fi
+  if uses_rclone; then
+    wait_for_other_users
+    drive_lock
+    if images_mounted; then
+      FOLLOW_REFUSAL="\"$name\" was updated from another Mac since this Mac last used it: it can launch once the other apps open from the drive are closed here (its old blocks must leave the cache, which needs the drive stopped for a moment)"
+    elif other_drive_users; then
+      FOLLOW_REFUSAL="\"$name\" was updated from another Mac since this Mac last used it, and another command is using the drive: try again in a moment"
+    elif ! stop_drive; then
+      FOLLOW_REFUSAL="\"$name\" was updated from another Mac since this Mac last used it, and the drive did not stop to drop its old blocks: try again in a moment"
+    else
+      FOLLOW_REFUSAL=""
+    fi
+    if [ -n "$FOLLOW_REFUSAL" ]; then
+      drive_unlock
+      return 1
+    fi
+    rm -rf -- "$(cache_data_dir "$name")/image" "$(cache_meta_dir "$name")/image"
+    drop_shrink "$name"
+    start_drive
+    drive_unlock
+  fi
+  info "$name changed on the drive since this Mac last used it (updated from another Mac): it is downloaded again"
+  shadow=$(shadow_file "$name")
+  if [ -e "$shadow" ]; then
+    kb=$(du -sk "$shadow" | cut -f1)
+    rm -f "$shadow"
+    info "  its local writes on this Mac ($(human_kb "$kb")) were made against the old image: they were dropped"
+  fi
+  rm -f "$(verified_marker "$name")"
+  remember_version "$name" "$DRIVE_VERSION"
 }
 
 check_image() {
@@ -1030,6 +1100,8 @@ cmd_pack() {
     printf 'packed_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   } >"$out/apps-in-drive.conf"
   image_sums "$out/image" >"$out/image.md5"
+  local version
+  version=$(version_of <"$out/image.md5")
 
   step upload
   lock_acquire "$name"
@@ -1065,6 +1137,7 @@ cmd_pack() {
   fi
 
   rm -f "$(shadow_file "$name")" "$(verified_marker "$name")" "$(session_marker "$name")"
+  remember_version "$name" "$version"
   step verify
   info "Checking the image on the drive…"
   local status=0
@@ -1102,6 +1175,10 @@ cmd_mount() {
   fi
   local started=${SESSION_START:-$(now_s)}
   if [ "$writable" = 1 ]; then lock_acquire "$name"; else lock_note "$name"; fi
+  if ! follow_image_version "$name"; then
+    [ "$writable" = 0 ] || lock_release "$name"
+    die "$FOLLOW_REFUSAL"
+  fi
   mkdir -p "$mnt" "$(dirname "$shadow")" "$APPS_IN_DRIVE_HOME/state"
   rm -f "$(stats_file "$name")"
   band_kbs "$name" >"$(stats_bands "$name")"
@@ -1321,6 +1398,7 @@ verify_signature() {
   ! is_mounted "$(mount_point "$name")" || die "\"$name\" is mounted: eject it first"
   [ -z "$against" ] || [ -d "$against" ] || die "$against not found"
   lock_check "$name"
+  follow_image_version "$name" || die "$FOLLOW_REFUSAL"
   app=$(conf_get "$name" app)
   cloud_bands "$name" | hydrate_list "Reading the whole image"
   mkdir -p "$mnt" "$APPS_IN_DRIVE_HOME/state"
@@ -1496,6 +1574,7 @@ cmd_evict() {
 cmd_prefetch() {
   local name=${1:-}
   require_packed "$name"
+  if ! is_mounted "$(mount_point "$name")"; then follow_image_version "$name" || die "$FOLLOW_REFUSAL"; fi
   if [ -n "$(cloud_bands "$name")" ]; then
     local start baseline=""
     start=$(now_s)
@@ -1534,6 +1613,9 @@ cmd_status() {
   printf '  image      %s on the drive, %s on the Mac (%s/%s bands)\n' \
     "$(human_kb "$total_kb")" "$(human_kb "$(local_kb "$name")")" "$here" "$total"
   printf '  writes     %s local (shadow)\n' "$(human_kb "$shadow_kb")"
+  if changed_elsewhere "$name"; then
+    printf '  update     another Mac updated the image since this Mac last used it: the next launch downloads it again and drops the local writes\n'
+  fi
   if [ -f "$(profile_file "$name")" ]; then
     printf '  startup    %s bands prefetched at launch\n' "$(count_lines <"$(profile_file "$name")")"
   fi
