@@ -36,9 +36,9 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
   copy, uploads it and checks the uploaded image. The app stays installed: once it is on the drive, **Uninstall** puts
   it in the Trash and can leave a link where other software expects it.
 - **On the drive** lists the apps on the drive. **Launch** downloads what the app needs and opens it; the image is
-  unmounted when the app quits. The **…** menu has the other actions: check the image, update the app, roll it back to
-  the version before its last update, eject, free up space, keep the whole app on this Mac, and choose another app to
-  open it (the Riot Client for League of Legends).
+  unmounted once the app and its launcher quit. The **…** menu has the other actions: check the image, update the app,
+  roll it back to the version before its last update, eject, free up space, keep the whole app on this Mac, and choose
+  another app to open it (the Riot Client for League of Legends).
 - The menu bar icon launches any app on the drive.
 
 ## How it works
@@ -78,6 +78,10 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
   therefore downloaded in parallel before the app opens. This happens again after an update, made on this Mac or on
   another one (see Several Macs).
 - **Later launches**: the bands read during earlier sessions are prefetched in parallel, then the app opens.
+- **End of a session** (`run --wait`, the app's Launch button, `--update`): the session lasts while a process runs
+  whose executable is in the launcher, in the image or behind its link, including processes started or relaunched
+  later (the Riot Client relaunches itself, then starts League of Legends from the image). The image is unmounted 5 s
+  after the last one quits. A process that only names a file of the image in its arguments does not count.
 
 ### The cache on rclone drives
 
@@ -214,7 +218,7 @@ bin/apps-in-drive use r2:apps-in-drive             # an rclone remote as the dri
 bin/apps-in-drive check                            # checks that the drive can be read and written
 bin/apps-in-drive pack ~/Applications/GoLand.app   # creates the image on the drive (the original is not touched)
 bin/apps-in-drive run goland                       # mounts the image and launches the app
-bin/apps-in-drive run goland --wait                # same, then unmounts when the app quits
+bin/apps-in-drive run goland --wait                # same, then unmounts once the app and its launcher quit
 bin/apps-in-drive run goland --update              # update session: the app updates itself into the image
 bin/apps-in-drive rollback goland                  # back to the version before the last update (again: undo it)
 bin/apps-in-drive eject goland                     # unmounts, records the bands read, shrinks the cache
