@@ -117,6 +117,32 @@ shrunk_to_startup() {
   ls -lT "$APPS_IN_DRIVE_HOME/state" | grep -E 'drive.started|shrink'
   test "$(cached_outside_startup "$1")" = 0 -a "$(cached_bands "$1")" -lt "$total_bands"
 }
+cached_names() { find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/image/bands/*" -type f 2>/dev/null | sed 's#.*/##' | sort; }
+app_cache_kb() {
+  local dir
+  dir=$(find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/image/bands" -type d 2>/dev/null)
+  if [ -n "$dir" ]; then du -sk "$dir" | cut -f1; else echo 0; fi
+}
+under_limit() {
+  printf 'app cache %s KB, limit %s KB\n' "$(app_cache_kb "$1")" "$2"
+  test "$(app_cache_kb "$1")" -le "$2"
+}
+all_startup_cached() {
+  comm -23 <(sort "$(stored_dir "$1")/startup-bands") <(cached_names "$1")
+  test -z "$(comm -23 <(sort "$(stored_dir "$1")/startup-bands") <(cached_names "$1"))"
+}
+all_cached() {
+  local name=$1 b
+  shift
+  for b; do cached_names "$name" | grep -qx "$b" || { echo "$b is not cached"; return 1; }; done
+}
+none_cached() {
+  local name=$1 b
+  shift
+  for b; do ! cached_names "$name" | grep -qx "$b" || { echo "$b is cached"; return 1; }; done
+}
+non_startup_band() { comm -23 <(ls "$(stored_bands)" | sort) <(sort "$(stored_dir hello-world)/startup-bands") | sed -n "$1p"; }
+read_band() { cat "$APPS_IN_DRIVE_ROOT/hello-world/image/bands/$1" >/dev/null; }
 read_blob_tail() {
   local mnt
   mnt=$("$BIN" mount hello-world)
@@ -253,6 +279,24 @@ if [ "$BACKEND" = rclone ]; then
 fi
 
 check "set refuses an unknown cache rule" fails "$BIN" set hello-world cache sometimes
+check "set refuses a cache limit that is not a size" fails "$BIN" set hello-world cache-limit lots
+check "set refuses a cache limit in an unknown unit" fails "$BIN" set hello-world cache-limit 2X
+check "set refuses a cache limit without a unit" fails "$BIN" set hello-world cache-limit 500
+check "set refuses an empty cache limit" fails "$BIN" set hello-world cache-limit ""
+check "set refuses a cache limit of zero" fails "$BIN" set hello-world cache-limit 0M
+check "set refuses a negative cache limit" fails "$BIN" set hello-world cache-limit -5M
+check "the refusal of a cache limit says how to write one" \
+  sh -c '"$0" set hello-world cache-limit lots 2>&1 | grep -qF "cache-limit <size | none>"' "$BIN"
+check "the usage of set names the cache limit" sh -c '"$0" set hello-world nothing 2>&1 | grep -qF "cache-limit"' "$BIN"
+check "porcelain list gives 17 fields, the cache limit empty by default" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "17|"
+if [ "$BACKEND" = folder ]; then
+  check "set refuses a cache limit on a folder drive" fails "$BIN" set hello-world cache-limit 1G
+  check "the refusal says the cache limit is for rclone drives" \
+    sh -c '"$0" set hello-world cache-limit 1G 2>&1 | grep -q rclone' "$BIN"
+  check "a refused cache limit is not stored" test -z "$(field 17)"
+  check "removing the cache limit works on a folder drive" "$BIN" set hello-world cache-limit none
+fi
 check "porcelain list shows the default cache rule" test "$(field 13)" = read
 check "status names the default cache rule" sh -c '"$0" status hello-world | grep -q "cache .*what the app reads"' "$BIN"
 "$BIN" set hello-world cache all >/dev/null
@@ -317,6 +361,70 @@ if [ "$BACKEND" = rclone ]; then
     test "$(startup_count hello-world)" -gt 3
   check "the shrink after that session keeps those blocks and only them" \
     test "$(cached_outside_startup hello-world)" = 0 -a "$(cached_bands hello-world)" -lt "$total_bands"
+
+  "$BIN" set hello-world cache-limit 1.5g >/dev/null 2>&1
+  check "a cache limit is stored in KB, whatever the case of its unit" test "$(field 17)" = 1572864
+  check "status shows the cache limit" sh -c '"$0" status hello-world | grep -q "cache .*at most 1.5 GB"' "$BIN"
+  check "list shows the cache limit" sh -c '"$0" list | grep hello-world | grep -q "limit 1.5 GB"' "$BIN"
+  "$BIN" set hello-world cache-limit none >/dev/null 2>&1
+  check "none removes the cache limit" test -z "$(field 17)"
+  check "a limit written as 2GB is accepted" "$BIN" set hello-world cache-limit 2GB
+  "$BIN" set hello-world cache-limit none >/dev/null 2>&1
+
+  startup_n=$(startup_count hello-world)
+  older="$(non_startup_band 2) $(non_startup_band 3)"
+  newer="$(non_startup_band 4) $(non_startup_band 5)"
+  "$BIN" evict hello-world >/dev/null 2>&1
+  "$BIN" list >/dev/null
+  for b in $(cat "$(stored_dir hello-world)/startup-bands"); do read_band "$b"; done
+  sleep 2
+  for b in $older; do read_band "$b"; done
+  sleep 2
+  for b in $newer; do read_band "$b"; done
+  limit=$(((startup_n + 2) * 1024 + 512))
+  "$BIN" set hello-world cache-limit "${limit}K" >/dev/null 2>&1
+  check "a lower cache limit applies at once when the drive is idle" under_limit hello-world "$limit"
+  check "the cache limit keeps the startup blocks first, even read long ago" all_startup_cached hello-world
+  check "then the blocks read most recently" all_cached hello-world $newer
+  check "and drops the blocks read before them" none_cached hello-world $older
+
+  limit=$(((startup_n + 3) * 1024 + 512))
+  "$BIN" set hello-world cache-limit "${limit}K" >/dev/null 2>&1
+  "$BIN" evict hello-world >/dev/null 2>&1
+  "$BIN" prefetch hello-world >/dev/null 2>&1
+  check "a full download under a cache limit keeps at most the limit" under_limit hello-world "$limit"
+  check "a full download under a cache limit keeps the startup blocks" all_startup_cached hello-world
+
+  "$BIN" mount hello-world >/dev/null
+  cached=$(cached_bands hello-world)
+  limit=$((2 * 1024 + 512))
+  "$BIN" set hello-world cache-limit "${limit}K" >/dev/null 2>&1
+  check "a lower cache limit leaves the cache of a mounted app alone" test "$(cached_bands hello-world)" = "$cached"
+  check "the startup list is longer than that limit" test "$startup_n" -gt 2
+  "$BIN" eject hello-world >/dev/null
+  check "the session ends with the cache under the limit set meanwhile" under_limit hello-world "$limit"
+  check "the blocks kept under a cache limit come from the startup list" \
+    test "$(cached_outside_startup hello-world)" = 0 -a "$(cached_bands hello-world)" -gt 0
+  read_blob_tail
+  check "every later session ends with the cache under the limit" under_limit hello-world "$limit"
+  check "the cache limit leaves the startup list whole" test "$(startup_count hello-world)" -ge "$startup_n"
+
+  "$BIN" set hello-world cache all >/dev/null
+  check "a cache limit set while the whole app is kept says when it applies" \
+    sh -c '"$0" set hello-world cache-limit "$1" 2>&1 | grep -qF "set hello-world cache read"' "$BIN" "${limit}K"
+  check "porcelain list keeps the cache limit of an app kept whole" test "$(field 17)" = "$limit"
+  check "status says the cache limit waits while the whole app is kept" \
+    sh -c '"$0" status hello-world | grep "cache .*whole app" | grep -q "2.5 MB"' "$BIN"
+  "$BIN" mount hello-world >/dev/null
+  "$BIN" eject hello-world >/dev/null
+  check "an app kept whole ignores its cache limit" test "$(cached_bands hello-world)" = "$total_bands"
+  "$BIN" set hello-world cache read >/dev/null
+  "$BIN" set hello-world cache-limit none >/dev/null 2>&1
+  "$BIN" stop >/dev/null
+  read_blob_tail
+  check "without a cache limit a session keeps the whole startup list again" \
+    test "$(cached_outside_startup hello-world)" = 0 -a "$(cached_bands hello-world)" = "$(startup_count hello-world)"
+  check "once the limit is removed the cache holds more than it allowed" test "$(app_cache_kb hello-world)" -gt "$limit"
 fi
 
 check "writable mount refuses to drop pending local writes" fails "$BIN" mount hello-world --writable
