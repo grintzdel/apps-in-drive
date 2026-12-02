@@ -590,3 +590,23 @@ import Testing
     #expect(app("Studio Mac\t2026-12-02T03:00:00Z\tsomething")?.writeLock == nil)
   }
 }
+
+@Suite struct LocalChangesTests {
+  @Test func offersToKeepChangesTheSizeOfAnUpdate() {
+    #expect(LocalChanges.looksLikeAnUpdate(shadowKB: 300_000, isMounted: false))
+  }
+
+  @Test func staysQuietAboutTheLogsAndSettingsOfNormalSessions() {
+    #expect(!LocalChanges.looksLikeAnUpdate(shadowKB: 75_000, isMounted: false))
+  }
+
+  @Test func waitsForTheAppToBeEjected() {
+    #expect(!LocalChanges.looksLikeAnUpdate(shadowKB: 3_000_000, isMounted: true))
+  }
+
+  @Test func canKeepAnyChangeOnceTheAppIsEjected() {
+    #expect(LocalChanges.canKeep(shadowKB: 1, isMounted: false))
+    #expect(!LocalChanges.canKeep(shadowKB: 0, isMounted: false))
+    #expect(!LocalChanges.canKeep(shadowKB: 1, isMounted: true))
+  }
+}

@@ -123,6 +123,13 @@ final class DriveStore {
     }
   }
 
+  func keepChanges(_ app: DriveApp) {
+    perform(app.name, label: "Putting the changes \(app.displayName) made on this Mac on the drive…",
+      ["keep-changes", app.name]) { last in
+      self.notice = "\(app.displayName): \(last ?? "its changes are on the drive")."
+    }
+  }
+
   func setLauncher(_ launcher: URL?, for app: DriveApp) {
     perform(app.name, label: "Setting the launcher…", ["set", app.name, "launch", launcher?.path ?? ""])
   }

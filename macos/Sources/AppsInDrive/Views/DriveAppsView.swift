@@ -16,6 +16,7 @@ struct DriveAppsView: View {
   let limitsCache: Bool
   let onCacheLimit: (DriveApp, Int64?) -> Void
   let onRollback: (DriveApp) -> Void
+  let onKeepChanges: (DriveApp) -> Void
   let onChooseLauncher: (DriveApp) -> Void
   let onClearLauncher: (DriveApp) -> Void
   let onAddApps: () -> Void
@@ -38,6 +39,7 @@ struct DriveAppsView: View {
           onUpdate: { onUpdate(app) }, onVerify: { onVerify(app) }, onKeepWhole: { onKeepWhole(app, $0) },
           limitsCache: limitsCache, onCacheLimit: { onCacheLimit(app, $0) },
           onRollback: { onRollback(app) },
+          onKeepChanges: { onKeepChanges(app) },
           onChooseLauncher: { onChooseLauncher(app) },
           onClearLauncher: { onClearLauncher(app) })
       }
@@ -71,9 +73,11 @@ struct DriveAppRow: View {
   let limitsCache: Bool
   let onCacheLimit: (Int64?) -> Void
   let onRollback: () -> Void
+  let onKeepChanges: () -> Void
   let onChooseLauncher: () -> Void
   let onClearLauncher: () -> Void
   @State private var confirmingRollback = false
+  @State private var confirmingKeepChanges = false
 
   private var lastLaunch: String {
     guard let seconds = app.lastLaunchSeconds, let kb = app.lastDownloadedKB else { return "" }
@@ -107,12 +111,17 @@ struct DriveAppRow: View {
           Text("Opens with \(URL(fileURLWithPath: launcher).deletingPathExtension().lastPathComponent)")
             .font(.caption).foregroundStyle(.secondary)
         }
-        if app.shadowKB > 1_048_576 {
-          Label(
-            "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac. These changes are not on the drive, and Update drops them. To put the new version on the drive, choose Update… and let \(app.displayName) update once more.",
-            systemImage: "exclamationmark.triangle"
-          )
-          .font(.caption).foregroundStyle(.orange)
+        if LocalChanges.looksLikeAnUpdate(shadowKB: app.shadowKB, isMounted: app.isMounted) {
+          HStack(alignment: .firstTextBaseline) {
+            Label(
+              "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac, maybe an update. Other Macs do not have these changes until they are on the drive.",
+              systemImage: "exclamationmark.triangle"
+            )
+            .font(.caption).foregroundStyle(.orange)
+            Button("Put them on the drive…") { confirmingKeepChanges = true }
+              .controlSize(.small)
+              .disabled(activity != nil)
+          }
         }
         if case .working(let label, let detail) = activity { ActivityLine(label: label, detail: detail) }
       }
@@ -138,6 +147,8 @@ struct DriveAppRow: View {
           action: onVerify)
           .disabled(app.isMounted)
         Button("Update…", action: onUpdate)
+        Button("Put this Mac's changes on the drive…") { confirmingKeepChanges = true }
+          .disabled(!LocalChanges.canKeep(shadowKB: app.shadowKB, isMounted: app.isMounted))
         if let kb = app.previousVersionKB {
           Button("Roll back to previous version…") { confirmingRollback = true }
             .disabled(app.isMounted)
@@ -174,6 +185,16 @@ struct DriveAppRow: View {
     } message: {
       Text(
         "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped."
+      )
+    }
+    .confirmationDialog(
+      "Put the changes \(app.displayName) made on this Mac on the drive?", isPresented: $confirmingKeepChanges,
+      titleVisibility: .visible
+    ) {
+      Button("Put them on the drive", action: onKeepChanges)
+    } message: {
+      Text(
+        "Every Mac gets the files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it."
       )
     }
   }
