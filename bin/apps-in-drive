@@ -351,7 +351,6 @@ volume_files() {
   (cd "$1" && find . -mindepth 1 \( -path './.*' -prune \) -o -exec stat -f '%N %z %Fm %Fc %p %Y' {} +) | LC_ALL=C sort
 }
 
-# hdiutil rewrites bands in place, so the bands an update will change must be copied before it starts.
 keep_current_version() {
   local name=$1 copy
   copy=$(update_copy "$name")
@@ -494,10 +493,14 @@ cmd_rollback() {
 link_record() { printf '%s/state/%s.link' "$APPS_IN_DRIVE_HOME" "$1"; }
 
 cache_rel() {
-  case $APPS_IN_DRIVE_REMOTE in
-    /*) printf 'local%s' "$APPS_IN_DRIVE_REMOTE" ;;
-    *) printf '%s/%s' "${APPS_IN_DRIVE_REMOTE%%:*}" "${APPS_IN_DRIVE_REMOTE#*:}" ;;
-  esac
+  local remote=${APPS_IN_DRIVE_REMOTE%%:*} dir newest=""
+  case $APPS_IN_DRIVE_REMOTE in /*) printf 'local%s' "$APPS_IN_DRIVE_REMOTE"; return 0 ;; esac
+  # rclone names the cache of a remote set up from the environment (R2, S3) "<remote>{<hash of its settings>}".
+  for dir in "$CACHE_DIR/vfsMeta/$remote" "$CACHE_DIR/vfsMeta/$remote{"*"}"; do
+    if [ -d "$dir" ] && { [ -z "$newest" ] || [ "$dir" -nt "$newest" ]; }; then newest=$dir; fi
+  done
+  if [ -n "$newest" ]; then remote=${newest##*/}; fi
+  printf '%s/%s' "$remote" "${APPS_IN_DRIVE_REMOTE#*:}"
 }
 cache_data_dir() { printf '%s/vfs/%s/%s' "$CACHE_DIR" "$(cache_rel)" "$1"; }
 cache_meta_dir() { printf '%s/vfsMeta/%s/%s' "$CACHE_DIR" "$(cache_rel)" "$1"; }

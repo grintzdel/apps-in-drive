@@ -236,6 +236,7 @@ if [ "$BACKEND" = s3 ]; then
   MNT=$("$BIN" mount hello-world)
   check "the rolled back app no longer has the file the update added" fails test -e "$MNT/Hello World.app/Contents/Resources/patched"
   check "the rolled back app reads correctly" cmp -s "$SRC/Contents/Resources/blob.bin" "$MNT/Hello World.app/Contents/Resources/blob.bin"
+  check "the engine finds the cache rclone keeps for an S3 drive" test "$(field 5)" -gt 19000
   "$BIN" eject hello-world >/dev/null 2>&1
   check "the keychain is not read when the keys are in the environment" fails test -s "$WORK/keychain.log"
   echo "$pass checks passed"
