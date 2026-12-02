@@ -1538,6 +1538,7 @@ cmd_run() {
     [ "$fresh" = 0 ] || note_launch "$name"
   fi
   wait "$opener"
+  trap "exit 130" INT TERM
   [ "$started" = 0 ] || wait_while_running "$(session_roots "$name" "$target" "$mnt" "$app")"
   trap - INT TERM
   cmd_eject "$name" ${evict:+"$evict"}
