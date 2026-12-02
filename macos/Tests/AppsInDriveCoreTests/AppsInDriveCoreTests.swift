@@ -251,7 +251,7 @@ import Testing
   }
 
   @Test func readsTheOutputOfEnginesWithTheCacheLimitOnly() {
-    let app = Porcelain.apps(row + "\t2097152\n").first
+    let app = Porcelain.apps(row.dropLast() + "\t2097152\n").first
     #expect(app?.cacheLimitKB == 2_097_152)
     #expect(app?.lastLaunchSeconds == nil)
   }

@@ -95,6 +95,7 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive evict <name> [--no-release]                 frees local space (the bands stay on the drive)
   apps-in-drive prefetch <name>                             downloads the whole image (offline use)
   apps-in-drive status <name>                               details of one app
+  apps-in-drive stats <name> [--porcelain]                  sessions on this Mac: launch time, data downloaded
   apps-in-drive list                                        apps on the drive
   apps-in-drive use [<remote:path> | icloud]                chooses the drive (no argument: prints the current drive)
   apps-in-drive run <name> --update                         update session: writes into the image on the drive
@@ -518,6 +519,55 @@ record_session() {
     touch "$(verified_marker "$name")"
   fi
   rm -f "$marker"
+}
+
+stats_file() { printf '%s/state/%s.session-stats' "$APPS_IN_DRIVE_HOME" "$1"; }
+stats_bands() { printf '%s/state/%s.session-bands' "$APPS_IN_DRIVE_HOME" "$1"; }
+history_file() { printf '%s/state/%s.sessions' "$APPS_IN_DRIVE_HOME" "$1"; }
+now_s() { perl -MTime::HiRes=time -e 'printf "%.2f\n", time' 2>/dev/null || date +%s; }
+seconds_between() { awk -v a="$1" -v b="$2" 'BEGIN { d = b - a; printf "%.1f\n", d < 0 ? 0 : d }'; }
+stats_get() { sed -n "s/^$2=//p" "$(stats_file "$1")" | tail -n 1; }
+
+band_kbs() {
+  local dir
+  if uses_rclone; then dir="$(cache_data_dir "$1")/image/bands"; else dir=$(bands_dir "$1"); fi
+  [ -d "$dir" ] || return 0
+  find "$dir" -type f -exec stat -f '%b%t%N' {} + 2>/dev/null |
+    awk -F'\t' '{ b = $2; sub(/.*\//, "", b); printf "%s\t%d\n", b, int(($1 + 1) / 2) }'
+}
+
+downloaded_kb() {
+  {
+    if [ -f "$2" ]; then tag before <"$2"; fi
+    band_kbs "$1"
+  } | awk -F'\t' '$1 == "before" { kb[$2] = $3; next } $2 > kb[$1] { sum += $2 - kb[$1] } END { printf "%d\n", sum }'
+}
+
+append_session() {
+  local name=$1 start=$2 kind=$3 mount=$4 launch=$5 end=$6 kb=$7 history
+  history=$(history_file "$name")
+  mkdir -p "$APPS_IN_DRIVE_HOME/state"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u -r "${start%.*}" +%Y-%m-%dT%H:%M:%SZ)" "$kind" "$mount" "$launch" \
+    "$(seconds_between "$start" "$end")" "$kb" >>"$history"
+  if [ "$(wc -l <"$history")" -gt 100 ]; then tail -n 100 "$history" >"$history.tmp" && mv "$history.tmp" "$history"; fi
+}
+
+note_launch() {
+  [ -f "$(stats_file "$1")" ] || return 0
+  printf 'launch=%s\n' "$(seconds_between "$(stats_get "$1" start)" "$(now_s)")" >>"$(stats_file "$1")"
+}
+
+end_session_stats() {
+  local name=$1 end
+  [ -f "$(stats_file "$name")" ] || return 0
+  end=$(now_s)
+  append_session "$name" "$(stats_get "$name" start)" "$(stats_get "$name" kind)" "$(stats_get "$name" mount)" \
+    "$(stats_get "$name" launch)" "$end" "$(downloaded_kb "$name" "$(stats_bands "$name")")"
+  rm -f "$(stats_file "$name")" "$(stats_bands "$name")"
+}
+
+last_launched() {
+  if [ -f "$(history_file "$1")" ]; then awk -F'\t' -v c="$2" '$4 != "" { v = $c } END { print v }' "$(history_file "$1")"; fi
 }
 
 shrink_candidates() {
@@ -1050,8 +1100,11 @@ cmd_mount() {
   if [ "$writable" = 1 ] && [ -e "$shadow" ] && [ "$discard" != 1 ]; then
     die "local writes exist ($shadow); use --discard-shadow to drop them"
   fi
+  local started=${SESSION_START:-$(now_s)}
   if [ "$writable" = 1 ]; then lock_acquire "$name"; else lock_note "$name"; fi
   mkdir -p "$mnt" "$(dirname "$shadow")" "$APPS_IN_DRIVE_HOME/state"
+  rm -f "$(stats_file "$name")"
+  band_kbs "$name" >"$(stats_bands "$name")"
   local session=normal prefetched=""
   if [ "$writable" = 1 ]; then
     session=writable
@@ -1086,6 +1139,7 @@ cmd_mount() {
   else
     hdi attach -quiet -nobrowse -noautoopen -mountpoint "$mnt" -shadow "$shadow" "$(image_dir "$name")" >/dev/null
   fi
+  printf 'start=%s\nkind=%s\nmount=%s\n' "$started" "$session" "$(seconds_between "$started" "$(now_s)")" >"$(stats_file "$name")"
   printf '%s\n' "$mnt"
 }
 
@@ -1108,6 +1162,7 @@ cmd_eject() {
   fi
   hdi detach -quiet ${force:+"$force"} "$mnt" || die "could not unmount (is the app still running? use --force)"
   rmdir "$mnt" 2>/dev/null || true
+  end_session_stats "$name"
   local session=""
   if [ -f "$(session_marker "$name")" ]; then session=$(sed -n 1p "$(session_marker "$name")"); fi
   record_session "$name"
@@ -1136,12 +1191,15 @@ cmd_run() {
     esac
   done
   require_packed "$name"
-  local mnt app target start
+  local mnt app target start fresh=1 SESSION_START
   start=$SECONDS
   if [ "$update" = 1 ]; then
     is_mounted "$(mount_point "$name")" && cmd_eject "$name"
+    SESSION_START=$(now_s)
     mnt=$(cmd_mount "$name" --writable --discard-shadow)
   else
+    is_mounted "$(mount_point "$name")" && fresh=0
+    SESSION_START=$(now_s)
     mnt=$(cmd_mount "$name")
   fi
   app="$mnt/$(conf_get "$name" app)"
@@ -1154,11 +1212,11 @@ cmd_run() {
   [ -n "$target" ] || target=$app
   info "Image mounted in $((SECONDS - start)) s, launching $(basename "$target")…"
   step open
+  "$APPS_IN_DRIVE_OPEN" "$target"
+  [ "$fresh" = 0 ] || note_launch "$name"
   if [ "$wait" = 1 ]; then
     "$APPS_IN_DRIVE_OPEN" -W "$target"
     cmd_eject "$name" ${evict:+"$evict"}
-  else
-    "$APPS_IN_DRIVE_OPEN" "$target"
   fi
 }
 
@@ -1418,7 +1476,18 @@ cmd_prefetch() {
   local name=${1:-}
   require_packed "$name"
   if [ -n "$(cloud_bands "$name")" ]; then
+    local start baseline=""
+    start=$(now_s)
+    if ! is_mounted "$(mount_point "$name")"; then
+      mkdir -p "$APPS_IN_DRIVE_HOME/state"
+      baseline="$APPS_IN_DRIVE_HOME/state/$name.prefetch-bands"
+      band_kbs "$name" >"$baseline"
+    fi
     cloud_bands "$name" | hydrate_list "Full download"
+    if [ -n "$baseline" ]; then
+      append_session "$name" "$start" prefetch "" "" "$(now_s)" "$(downloaded_kb "$name" "$baseline")"
+      rm -f "$baseline"
+    fi
   else
     info "everything is already on the Mac"
   fi
@@ -1478,6 +1547,56 @@ cmd_status() {
   else
     printf '  write lock held by %s\n' "$(lock_holder "$lock")"
   fi
+}
+
+human_s() {
+  awk -v s="$1" 'BEGIN {
+    if (s == "" || s == "-") print "-"
+    else if (s < 60) printf "%.1f s\n", s
+    else if (s < 3600) printf "%d min %02d s\n", s / 60, int(s) % 60
+    else printf "%d h %02d min\n", s / 3600, int(s) % 3600 / 60
+  }'
+}
+
+cmd_stats() {
+  local name="" porcelain=0 history
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --porcelain) porcelain=1; shift ;;
+      -*) die "unknown option: $1" ;;
+      *) name=$1; shift ;;
+    esac
+  done
+  printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || die "usage: apps-in-drive stats <name> [--porcelain]"
+  history=$(history_file "$name")
+  if [ "$porcelain" = 1 ]; then
+    if [ -f "$history" ]; then cat "$history"; fi
+    return 0
+  fi
+  if [ ! -s "$history" ]; then
+    printf 'No session recorded for %s on this Mac yet\n' "$name"
+    return 0
+  fi
+  local sessions launches average total
+  sessions=$(awk -F'\t' '$2 != "prefetch"' "$history" | count_lines)
+  launches=$(awk -F'\t' '$4 != ""' "$history" | count_lines)
+  average=$(awk -F'\t' '$4 != "" { t += $4; n++ } END { if (n) printf "%.1f\n", t / n }' "$history")
+  total=$(awk -F'\t' '{ kb += $6 } END { printf "%d\n", kb }' "$history")
+  printf '%s on this Mac: %s session(s), ' "$name" "$sessions"
+  if [ "$launches" -gt 0 ]; then
+    printf 'average launch %s over %s launch(es), ' "$(human_s "$average")" "$launches"
+  else
+    printf 'no launch yet, '
+  fi
+  printf '%s downloaded in all\n\n' "$(human_kb "$total")"
+  printf '  %-16s  %-9s  %8s  %8s  %12s  %10s\n' started kind mount launch duration downloaded
+  local start kind mount launch duration kb when
+  tail -r "$history" | awk -F'\t' -v OFS='\t' '{ for (i = 1; i <= NF; i++) if ($i == "") $i = "-"; print }' |
+    while IFS="$(printf '\t')" read -r start kind mount launch duration kb; do
+      when=$(utc_epoch "$start") && when=$(date -r "$when" '+%Y-%m-%d %H:%M') || when=$start
+      printf '  %-16s  %-9s  %8s  %8s  %12s  %10s\n' "$when" "$kind" "$(human_s "$mount")" "$(human_s "$launch")" \
+        "$(human_s "$duration")" "$(human_kb "$kb")"
+    done
 }
 
 cmd_list() {
@@ -1594,10 +1713,11 @@ list_porcelain() {
     else
       lock_state=other
     fi
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
       "$(conf_get "$name" version)" "$drive_kb" "$(local_kb "$name")" "$shadow_kb" "$mnt" "$link" "$(conf_get "$name" launch)" \
       "$(conf_get "$name" bundle_id)" "$checked" "$sums" "$(cache_rule "$name")" \
-      "$(lock_field "$lock" host | tr '\t' ' ')" "$(lock_field "$lock" since)" "$lock_state" "$(cache_limit "$name")"
+      "$(lock_field "$lock" host | tr '\t' ' ')" "$(lock_field "$lock" since)" "$lock_state" "$(cache_limit "$name")" \
+      "$(last_launched "$name" 4)" "$(last_launched "$name" 6)"
   done
 }
 
@@ -1612,6 +1732,7 @@ main() {
     check) cmd_check; return 0 ;;
     drive) cmd_drive "$@"; return 0 ;;
     migrate) cmd_migrate; return 0 ;;
+    stats) cmd_stats "$@"; return 0 ;;
     pack | mount | eject | run | evict | link | prefetch | status | list | set | verify | unlock) ensure_drive; migrate_app_settings ;;
     *) usage >&2; exit 1 ;;
   esac
