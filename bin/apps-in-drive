@@ -74,6 +74,7 @@ APPS_IN_DRIVE_OPEN="${APPS_IN_DRIVE_OPEN:-open}"
 LOCK_SETTLE="${APPS_IN_DRIVE_LOCK_SETTLE:-2}"
 LOCK_REFRESH="${APPS_IN_DRIVE_LOCK_REFRESH:-60}"
 LOCK_STALE="${APPS_IN_DRIVE_LOCK_STALE:-900}"
+SESSION_GRACE=5
 CACHE_DIR="$APPS_IN_DRIVE_HOME/cache"
 
 die() {
@@ -1531,8 +1532,14 @@ cmd_run() {
   "$APPS_IN_DRIVE_OPEN" -W "$target" &
   opener=$!
   trap "kill $opener 2>/dev/null; exit 130" INT TERM
-  if wait_for_start "$target" "$opener" && [ "$fresh" = 1 ]; then note_launch "$name"; fi
+  local started=0
+  if wait_for_start "$target" "$opener"; then
+    started=1
+    [ "$fresh" = 0 ] || note_launch "$name"
+  fi
   wait "$opener"
+  trap "exit 130" INT TERM
+  [ "$started" = 0 ] || wait_while_running "$(session_roots "$name" "$target" "$mnt" "$app")"
   trap - INT TERM
   cmd_eject "$name" ${evict:+"$evict"}
 }
@@ -1540,6 +1547,34 @@ cmd_run() {
 app_running() {
   pgrep -lf . 2>/dev/null | A="$1/Contents/MacOS/" B="$2/Contents/MacOS/" awk '
     index($0, ENVIRON["A"]) || index($0, ENVIRON["B"]) { found = 1 } END { exit !found }'
+}
+
+session_roots() {
+  local name=$1 target=$2 mnt=$3 app=$4 path link
+  for path in "$target" "$mnt"; do
+    printf '%s\n' "$path"
+    (cd "$path" 2>/dev/null && pwd -P) || true
+  done
+  if [ -f "$(link_record "$name")" ]; then
+    link=$(cat "$(link_record "$name")")
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$app" ]; then printf '%s\n' "$link"; fi
+  fi
+}
+
+# Matches executables, not arguments: launchers such as Riot Client relaunch themselves, so open -W returns too early.
+roots_running() {
+  ps -axww -o comm= 2>/dev/null | ROOTS="$1" awk '
+    BEGIN { n = split(ENVIRON["ROOTS"], root, "\n") }
+    { for (i = 1; i <= n; i++) if (root[i] != "" && index($0, root[i] "/") == 1) found = 1 }
+    END { exit !found }'
+}
+
+wait_while_running() {
+  local seen=$SECONDS
+  while [ $((SECONDS - seen)) -lt "$SESSION_GRACE" ]; do
+    sleep 1
+    if roots_running "$1"; then seen=$SECONDS; fi
+  done
 }
 
 wait_for_start() {

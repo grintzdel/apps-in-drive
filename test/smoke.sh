@@ -948,6 +948,71 @@ check "stopping run --wait stops the open it waits on" eventually fails pgrep -f
 check "the app can be ejected once it quits" eventually "$BIN" eject tally
 "$BIN" list >/dev/null 2>&1
 
+RIOT="$WORK/riot/Riot Client.app"
+RIOT_LINK="$WORK/apps6/Client Riot.app"
+RELAUNCH_APP="$APPS_IN_DRIVE_HOME/mnt/relaunch/Hello World.app"
+RELAUNCH_LOG="$WORK/relaunch.log"
+mkdir -p "$WORK/src6" "$RIOT/Contents/MacOS" "$WORK/apps6"
+make_fake_app "$WORK/src6" >/dev/null 2>&1
+cat >"$WORK/shell-host.c" <<'C'
+#include <sys/wait.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+  int status = 0;
+  pid_t child = fork();
+  if (child == 0) {
+    argv[0] = "/bin/sh";
+    execv("/bin/sh", argv);
+    _exit(127);
+  }
+  waitpid(child, &status, 0);
+  return WEXITSTATUS(status);
+}
+C
+cc -o "$WORK/shell-host" "$WORK/shell-host.c"
+cp "$WORK/shell-host" "$WORK/src6/Hello World.app/Contents/MacOS/worker"
+codesign --force --deep -s - "$WORK/src6/Hello World.app" >/dev/null 2>&1
+cp "$WORK/shell-host" "$RIOT/Contents/MacOS/riot"
+ln -s "$RIOT" "$RIOT_LINK"
+"$BIN" pack "$WORK/src6/Hello World.app" --name relaunch --band-mb 1 >/dev/null 2>&1
+"$BIN" link relaunch "$WORK/apps6/Hello World.app" >/dev/null 2>&1
+"$BIN" set relaunch launch "$RIOT_LINK" >/dev/null
+cat >"$WORK/riot.sh" <<RIOT
+if [ "\$1" != --restarted ]; then
+  "$RIOT/Contents/MacOS/riot" "\$0" --restarted </dev/null >/dev/null 2>&1 &
+  sleep 1
+  exit 0
+fi
+mounted() { if test -x "$RELAUNCH_APP/Contents/MacOS/worker"; then echo "\$1 mounted"; else echo "\$1 ejected"; fi >>"$RELAUNCH_LOG"; }
+sleep 2
+mounted start
+"$WORK/apps6/Hello World.app/Contents/MacOS/worker" -c 'sleep 8' </dev/null >/dev/null 2>&1 &
+"$RELAUNCH_APP/Contents/MacOS/worker" -c 'sleep 1'
+mounted end
+RIOT
+printf '#!/bin/sh\n[ "$1" != -W ] || shift\nexec "$1/Contents/MacOS/riot" "%s"\n' "$WORK/riot.sh" >"$WORK/relaunch-open"
+printf '#!/bin/sh\n[ "$1" != -W ] || shift\nexec "$1/Contents/MacOS/riot" -c "sleep 1; :"\n' >"$WORK/brief-open"
+chmod +x "$WORK/relaunch-open" "$WORK/brief-open"
+
+relaunch_exit=0
+APPS_IN_DRIVE_OPEN="$WORK/relaunch-open" "$BIN" run relaunch --wait >"$WORK/relaunch-run.log" 2>&1 || relaunch_exit=$?
+check "run --wait keeps the image while a launcher that relaunched itself runs" grep -qx "start mounted" "$RELAUNCH_LOG"
+check "run --wait keeps the image while the relaunched launcher runs the app from the mount" \
+  grep -qx "end mounted" "$RELAUNCH_LOG"
+check "run --wait lasts while the app runs through its link after the launcher quits" \
+  fails pgrep -f "$WORK/apps6/Hello World.app/Contents/MacOS/worker"
+check "run --wait ends cleanly once the last of them quits" sh -c 'cat "$1"; test "$0" = 0' "$relaunch_exit" "$WORK/relaunch-run.log"
+check "run --wait ejects the image once the last of them quits" test "$(field_of relaunch 7)" = 0
+check "run --wait records the launch time of a launcher that relaunches itself" test -n "$(field_of relaunch 18)"
+
+perl -e 'sleep 120' "$RELAUNCH_APP/Contents/Resources/blob.bin" &
+stray=$!
+APPS_IN_DRIVE_OPEN="$WORK/brief-open" "$BIN" run relaunch --wait >/dev/null 2>&1
+check "a process that only names the image in its arguments does not hold run --wait" kill -0 "$stray"
+check "run --wait ejects the image while that process still runs" test "$(field_of relaunch 7)" = 0
+kill "$stray"
+wait "$stray" 2>/dev/null || true
+
 mv "$APPS_IN_DRIVE_ROOT/hello-world/apps-in-drive.conf" "$APPS_IN_DRIVE_ROOT/hello-world/appdrive.conf"
 check "list still finds an app whose settings file has the old name" sh -c '"$0" list | grep -q hello-world' "$BIN"
 check "the old settings file of an app is renamed on the drive" \
