@@ -499,7 +499,6 @@ other eject hello-world >/dev/null
 check "ejecting the image releases the write lock" fails test -e "$LOCK"
 sleep 2
 check "no late refresh brings a released lock back" fails test -e "$LOCK"
-if [ "$BACKEND" = rclone ]; then "$BIN" evict hello-world >/dev/null 2>&1; fi
 "$BIN" mount hello-world --writable --discard-shadow >/dev/null
 check "once the lock is released another Mac can write the image" test "$(field 16)" = mine
 "$BIN" eject hello-world >/dev/null
@@ -598,6 +597,95 @@ if [ "$BACKEND" = rclone ]; then
   check "a lock left by a command that died does not block the drive" "$BIN" list
   check "no command leaves the drive lock behind" fails test -e "$APPS_IN_DRIVE_HOME/state/drive.lock"
 fi
+
+BLOB="Hello World.app/Contents/Resources/blob.bin"
+HERE_FILE="Hello World.app/Contents/Resources/written-here"
+cp "$SRC/Contents/Resources/blob.bin" "$WORK/expected.bin"
+update_elsewhere() {
+  local mnt
+  head -c 3000000 /dev/urandom >"$WORK/patch"
+  dd if="$WORK/patch" of="$WORK/expected.bin" bs=1000000 conv=notrunc 2>/dev/null
+  mnt=$(other mount hello-world --writable --discard-shadow)
+  dd if="$WORK/patch" of="$mnt/$BLOB" bs=1000000 conv=notrunc 2>/dev/null
+  other eject hello-world >/dev/null 2>&1
+}
+write_here() {
+  local mnt
+  mnt=$("$BIN" mount hello-world)
+  cat "$mnt/$BLOB" >/dev/null
+  echo "$1" >"$mnt/$HERE_FILE"
+  "$BIN" eject hello-world >/dev/null 2>&1
+}
+sees_update() { cmp "$WORK/expected.bin" "$1/$BLOB"; }
+cache_matches_drive() {
+  local dir b n=0
+  dir=$(find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/hello-world/image/bands" -type d)
+  for b in $(cached_names hello-world); do
+    cmp -s "$dir/$b" "$(stored_bands)/$b" || { echo "band $b in the cache differs from the drive"; return 1; }
+    n=$((n + 1))
+  done
+  echo "$n cached bands match the drive"
+  test "$n" -gt 0
+}
+
+"$BIN" set hello-world cache all >/dev/null
+write_here before
+"$BIN" status hello-world >/dev/null
+update_elsewhere
+check "status says the image changed on the drive since this Mac last used it" \
+  sh -c '"$0" status hello-world | grep -q "since this Mac last used it"' "$BIN"
+MNT=$("$BIN" mount hello-world 2>"$WORK/follow.log")
+check "right after another Mac's update, the next mount sees the new content" sees_update "$MNT"
+check "the local writes made against the old image are dropped" fails test -e "$MNT/$HERE_FILE"
+check "the mount says the local writes were dropped because of the update" grep -q "local writes" "$WORK/follow.log"
+if [ "$BACKEND" = rclone ]; then
+  check "no band of the old image stays in the cache" cache_matches_drive
+fi
+"$BIN" eject hello-world >/dev/null 2>&1
+check "status no longer says the image changed once this Mac used it" \
+  sh -c '! "$0" status hello-world | grep -q "since this Mac last used it"' "$BIN"
+
+write_here kept
+MNT=$("$BIN" mount hello-world 2>"$WORK/follow.log")
+check "without an update elsewhere the local writes are kept" grep -qx kept "$MNT/$HERE_FILE"
+check "without an update elsewhere the mount says nothing about it" fails grep -q "local writes" "$WORK/follow.log"
+if [ "$BACKEND" = rclone ]; then
+  check "without an update elsewhere the cache is kept" test "$(cached_bands hello-world)" = "$total_bands"
+fi
+"$BIN" eject hello-world >/dev/null 2>&1
+
+if [ "$BACKEND" = rclone ]; then
+  "$BIN" stop >/dev/null
+  update_elsewhere
+  MNT=$("$BIN" mount hello-world 2>"$WORK/follow.log")
+  check "after another Mac's update while the drive was stopped, the mount sees the new content" sees_update "$MNT"
+  check "and no band of the old image stays in the cache" cache_matches_drive
+  "$BIN" eject hello-world >/dev/null 2>&1
+
+  write_here busy
+  "$BIN" mount second >/dev/null
+  update_elsewhere
+  check "an app updated elsewhere does not mount while another app keeps the drive busy" fails "$BIN" mount hello-world
+  check "the refusal says it can launch once the other apps are closed" \
+    sh -c '"$0" mount hello-world 2>&1 | grep -q "other apps"' "$BIN"
+  check "a refused mount keeps the local writes" test -s "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
+  "$BIN" eject second >/dev/null 2>&1
+  MNT=$("$BIN" mount hello-world 2>"$WORK/follow.log")
+  check "once the other app is closed, the app updated elsewhere mounts with the new content" sees_update "$MNT"
+  check "its local writes are dropped then" fails test -e "$MNT/$HERE_FILE"
+  check "and no band of the old image stays in its cache" cache_matches_drive
+  "$BIN" eject hello-world >/dev/null 2>&1
+
+  write_here prefetched
+  update_elsewhere
+  "$BIN" prefetch hello-world >/dev/null 2>&1
+  check "prefetch after another Mac's update downloads the new image" cache_matches_drive
+  MNT=$("$BIN" mount hello-world 2>/dev/null)
+  check "prefetch drops the local writes made against the old image" fails test -e "$MNT/$HERE_FILE"
+  check "the mount after that prefetch sees the new content" sees_update "$MNT"
+  "$BIN" eject hello-world >/dev/null 2>&1
+fi
+"$BIN" set hello-world cache read >/dev/null
 
 SESSIONS="$APPS_IN_DRIVE_HOME/state/tally.sessions"
 session() { sed -n "$1p" "$SESSIONS" | cut -f"$2"; }
