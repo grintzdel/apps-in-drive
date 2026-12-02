@@ -15,6 +15,7 @@ struct DriveAppsView: View {
   let onKeepWhole: (DriveApp, Bool) -> Void
   let limitsCache: Bool
   let onCacheLimit: (DriveApp, Int64?) -> Void
+  let onRollback: (DriveApp) -> Void
   let onChooseLauncher: (DriveApp) -> Void
   let onClearLauncher: (DriveApp) -> Void
   let onAddApps: () -> Void
@@ -36,6 +37,7 @@ struct DriveAppsView: View {
           onLaunch: { onLaunch(app) }, onEject: { onEject(app) }, onEvict: { onEvict(app) },
           onUpdate: { onUpdate(app) }, onVerify: { onVerify(app) }, onKeepWhole: { onKeepWhole(app, $0) },
           limitsCache: limitsCache, onCacheLimit: { onCacheLimit(app, $0) },
+          onRollback: { onRollback(app) },
           onChooseLauncher: { onChooseLauncher(app) },
           onClearLauncher: { onClearLauncher(app) })
       }
@@ -68,8 +70,10 @@ struct DriveAppRow: View {
   let onKeepWhole: (Bool) -> Void
   let limitsCache: Bool
   let onCacheLimit: (Int64?) -> Void
+  let onRollback: () -> Void
   let onChooseLauncher: () -> Void
   let onClearLauncher: () -> Void
+  @State private var confirmingRollback = false
 
   private var lastLaunch: String {
     guard let seconds = app.lastLaunchSeconds, let kb = app.lastDownloadedKB else { return "" }
@@ -134,6 +138,11 @@ struct DriveAppRow: View {
           action: onVerify)
           .disabled(app.isMounted)
         Button("Update…", action: onUpdate)
+        if let kb = app.previousVersionKB {
+          Button("Roll back to previous version…") { confirmingRollback = true }
+            .disabled(app.isMounted)
+            .help("The version before the last update or rollback is kept on the drive (\(Bytes.text(kb: kb)))")
+        }
         Button("Eject", action: onEject).disabled(!app.isMounted)
         Button("Free up space on the Mac", action: onEvict).disabled(app.isMounted)
         Toggle("Keep the whole app on this Mac", isOn: Binding(get: { app.keepsWholeApp }, set: onKeepWhole))
@@ -158,6 +167,15 @@ struct DriveAppRow: View {
       .disabled(activity != nil)
     }
     .padding(.vertical, 6)
+    .confirmationDialog(
+      "Roll \(app.displayName) back to its previous version?", isPresented: $confirmingRollback, titleVisibility: .visible
+    ) {
+      Button("Roll back", role: .destructive, action: onRollback)
+    } message: {
+      Text(
+        "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped."
+      )
+    }
   }
 }
 

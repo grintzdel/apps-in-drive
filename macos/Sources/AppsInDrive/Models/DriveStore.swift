@@ -117,6 +117,12 @@ final class DriveStore {
     perform(app.name, label: label, ["set", app.name, "cache-limit", CacheLimit.argument(kb)])
   }
 
+  func rollback(_ app: DriveApp) {
+    perform(app.name, label: "Rolling \(app.displayName) back to its previous version…", ["rollback", app.name]) { _ in
+      self.notice = "\(app.displayName) is back to its previous version. Rolling it back again returns to the version it replaced."
+    }
+  }
+
   func setLauncher(_ launcher: URL?, for app: DriveApp) {
     perform(app.name, label: "Setting the launcher…", ["set", app.name, "launch", launcher?.path ?? ""])
   }
