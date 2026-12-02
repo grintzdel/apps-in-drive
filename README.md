@@ -56,7 +56,7 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 ├── cache/              bands read (rclone drives only)
 ├── mnt/<name>/         image mount point
 ├── shadows/<name>.shadow  writes made by the app: they stay on the Mac, the image on the drive is never modified
-└── state/              per-app state: checked on this Mac, last image check, link, cache rule and limit
+└── state/              per-app state: checked on this Mac, last image check, link, cache rule and limit, sessions
 ```
 
 - **Disk image**: the app keeps its symbolic links, execute permissions, extended attributes and therefore its
@@ -95,6 +95,33 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
   `brctl evict` only comes back once the iCloud Drive processes restart.
 - **Free up space** (`evict`) empties the cache of one app.
 
+### Session statistics
+
+Each session (from `run` or `mount` to `eject`) adds one line to `state/<name>.sessions` on this Mac, which keeps the
+last 100. The app shows the last launch in the row of each app; `apps-in-drive stats <name>` shows them all. The
+fields, separated by tabs:
+
+| Field | Meaning |
+|---|---|
+| start | when the session started (`run` or `mount` called), UTC, `2026-12-02T14:03:12Z` |
+| kind | `first` (first launch on this Mac, the whole app is downloaded), `normal`, `writable` (update session) or `prefetch` |
+| mount | seconds from the start until the image is mounted, startup prefetch included |
+| launch | seconds from the start of `run` until macOS has launched the app (`open` returns); empty for `mount` alone |
+| duration | seconds from the start until the image is unmounted |
+| downloaded | KB of the app's bands downloaded to this Mac during the session |
+
+`prefetch` adds a line of its own (kind `prefetch`, no mount or launch time) when it downloads something while the
+app is not mounted. What the downloaded amount counts:
+
+- On rclone drives, the growth of each band of the app in the cache, in disk blocks, between the start of the session
+  and the unmount, before the cache shrinks. It counts the startup prefetch, the bands the app read and the full
+  download of a first launch. It does not count a band rclone removed from the cache during the session to stay under
+  the drive-wide cache size, nor a band downloaded a second time after such a removal (large apps), nor the small
+  files next to the image. A band already in the cache counts for nothing, even when the app reads it again.
+- On iCloud Drive, the growth of each band on the Mac in disk blocks, measured the same way. A band iCloud removes from
+  the Mac during the session is not counted.
+- In an update session, data the update writes into bands also counts as downloaded.
+
 ### Measurements
 
 GoLand (3.9 GB, 498 bands), cold, meaning with 0 bytes on the Mac at the start, on iCloud Drive:
@@ -126,6 +153,7 @@ bin/apps-in-drive run goland --wait                # same, then unmounts when th
 bin/apps-in-drive eject goland                     # unmounts, records the bands read, shrinks the cache
 bin/apps-in-drive evict goland                     # frees local space
 bin/apps-in-drive status goland
+bin/apps-in-drive stats goland                     # sessions on this Mac: launch time, data downloaded
 bin/apps-in-drive list
 ```
 
@@ -151,6 +179,8 @@ Other commands:
 - `set <name> cache all | read` keeps the whole app on this Mac, or only what it reads (the default).
 - `set <name> cache-limit <size | none>` keeps at most that much of the app in the cache on this Mac (rclone drives).
 - `prefetch <name>` downloads the whole image, for offline use.
+- `stats <name>` shows the sessions of the app on this Mac, newest first, with a summary: number of sessions, average
+  launch time, data downloaded in all. `stats <name> --porcelain` prints the raw history (see Session statistics).
 - `run <name> --update` (or `mount <name> --writable`) writes directly into the image on the drive, to apply an app
   update. Only the modified bands are uploaded again. If writes remain in the shadow file, `mount` needs
   `--discard-shadow`: they will be dropped.
