@@ -211,6 +211,7 @@ drive_version() {
 
 changed_elsewhere() {
   local seen
+  if uses_rclone; then require_rclone; fi
   DRIVE_VERSION=$(drive_version "$1") || { DRIVE_VERSION=""; return 1; }
   seen=$(seen_version "$1")
   [ -n "$seen" ] && [ "$seen" != "$DRIVE_VERSION" ]
