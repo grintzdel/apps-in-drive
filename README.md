@@ -22,7 +22,7 @@ Launch Apps in Drive from `~/Applications`. On first launch, open **Drive settin
 | Drive | What you need |
 |---|---|
 | Cloudflare R2 (recommended) | An R2 bucket and an access key. The settings include a 10-minute guide. Storage is about $0.015 per GB per month after the first 10 GB, and downloads are free. |
-| Other S3 storage | Its address (endpoint), region, bucket and an access key: Backblaze B2, Wasabi, Scaleway, AWS… |
+| Other S3 storage | Its address (endpoint), region, bucket and an access key: Backblaze B2, Wasabi, Scaleway, AWS, MinIO… See [docs/providers.md](docs/providers.md). |
 | Existing rclone remote | A remote set up with `rclone config`: Google Drive, Dropbox, OneDrive, SFTP, a NAS… |
 | iCloud Drive | Nothing, but throughput and freed space are unpredictable (see Limits). |
 
@@ -333,7 +333,8 @@ copies).
   update before no longer matches the image: `rollback` refuses it when a band it needs is missing.
 - A rollback, like an update, cannot see a read-only launch on another Mac, and a rollback cut short leaves the image
   half rolled back: `verify <name>` reports it.
-- Apps with anti-cheat, or that check their install path, may refuse to run from a mounted image.
+- Apps with anti-cheat, or that check their install path, may refuse to run from a mounted image. What has been
+  tried so far, launcher by launcher: [docs/compatibility.md](docs/compatibility.md).
 - Run the app from `~/Applications`: launched from `~/Desktop` or `~/Documents`, every action hangs because macOS
   blocks the engine script.
 
