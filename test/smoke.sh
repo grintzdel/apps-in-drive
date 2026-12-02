@@ -653,6 +653,31 @@ check "run opens the launcher instead of the app" sh -c 'APPS_IN_DRIVE_OPEN=echo
 mkdir -p "$WORK/r2home"
 printf 'provider=r2\nendpoint=https://acc.r2.cloudflarestorage.com\nbucket=apps\n' >"$WORK/r2home/drive.conf"
 check "an R2 drive.conf maps to the r2 remote and its bucket" sh -c 'env -u APPS_IN_DRIVE_REMOTE -u APPS_IN_DRIVE_ROOT APPS_IN_DRIVE_HOME="$1" "$0" drive --porcelain | cut -f1,2 | grep -qx "r2	r2:apps"' "$BIN" "$WORK/r2home"
+storage_of() { env -u APPS_IN_DRIVE_REMOTE -u APPS_IN_DRIVE_ROOT APPS_IN_DRIVE_HOME="$1" "$BIN" drive --porcelain | cut -f6; }
+s3_home() {
+  mkdir -p "$WORK/$1"
+  printf 'provider=s3\nendpoint=%s\nbucket=apps\n' "$2" >"$WORK/$1/drive.conf"
+  printf '%s/%s' "$WORK" "$1"
+}
+check "porcelain drive names Cloudflare as the storage of an R2 drive" test "$(storage_of "$WORK/r2home")" = cloudflare
+check "porcelain drive recognizes Backblaze B2 from its S3 endpoint" \
+  test "$(storage_of "$(s3_home b2home https://s3.eu-central-003.backblazeb2.com)")" = backblaze
+check "porcelain drive recognizes Wasabi from its S3 endpoint" \
+  test "$(storage_of "$(s3_home wasabihome https://s3.eu-central-2.wasabisys.com)")" = wasabi
+check "porcelain drive recognizes Amazon S3 from its endpoint" \
+  test "$(storage_of "$(s3_home awshome https://s3.eu-west-3.amazonaws.com)")" = aws
+check "porcelain drive calls any other S3 storage other" \
+  test "$(storage_of "$(s3_home miniohome http://nas.local:9000)")" = other
+mkdir -p "$WORK/rchome"
+printf '[wasabi]\ntype = s3\nprovider = Wasabi\naccess_key_id = secret-key\n[b2]\ntype = b2\naccount = secret-account\n' >"$WORK/rclone-storage.conf"
+printf 'provider=rclone\nremote=wasabi:apps\n' >"$WORK/rchome/drive.conf"
+check "porcelain drive reads the storage of an rclone remote from its config" \
+  test "$(RCLONE_CONFIG="$WORK/rclone-storage.conf" storage_of "$WORK/rchome")" = wasabi
+printf 'provider=rclone\nremote=b2:apps\n' >"$WORK/rchome/drive.conf"
+check "porcelain drive recognizes a Backblaze B2 rclone remote" \
+  test "$(RCLONE_CONFIG="$WORK/rclone-storage.conf" storage_of "$WORK/rchome")" = backblaze
+[ "$BACKEND" = s3 ] || check "porcelain drive gives no storage for a drive that is a folder" \
+  test -z "$("$BIN" drive --porcelain | cut -f6)"
 check "use records the chosen remote in drive.conf" sh -c 'env -u APPS_IN_DRIVE_REMOTE APPS_IN_DRIVE_HOME="$1" "$0" use "$2" 2>/dev/null && grep -qx "remote=$2" "$1/drive.conf"' "$BIN" "$WORK/usehome" "$WORK/src"
 
 if [ "$BACKEND" = rclone ]; then

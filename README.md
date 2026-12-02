@@ -32,6 +32,11 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 
 ## Using the app
 
+- The bar at the top shows the drive, what it holds, the local cache and the free space. On Cloudflare R2, Backblaze
+  B2, Wasabi and Amazon S3 (an S3 drive or an rclone remote pointing to one), it also estimates the monthly storage
+  bill of the apps and their previous versions, from list prices of December 2026 (R2 $0.015/GB after 10 GB free, B2
+  $6.95/TB, Wasabi $7.99/TB with 1 TB minimum, S3 Standard $0.023/GB). Requests, taxes and regional prices are left
+  out: check the provider's own pricing page before relying on it.
 - **On this Mac** lists the installed apps, largest first. **Move to drive** copies an app into an image, checks the
   copy, uploads it and checks the uploaded image. The app stays installed: once it is on the drive, **Uninstall** puts
   it in the Trash and can leave a link where other software expects it.

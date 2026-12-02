@@ -10,7 +10,7 @@ struct SummaryBar: View {
   var body: some View {
     HStack(spacing: 28) {
       stat("Drive", providerLabel, detail: summary?.remote)
-      stat("On the drive", Bytes.text(kb: driveKB), detail: appCount == 1 ? "1 app" : "\(appCount) apps")
+      stat("On the drive", Bytes.text(kb: driveKB), detail: driveDetail)
       if let summary, summary.kind != "icloud" {
         VStack(alignment: .leading, spacing: 4) {
           Text("Cache on the Mac").font(.caption).foregroundStyle(.secondary)
@@ -25,6 +25,12 @@ struct SummaryBar: View {
     }
     .padding(.horizontal, 20)
     .padding(.vertical, 12)
+  }
+
+  private var driveDetail: String {
+    let apps = appCount == 1 ? "1 app" : "\(appCount) apps"
+    guard let cost = StorageCost.text(storage: summary?.storage, kb: driveKB) else { return apps }
+    return "\(apps) · \(cost)"
   }
 
   private func stat(_ title: String, _ value: String, detail: String?) -> some View {
