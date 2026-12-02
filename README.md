@@ -56,7 +56,8 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 ├── cache/              bands read (rclone drives only)
 ├── mnt/<name>/         image mount point
 ├── shadows/<name>.shadow  writes made by the app: they stay on the Mac, the image on the drive is never modified
-└── state/              per-app state: checked on this Mac, last image check, link, cache rule and limit, sessions
+└── state/              per-app state: checked on this Mac, last image check, link, cache rule and limit, sessions,
+                        image version this Mac last used
 ```
 
 - **Disk image**: the app keeps its symbolic links, execute permissions, extended attributes and therefore its
@@ -70,7 +71,8 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 ### Launches
 
 - **First launch on a Mac**: macOS checks the app's signature and reads all of its files to do so. The whole image is
-  therefore downloaded in parallel before the app opens. This happens again after an update.
+  therefore downloaded in parallel before the app opens. This happens again after an update, made on this Mac or on
+  another one (see Several Macs).
 - **Later launches**: the bands read during earlier sessions are prefetched in parallel, then the app opens.
 
 ### The cache on rclone drives
@@ -94,6 +96,36 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
   rclone drives: on iCloud Drive, macOS decides which bands stay on the Mac, and the space of bands removed with
   `brctl evict` only comes back once the iCloud Drive processes restart.
 - **Free up space** (`evict`) empties the cache of one app.
+
+### Several Macs
+
+Several Macs can use the same drive. The image, its fingerprint and the startup list are shared; the cache, the local
+writes (shadow) and the session history stay on each Mac. Only one Mac writes an app at a time (see the write lock
+under Command line).
+
+After an update session on one Mac, the cache and the local writes of the other Macs were made against the old image:
+old bands mixed with new ones, or old local writes attached to the new image, can corrupt what the app sees, and an
+update session on top of them could damage the image on the drive. So each Mac remembers the image version its cache
+and local writes were made against (`state/<name>.image-version`): a hash of the fingerprint `image.md5`, which every
+update session, `pack` and `verify --deep` write again. At each mount, `prefetch` and `verify --deep`, the engine reads
+the fingerprint from the drive, on rclone drives straight from the remote rather than through the mount, which can be
+30 s behind. That is one small read per launch. When the version changed since this Mac last used the app:
+
+- The local writes of this Mac are deleted, and the launch says so. They only fit the old image; keeping them aside
+  would only take disk space.
+- The launch counts as a first launch: the whole app is downloaded again for the macOS check.
+- On rclone drives, the bands of the old image leave the cache first. That needs the drive unmounted for a moment, as
+  when the cache shrinks: while other apps from the drive are open on this Mac, or another command uses the drive, the
+  launch is refused with a message and works once they are closed. It never waits for them on its own, since the
+  other apps may run for hours.
+- On iCloud Drive, iCloud replaces the bands itself: only the local writes are dropped. iCloud syncs each band and the
+  fingerprint on its own, so a launch right after the update on the other Mac may still see part of the old image:
+  wait until iCloud is done.
+
+`status <name>` says when the image changed since this Mac last used it. When the fingerprint cannot be read (drive
+unreachable), the check is skipped and everything is kept. An app packed before fingerprints existed has the version
+`none` until an update or `verify --deep` writes one, which counts as a change. The first launch with this version of
+the engine takes the image on the drive as the one this Mac knows: an update made elsewhere before it goes unnoticed.
 
 ### Session statistics
 
@@ -221,6 +253,9 @@ copies).
   back; when two Macs take it at the same moment, the one whose lock was overwritten sees it and gives up. Both can
   still write if the second lock takes more than 2 s to land after the first Mac read the drive. On an iCloud folder
   the lock only reaches the other Mac once iCloud syncs it, so the window is as long as the sync delay.
+- An update session cut short (crash, power loss, `unlock` of an abandoned lock) leaves the fingerprint of the old
+  image, so the other Macs do not see the change: `verify <name>` reports the mismatch, and `verify <name> --deep`
+  records the fingerprint of the image as it is, which the other Macs then see as an update.
 - Apps with anti-cheat, or that check their install path, may refuse to run from a mounted image.
 - Run the app from `~/Applications`: launched from `~/Desktop` or `~/Documents`, every action hangs because macOS
   blocks the engine script.
