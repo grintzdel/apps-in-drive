@@ -100,6 +100,7 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive run <name> --update                         update session: writes into the image on the drive
   apps-in-drive set <name> launch <App.app | "">            app to open instead (e.g. Riot Client for LoL)
   apps-in-drive set <name> cache <read | all>               after a session, keep only what the app read (default) or the whole app
+  apps-in-drive set <name> cache-limit <size | none>        keep at most this much of the app on this Mac (500M, 2G, 1.5G; rclone drives)
   apps-in-drive verify <name> [--deep [--against <App.app>]] checks the image against its checksums (--deep: app signature, or
                                                             every file against the installed copy when the signature is invalid)
   apps-in-drive check                                       checks access to the drive
@@ -143,6 +144,8 @@ check_record() { printf '%s/state/%s.checked' "$APPS_IN_DRIVE_HOME" "$1"; }
 cache_rule_file() { printf '%s/state/%s.cache' "$APPS_IN_DRIVE_HOME" "$1"; }
 shrink_marker() { printf '%s/state/%s.shrink' "$APPS_IN_DRIVE_HOME" "$1"; }
 cache_rule() { if [ -f "$(cache_rule_file "$1")" ]; then cat "$(cache_rule_file "$1")"; else printf 'read\n'; fi; }
+cache_limit_file() { printf '%s/state/%s.cache-limit' "$APPS_IN_DRIVE_HOME" "$1"; }
+cache_limit() { if [ -f "$(cache_limit_file "$1")" ]; then cat "$(cache_limit_file "$1")"; fi; }
 sums_file() { printf '%s/image.md5' "$(app_dir "$1")"; }
 
 image_store() {
@@ -536,11 +539,50 @@ schedule_shrink() {
     unseen=$(LC_ALL=C comm -23 <(read_since_drive_start "$name" | LC_ALL=C sort) <(LC_ALL=C sort "$keep"))
     if [ -n "$unseen" ]; then printf '%s\n' "$unseen" >>"$keep"; fi
   fi
-  if [ -n "$unseen" ] || [ -n "$(shrink_candidates "$name" "$keep")" ]; then mv "$keep" "$marker"; else rm -f "$keep"; fi
+  if [ -n "$unseen" ] || [ -n "$(shrink_candidates "$name" "$keep")" ] || [ -n "$(limit_drops "$name" "$keep")" ]; then
+    mv "$keep" "$marker"
+  else
+    rm -f "$keep"
+  fi
+}
+
+tag() { awk -v t="$1" '{ print t "\t" $0 }'; }
+
+limit_drops() {
+  local name=$1 keep=$2 limit data meta
+  limit=$(cache_limit "$name")
+  data="$(cache_data_dir "$name")/image/bands"
+  meta="$(cache_meta_dir "$name")/image/bands"
+  [ -n "$limit" ] && [ -d "$data" ] || return 0
+  {
+    shrink_candidates "$name" "$keep" | tag drop
+    { grep -rlE '"Dirty": *true' "$meta" 2>/dev/null || true; } | sed 's#.*/##' | tag dirty
+    if [ -f "$(profile_file "$name")" ]; then tag startup <"$(profile_file "$name")"; fi
+    cache_atimes "$name" | tag atime
+    find "$data" -type f -exec stat -f 'size%t%b%t%N' {} + 2>/dev/null
+  } | awk -F'\t' '
+    $1 == "drop" { drop[$2] = 1; next }
+    $1 == "dirty" { dirty[$2] = 1; next }
+    $1 == "startup" { startup[$2] = 1; next }
+    $1 == "atime" { atime[$2] = $3; next }
+    $1 == "size" {
+      b = $3; sub(/.*\//, "", b)
+      if (b in drop) next
+      printf "%d\t%s\t%d\t%s\n", (b in dirty) ? 0 : (b in startup) ? 1 : 2, (b in atime) ? atime[b] : 0, int(($2 + 1) / 2), b
+    }' | LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2,2nr |
+    awk -F'\t' -v max="$limit" '$1 > 0 && (over || used + $3 > max) { over = 1; print $4; next } { used += $3 }'
+}
+
+schedule_limit() {
+  local name=$1 marker
+  marker=$(shrink_marker "$name")
+  [ ! -f "$marker" ] || return 0
+  { find "$(cache_data_dir "$name")/image/bands" -type f 2>/dev/null || true; } | sed 's#.*/##' >"$marker.keep"
+  if [ -n "$(limit_drops "$name" "$marker.keep")" ]; then mv "$marker.keep" "$marker"; else rm -f "$marker.keep"; fi
 }
 
 apply_shrink() {
-  local name=$1 marker data meta bands n=0
+  local name=$1 marker data meta bands over n m
   marker=$(shrink_marker "$name")
   [ -f "$marker" ] || return 0
   if [ "$(cache_rule "$name")" = all ]; then
@@ -550,13 +592,14 @@ apply_shrink() {
   data="$(cache_data_dir "$name")/image/bands"
   meta="$(cache_meta_dir "$name")/image/bands"
   bands=$(shrink_candidates "$name" "$marker")
-  if [ -n "$bands" ]; then
-    n=$(printf '%s\n' "$bands" | count_lines)
-    printf '%s\n' "$bands" | awk -v d="$data" -v m="$meta" '{ print d "/" $0; print m "/" $0 }' |
-      tr '\n' '\0' | xargs -0 rm -f --
-  fi
+  over=$(limit_drops "$name" "$marker")
+  n=$(printf '%s' "$bands" | count_lines)
+  m=$(printf '%s' "$over" | count_lines)
+  printf '%s\n%s\n' "$bands" "$over" | awk -v d="$data" -v m="$meta" 'NF { print d "/" $0; print m "/" $0 }' |
+    tr '\n' '\0' | xargs -0 rm -f --
   rm -f "$marker"
   [ "$n" = 0 ] || info "$name: $n blocks the app did not read left the cache"
+  [ "$m" = 0 ] || info "$name: $m more blocks left the cache to keep it under its limit of $(human_kb "$(cache_limit "$name")")"
 }
 
 apply_pending_shrinks() {
@@ -578,13 +621,23 @@ images_mounted() {
 shrinks_pending() { compgen -G "$APPS_IN_DRIVE_HOME/state/*.shrink" >/dev/null; }
 
 shrink_after_session() {
-  local name=$1 session=$2
-  schedule_shrink "$name" "$session"
+  schedule_shrink "$1" "$2"
+  shrink_now "$1"
+}
+
+shrink_now() {
+  local name=$1
   shrinks_pending || return 0
   wait_for_other_users
   drive_lock
   if ! drive_idle; then
-    [ ! -f "$(shrink_marker "$name")" ] || info "The cache of $name will shrink once the other apps are done"
+    if [ ! -f "$(shrink_marker "$name")" ]; then
+      :
+    elif is_mounted "$(mount_point "$name")"; then
+      info "The cache of $name will shrink once it is ejected"
+    else
+      info "The cache of $name will shrink once the other apps are done"
+    fi
   elif stop_drive; then
     apply_pending_shrinks
   fi
@@ -1226,8 +1279,40 @@ cmd_set() {
         *) die "usage: apps-in-drive set <name> cache <read | all>" ;;
       esac
       ;;
-    *) die "usage: apps-in-drive set <name> launch <App.app | \"\"> | cache <read | all>" ;;
+    cache-limit) set_cache_limit "$name" "$value" ;;
+    *) die "usage: apps-in-drive set <name> launch <App.app | \"\"> | cache <read | all> | cache-limit <size | none>" ;;
   esac
+}
+
+size_kb() {
+  printf '%s\n' "$1" | awk '
+    NR == 1 && /^[0-9]+(\.[0-9]+)?[KkMmGgTt][Bb]?$/ {
+      n = $0; sub(/[KkMmGgTt][Bb]?$/, "", n)
+      u = toupper(substr($0, length(n) + 1, 1))
+      kb = int(n * (u == "K" ? 1 : u == "M" ? 1024 : u == "G" ? 1048576 : 1073741824))
+      if (kb >= 1) { printf "%d\n", kb; ok = 1 }
+    }
+    END { exit !(ok && NR == 1) }'
+}
+
+set_cache_limit() {
+  local name=$1 value=$2 kb
+  if [ "$value" = none ]; then
+    rm -f "$(cache_limit_file "$name")"
+    return 0
+  fi
+  kb=$(size_kb "$value") ||
+    die "usage: apps-in-drive set <name> cache-limit <size | none>, the size in K, M, G or T (500M, 2G, 1.5G)"
+  uses_rclone ||
+    die "a cache limit only applies to rclone drives (R2, S3, rclone remote): on iCloud Drive, free up space with apps-in-drive evict $name"
+  mkdir -p "$APPS_IN_DRIVE_HOME/state"
+  printf '%s\n' "$kb" >"$(cache_limit_file "$name")"
+  if [ "$(cache_rule "$name")" = all ]; then
+    info "$name keeps the whole app on this Mac: its cache limit of $(human_kb "$kb") applies once it keeps only what it reads again (apps-in-drive set $name cache read)"
+    return 0
+  fi
+  schedule_limit "$name"
+  shrink_now "$name"
 }
 
 set_launcher() {
@@ -1319,9 +1404,16 @@ cmd_evict() {
 cmd_prefetch() {
   local name=${1:-}
   require_packed "$name"
-  [ -n "$(cloud_bands "$name")" ] || { info "everything is already on the Mac"; return 0; }
-  cloud_bands "$name" | hydrate_list "Full download"
-  if uses_rclone && [ "$(cache_rule "$name")" = read ]; then
+  if [ -n "$(cloud_bands "$name")" ]; then
+    cloud_bands "$name" | hydrate_list "Full download"
+  else
+    info "everything is already on the Mac"
+  fi
+  uses_rclone && [ "$(cache_rule "$name")" = read ] || return 0
+  if [ -n "$(cache_limit "$name")" ]; then
+    schedule_limit "$name"
+    shrink_now "$name"
+  else
     info "To keep all of it after the next session: apps-in-drive set $name cache all"
   fi
 }
@@ -1342,8 +1434,14 @@ cmd_status() {
   if [ -f "$(profile_file "$name")" ]; then
     printf '  startup    %s bands prefetched at launch\n' "$(count_lines <"$(profile_file "$name")")"
   fi
-  if [ "$(cache_rule "$name")" = all ]; then
+  local limit
+  limit=$(cache_limit "$name")
+  if [ "$(cache_rule "$name")" = all ] && [ -n "$limit" ]; then
+    printf '  cache      keeps the whole app on this Mac (its limit of %s applies once it keeps only what it reads)\n' "$(human_kb "$limit")"
+  elif [ "$(cache_rule "$name")" = all ]; then
     printf '  cache      keeps the whole app on this Mac\n'
+  elif [ -n "$limit" ]; then
+    printf '  cache      keeps only what the app reads, at most %s\n' "$(human_kb "$limit")"
   else
     printf '  cache      keeps only what the app reads\n'
   fi
@@ -1376,9 +1474,11 @@ cmd_list() {
     [ -f "$conf" ] || continue
     found=1
     name=$(basename "$(dirname "$conf")")
-    local state="—"
+    local state="—" limit
     is_mounted "$(mount_point "$name")" && state="mounted"
-    printf '%-24s %-32s %s on the Mac  %s\n' "$name" "$(conf_get "$name" app)" "$(human_kb "$(local_kb "$name")")" "$state"
+    limit=$(cache_limit "$name")
+    [ -z "$limit" ] || limit="  limit $(human_kb "$limit")"
+    printf '%-24s %-32s %s on the Mac  %s%s\n' "$name" "$(conf_get "$name" app)" "$(human_kb "$(local_kb "$name")")" "$state" "$limit"
   done
   [ "$found" = 1 ] || info "no app on the drive ($(drive_label))"
 }
@@ -1481,10 +1581,10 @@ list_porcelain() {
     else
       lock_state=other
     fi
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
       "$(conf_get "$name" version)" "$drive_kb" "$(local_kb "$name")" "$shadow_kb" "$mnt" "$link" "$(conf_get "$name" launch)" \
       "$(conf_get "$name" bundle_id)" "$checked" "$sums" "$(cache_rule "$name")" \
-      "$(lock_field "$lock" host | tr '\t' ' ')" "$(lock_field "$lock" since)" "$lock_state"
+      "$(lock_field "$lock" host | tr '\t' ' ')" "$(lock_field "$lock" since)" "$lock_state" "$(cache_limit "$name")"
   done
 }
 
