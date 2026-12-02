@@ -612,10 +612,21 @@ well_formed() {
     is_kb "$(session "$1" 6)"
 }
 at_least() { awk -v a="$1" -v b="$2" -v d="${3:-0}" 'BEGIN { exit !(a + 0 >= b + d) }'; }
-printf '#!/bin/sh\n[ "$1" = -W ] || sleep 1\n' >"$WORK/slow-open"
+cat >"$WORK/slow-open" <<'OPEN'
+#!/bin/sh
+if [ "$1" = -W ]; then waits=1; shift; fi
+printf '%s\n' "$*" >>"$(dirname "$0")/opens.log"
+sleep 1
+"$1/Contents/MacOS/hello" &
+if [ -n "${waits:-}" ]; then wait; fi
+OPEN
 chmod +x "$WORK/slow-open"
+mkdir -p "$WORK/src5"
+make_fake_app "$WORK/src5" >/dev/null 2>&1
+printf '#!/bin/sh\necho started >>"%s/launches.log"\nsleep 2\n' "$WORK" >"$WORK/src5/Hello World.app/Contents/MacOS/hello"
+codesign --force --deep -s - "$WORK/src5/Hello World.app" >/dev/null 2>&1
 
-"$BIN" pack "$SRC" --name tally --band-mb 1 >/dev/null 2>&1
+"$BIN" pack "$WORK/src5/Hello World.app" --name tally --band-mb 1 >/dev/null 2>&1
 check "an app never launched on this Mac has no session history" fails test -e "$SESSIONS"
 check "porcelain list gives 19 fields, the last launch empty before any session" \
   test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "tally" { print NF }')|$(field_of tally 18)$(field_of tally 19)" = "19|"
@@ -624,8 +635,10 @@ APPS_IN_DRIVE_OPEN="$WORK/slow-open" "$BIN" run tally --wait >/dev/null 2>&1
 check "a session launched with run --wait leaves one line in the history" test "$(wc -l <"$SESSIONS" | tr -d ' ')" = 1
 check "the session line is well formed" well_formed 1
 check "the first session on this Mac is recorded as such" test "$(session 1 2)" = first
-check "the launch time counts until macOS has opened the app" at_least "$(session 1 4)" "$(session 1 3)" 1
-check "the session lasts at least until the launch" at_least "$(session 1 5)" "$(session 1 4)"
+check "the launch time counts until the app runs" at_least "$(session 1 4)" "$(session 1 3)" 1
+check "the launch time stops when the app starts, not when it quits" at_least "$(session 1 5)" "$(session 1 4)" 2
+check "run --wait asks macOS to open the app once" test "$(wc -l <"$WORK/opens.log" | tr -d ' ')" = 1
+check "run --wait starts the app once" test "$(wc -l <"$WORK/launches.log" | tr -d ' ')" = 1
 if [ "$BACKEND" = rclone ]; then
   check "a cold session records what it downloaded" test "$(session 1 6)" -gt 10000
 fi
@@ -673,6 +686,15 @@ for i in $(seq 1 120); do printf '2000-01-01T00:00:00Z\tnormal\t1.0\t2.0\t60.0\t
 check "the session history keeps the last 100 sessions" test "$(wc -l <"$SESSIONS" | tr -d ' ')" = 100
 check "the newest session stays in a full history" test "$(last_session 1)" != 2000-01-01T00:00:00Z
 check "porcelain list reads the launch time from the end of a full history" test "$(field_of tally 18)" = 2.0
+
+: >"$WORK/launches.log"
+APPS_IN_DRIVE_OPEN="$WORK/slow-open" "$BIN" run tally --wait >/dev/null 2>&1 &
+engine=$!
+eventually test -s "$WORK/launches.log"
+kill -TERM "$engine"
+wait "$engine" 2>/dev/null || true
+check "stopping run --wait stops the open it waits on" eventually fails pgrep -f "$WORK/slow-open"
+check "the app can be ejected once it quits" eventually "$BIN" eject tally
 
 mv "$APPS_IN_DRIVE_ROOT/hello-world/apps-in-drive.conf" "$APPS_IN_DRIVE_ROOT/hello-world/appdrive.conf"
 check "list still finds an app whose settings file has the old name" sh -c '"$0" list | grep -q hello-world' "$BIN"

@@ -106,7 +106,7 @@ fields, separated by tabs:
 | start | when the session started (`run` or `mount` called), UTC, `2026-12-02T14:03:12Z` |
 | kind | `first` (first launch on this Mac or after an update: the whole app is downloaded for the macOS check), `normal`, `writable` (update session) or `prefetch` |
 | mount | seconds from the start until the image is mounted, startup prefetch included |
-| launch | seconds from the start of `run` until macOS has launched the app (`open` returns); empty for `mount` alone |
+| launch | seconds from the start of `run` until the app runs: with `--wait` (the app), until a process runs from its `Contents/MacOS`; without, until `open` returns. Empty for `mount` alone, or when no such process was seen before the app quit |
 | duration | seconds from the start until the image is unmounted |
 | downloaded | KB of the app's bands downloaded to this Mac during the session |
 
