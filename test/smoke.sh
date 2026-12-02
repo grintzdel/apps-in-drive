@@ -954,10 +954,25 @@ RELAUNCH_APP="$APPS_IN_DRIVE_HOME/mnt/relaunch/Hello World.app"
 RELAUNCH_LOG="$WORK/relaunch.log"
 mkdir -p "$WORK/src6" "$RIOT/Contents/MacOS" "$WORK/apps6"
 make_fake_app "$WORK/src6" >/dev/null 2>&1
-cp /bin/sleep "$WORK/src6/Hello World.app/Contents/MacOS/worker"
+cat >"$WORK/shell-host.c" <<'C'
+#include <sys/wait.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+  int status = 0;
+  pid_t child = fork();
+  if (child == 0) {
+    argv[0] = "/bin/sh";
+    execv("/bin/sh", argv);
+    _exit(127);
+  }
+  waitpid(child, &status, 0);
+  return WEXITSTATUS(status);
+}
+C
+cc -o "$WORK/shell-host" "$WORK/shell-host.c"
+cp "$WORK/shell-host" "$WORK/src6/Hello World.app/Contents/MacOS/worker"
 codesign --force --deep -s - "$WORK/src6/Hello World.app" >/dev/null 2>&1
-cp /bin/bash "$RIOT/Contents/MacOS/riot"
-codesign --force -s - "$RIOT/Contents/MacOS/riot" >/dev/null 2>&1
+cp "$WORK/shell-host" "$RIOT/Contents/MacOS/riot"
 ln -s "$RIOT" "$RIOT_LINK"
 "$BIN" pack "$WORK/src6/Hello World.app" --name relaunch --band-mb 1 >/dev/null 2>&1
 "$BIN" link relaunch "$WORK/apps6/Hello World.app" >/dev/null 2>&1
@@ -971,8 +986,8 @@ fi
 mounted() { if test -x "$RELAUNCH_APP/Contents/MacOS/worker"; then echo "\$1 mounted"; else echo "\$1 ejected"; fi >>"$RELAUNCH_LOG"; }
 sleep 2
 mounted start
-"$WORK/apps6/Hello World.app/Contents/MacOS/worker" 8 </dev/null >/dev/null 2>&1 &
-"$RELAUNCH_APP/Contents/MacOS/worker" 1
+"$WORK/apps6/Hello World.app/Contents/MacOS/worker" -c 'sleep 8' </dev/null >/dev/null 2>&1 &
+"$RELAUNCH_APP/Contents/MacOS/worker" -c 'sleep 1'
 mounted end
 RIOT
 printf '#!/bin/sh\n[ "$1" != -W ] || shift\nexec "$1/Contents/MacOS/riot" "%s"\n' "$WORK/riot.sh" >"$WORK/relaunch-open"
