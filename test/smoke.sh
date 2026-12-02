@@ -110,6 +110,19 @@ cached_outside_startup() {
     <(sort "$(stored_dir "$1")/startup-bands" 2>/dev/null) | wc -l | tr -d ' '
 }
 startup_count() { wc -l <"$(stored_dir "$1")/startup-bands" 2>/dev/null | tr -d ' ' || echo 0; }
+shrunk_to_startup() {
+  printf 'cached %s of %s bands, %s outside the startup list (%s)\n' "$(cached_bands "$1")" "$total_bands" \
+    "$(cached_outside_startup "$1")" "$(tr '\n' ' ' <"$(stored_dir "$1")/startup-bands" 2>/dev/null)"
+  find "$APPS_IN_DRIVE_HOME/cache/vfsMeta" -path "*/$1/image/bands/*" -type f -exec grep -H '"ATime"' {} + | sed 's#.*/##'
+  ls -lT "$APPS_IN_DRIVE_HOME/state" | grep -E 'drive.started|shrink'
+  test "$(cached_outside_startup "$1")" = 0 -a "$(cached_bands "$1")" -lt "$total_bands"
+}
+read_blob_tail() {
+  local mnt
+  mnt=$("$BIN" mount hello-world)
+  tail -c 3000000 "$mnt/Hello World.app/Contents/Resources/blob.bin" >/dev/null
+  "$BIN" eject hello-world >/dev/null
+}
 status_shows_all_bands_local() {
   local i
   for i in $(seq 1 90); do
@@ -254,10 +267,18 @@ if [ "$BACKEND" = rclone ]; then
 fi
 "$BIN" set hello-world cache read >/dev/null
 if [ "$BACKEND" = rclone ]; then
-  "$BIN" mount hello-world >/dev/null
+  read_blob_tail
+  check "back to the default rule, a session keeps the cached blocks whose reads the drive may not have seen" \
+    test "$(cached_bands hello-world)" = "$total_bands"
+  check "the drive stops after that session so the next one sees what the app reads" \
+    fails sh -c 'mount | grep -qF " on $0 ("' "$APPS_IN_DRIVE_ROOT"
+  read_blob_tail
+  check "the next session shrinks the cache to what the app read" shrunk_to_startup hello-world
+  MNT=$("$BIN" mount hello-world)
+  cached=$(cached_bands hello-world)
+  tail -c 3000000 "$MNT/Hello World.app/Contents/Resources/blob.bin" >/dev/null
+  check "the blocks read in the cache before that session stay in it" test "$(cached_bands hello-world)" = "$cached"
   "$BIN" eject hello-world >/dev/null
-  check "back to the default rule, the next session shrinks the cache to what the app read" \
-    test "$(cached_outside_startup hello-world)" = 0 -a "$(cached_bands hello-world)" -lt "$total_bands"
 fi
 
 if [ "$BACKEND" = rclone ]; then
@@ -285,6 +306,17 @@ if [ "$BACKEND" = rclone ]; then
   "$BIN" eject hello-world >/dev/null
   check "a session right after a full download leaves the startup list as it was" \
     test "$(wc -l <"$(stored_dir hello-world)/startup-bands" | tr -d ' ')" = "$startup_before"
+  check "a session right after a full download keeps the downloaded app in the cache" \
+    test "$(cached_bands hello-world)" = "$total_bands"
+  "$BIN" stop >/dev/null
+  rm "$(stored_dir hello-world)/startup-bands"
+  MNT=$("$BIN" mount hello-world)
+  dd if="$MNT/Hello World.app/Contents/Resources/blob.bin" of=/dev/null bs=1048576 skip=8 count=3 2>/dev/null
+  "$BIN" eject hello-world >/dev/null
+  check "a session learns the blocks it read that were in the cache before it started" \
+    test "$(startup_count hello-world)" -gt 3
+  check "the shrink after that session keeps those blocks and only them" \
+    test "$(cached_outside_startup hello-world)" = 0 -a "$(cached_bands hello-world)" -lt "$total_bands"
 fi
 
 check "writable mount refuses to drop pending local writes" fails "$BIN" mount hello-world --writable
