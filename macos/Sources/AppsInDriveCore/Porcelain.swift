@@ -34,11 +34,12 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
   public let hasFingerprint: Bool
   public let keepsWholeApp: Bool
   public let writeLock: WriteLock?
+  public let cacheLimitKB: Int64?
 
   public init(
     name: String, appFile: String, version: String, driveKB: Int64, localKB: Int64, shadowKB: Int64,
     isMounted: Bool, link: String?, launcher: String?, bundleID: String?, lastCheck: String? = nil,
-    hasFingerprint: Bool = false, keepsWholeApp: Bool = false, writeLock: WriteLock? = nil
+    hasFingerprint: Bool = false, keepsWholeApp: Bool = false, writeLock: WriteLock? = nil, cacheLimitKB: Int64? = nil
   ) {
     self.name = name
     self.appFile = appFile
@@ -54,6 +55,7 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
     self.hasFingerprint = hasFingerprint
     self.keepsWholeApp = keepsWholeApp
     self.writeLock = writeLock
+    self.cacheLimitKB = cacheLimitKB
   }
 
   public var displayName: String {
@@ -89,7 +91,8 @@ public enum Porcelain {
         lastCheck: f.count > 10 ? nonEmpty(f[10]) : nil,
         hasFingerprint: f.count > 11 && f[11] == "1",
         keepsWholeApp: f.count > 12 && f[12] == "all",
-        writeLock: writeLock(f))
+        writeLock: writeLock(f),
+        cacheLimitKB: f.count > 16 ? Int64(f[16]) : nil)
     }
   }
 

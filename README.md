@@ -56,7 +56,7 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 ├── cache/              bands read (rclone drives only)
 ├── mnt/<name>/         image mount point
 ├── shadows/<name>.shadow  writes made by the app: they stay on the Mac, the image on the drive is never modified
-└── state/              per-app state: checked on this Mac, last image check, link, cache rule
+└── state/              per-app state: checked on this Mac, last image check, link, cache rule and limit
 ```
 
 - **Disk image**: the app keeps its symbolic links, execute permissions, extended attributes and therefore its
@@ -85,6 +85,14 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
   uses the drive (a move, a check), it waits until they are done.
 - **Keep the whole app on this Mac** (`set <name> cache all`) downloads the whole app at each launch if needed and
   never shrinks it. The drive-wide cache limit still applies.
+- **Cache limit** (`set <name> cache-limit 2G`, `none` to remove it; sizes in K, M, G or T, such as `500M` or
+  `1.5G`) caps what one app keeps on this Mac. Each time its cache shrinks (after a session, after `prefetch`), the
+  cache keeps its startup bands first, then its other bands, both most recently read first, and drops the rest once
+  the limit is reached. A lower limit applies at once when no app is open, and otherwise when the app is ejected or
+  the other apps are done. The startup list itself is not shortened: bands left out are downloaded again at launch.
+  An app kept whole ignores its limit until it goes back to `set <name> cache read`. The limit is per Mac and only on
+  rclone drives: on iCloud Drive, macOS decides which bands stay on the Mac, and the space of bands removed with
+  `brctl evict` only comes back once the iCloud Drive processes restart.
 - **Free up space** (`evict`) empties the cache of one app.
 
 ### Measurements
@@ -141,6 +149,7 @@ Other commands:
   image and checks the app's signature; for an app that modifies itself and so has an invalid signature, it compares
   every file with the installed copy instead (`--against <App.app>`, or found in /Applications and ~/Applications).
 - `set <name> cache all | read` keeps the whole app on this Mac, or only what it reads (the default).
+- `set <name> cache-limit <size | none>` keeps at most that much of the app in the cache on this Mac (rclone drives).
 - `prefetch <name>` downloads the whole image, for offline use.
 - `run <name> --update` (or `mount <name> --writable`) writes directly into the image on the drive, to apply an app
   update. Only the modified bands are uploaded again. If writes remain in the shadow file, `mount` needs
