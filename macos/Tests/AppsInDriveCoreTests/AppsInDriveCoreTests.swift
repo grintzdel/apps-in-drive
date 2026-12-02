@@ -226,6 +226,53 @@ import Testing
   }
 }
 
+@Suite struct LastLaunchTests {
+  private let row = "goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\t\t1\tread\t\t\t\t"
+
+  @Test func readsTheLaunchTimeAndTheDownloadOfTheLastSession() {
+    let app = Porcelain.apps(row + "\t3.4\t12800\n").first
+    #expect(app?.lastLaunchSeconds == 3.4)
+    #expect(app?.lastDownloadedKB == 12_800)
+  }
+
+  @Test func readsEmptyFieldsAsNoSessionYet() {
+    let apps = Porcelain.apps(row + "\t\t\n")
+    #expect(apps.count == 1)
+    #expect(apps.first?.lastLaunchSeconds == nil)
+    #expect(apps.first?.lastDownloadedKB == nil)
+  }
+
+  @Test func readsTheOutputOfEnginesWithoutSessionStatistics() {
+    let apps = Porcelain.apps(row + "\n")
+    #expect(apps.count == 1)
+    #expect(apps.first?.lastLaunchSeconds == nil)
+    #expect(apps.first?.lastDownloadedKB == nil)
+    #expect(apps.first?.hasFingerprint == true)
+  }
+
+  @Test func readsTheOutputOfEnginesWithTheCacheLimitOnly() {
+    let app = Porcelain.apps(row.dropLast() + "\t2097152\n").first
+    #expect(app?.cacheLimitKB == 2_097_152)
+    #expect(app?.lastLaunchSeconds == nil)
+  }
+
+  private let posix = Locale(identifier: "en_US_POSIX")
+
+  @Test func showsShortLaunchesToATenthOfASecond() {
+    #expect(LastLaunch.text(seconds: 2.44, locale: posix) == "2.4 s")
+    #expect(LastLaunch.text(seconds: 0.04, locale: posix) == "0.0 s")
+  }
+
+  @Test func showsLongerLaunchesInWholeSeconds() {
+    #expect(LastLaunch.text(seconds: 12.6, locale: posix) == "13 s")
+    #expect(LastLaunch.text(seconds: 150.2, locale: posix) == "2 min 30 s")
+  }
+
+  @Test func usesTheDecimalSeparatorOfTheLocale() {
+    #expect(LastLaunch.text(seconds: 2.4, locale: Locale(identifier: "fr_FR")) == "2,4 s")
+  }
+}
+
 @Suite struct MoveProgressTests {
   @Test func startsWithTheCopy() {
     #expect(MoveProgress().step == .copy)

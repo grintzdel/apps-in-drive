@@ -293,8 +293,8 @@ check "set refuses a negative cache limit" fails "$BIN" set hello-world cache-li
 check "the refusal of a cache limit says how to write one" \
   sh -c '"$0" set hello-world cache-limit lots 2>&1 | grep -qF "cache-limit <size | none>"' "$BIN"
 check "the usage of set names the cache limit" sh -c '"$0" set hello-world nothing 2>&1 | grep -qF "cache-limit"' "$BIN"
-check "porcelain list gives 17 fields, the cache limit empty by default" \
-  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "17|"
+check "porcelain list gives 19 fields, the cache limit in the 17th, empty by default" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "19|"
 if [ "$BACKEND" = folder ]; then
   check "set refuses a cache limit on a folder drive" fails "$BIN" set hello-world cache-limit 1G
   check "the refusal says the cache limit is for rclone drives" \
@@ -598,6 +598,81 @@ if [ "$BACKEND" = rclone ]; then
   check "a lock left by a command that died does not block the drive" "$BIN" list
   check "no command leaves the drive lock behind" fails test -e "$APPS_IN_DRIVE_HOME/state/drive.lock"
 fi
+
+SESSIONS="$APPS_IN_DRIVE_HOME/state/tally.sessions"
+session() { sed -n "$1p" "$SESSIONS" | cut -f"$2"; }
+last_session() { tail -n 1 "$SESSIONS" | cut -f"$1"; }
+session_fields() { sed -n "$1p" "$SESSIONS" | awk -F'\t' '{ print NF }'; }
+is_seconds() { printf '%s\n' "$1" | grep -qxE '[0-9]+(\.[0-9]+)?'; }
+is_kb() { printf '%s\n' "$1" | grep -qxE '[0-9]+'; }
+well_formed() {
+  sed -n "$1p" "$SESSIONS"
+  printf '%s\n' "$(session "$1" 1)" | grep -qxE '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z' &&
+    test "$(session_fields "$1")" = 6 && is_seconds "$(session "$1" 3)" && is_seconds "$(session "$1" 5)" &&
+    is_kb "$(session "$1" 6)"
+}
+at_least() { awk -v a="$1" -v b="$2" -v d="${3:-0}" 'BEGIN { exit !(a + 0 >= b + d) }'; }
+printf '#!/bin/sh\n[ "$1" = -W ] || sleep 1\n' >"$WORK/slow-open"
+chmod +x "$WORK/slow-open"
+
+"$BIN" pack "$SRC" --name tally --band-mb 1 >/dev/null 2>&1
+check "an app never launched on this Mac has no session history" fails test -e "$SESSIONS"
+check "porcelain list gives 19 fields, the last launch empty before any session" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "tally" { print NF }')|$(field_of tally 18)$(field_of tally 19)" = "19|"
+check "stats says when no session is recorded yet" sh -c '"$0" stats tally 2>&1 | grep -qi "no session"' "$BIN"
+APPS_IN_DRIVE_OPEN="$WORK/slow-open" "$BIN" run tally --wait >/dev/null 2>&1
+check "a session launched with run --wait leaves one line in the history" test "$(wc -l <"$SESSIONS" | tr -d ' ')" = 1
+check "the session line is well formed" well_formed 1
+check "the first session on this Mac is recorded as such" test "$(session 1 2)" = first
+check "the launch time counts until macOS has opened the app" at_least "$(session 1 4)" "$(session 1 3)" 1
+check "the session lasts at least until the launch" at_least "$(session 1 5)" "$(session 1 4)"
+if [ "$BACKEND" = rclone ]; then
+  check "a cold session records what it downloaded" test "$(session 1 6)" -gt 10000
+fi
+check "porcelain list gives the launch time of the last session" test "$(field_of tally 18)" = "$(session 1 4)"
+check "porcelain list gives what the last session downloaded" test "$(field_of tally 19)" = "$(session 1 6)"
+
+"$BIN" mount tally >/dev/null
+"$BIN" eject tally >/dev/null 2>&1
+check "a mount alone is recorded too" well_formed 2
+check "a mount alone has no launch time" test -z "$(session 2 4)"
+check "a mount alone is recorded as a normal session" test "$(session 2 2)" = normal
+check "porcelain list keeps the launch time of the last launched session" test "$(field_of tally 18)" = "$(session 1 4)"
+"$BIN" mount tally --writable --discard-shadow >/dev/null
+"$BIN" eject tally >/dev/null 2>&1
+check "a writable session is recorded with its kind" test "$(session 3 2)" = writable
+check "a writable session line is well formed" well_formed 3
+
+if [ "$BACKEND" = rclone ]; then
+  "$BIN" evict tally >/dev/null 2>&1
+  "$BIN" set tally cache all >/dev/null
+  "$BIN" prefetch tally >/dev/null 2>&1
+  check "a full download is recorded as a prefetch" test "$(last_session 2)" = prefetch
+  check "a prefetch line has no mount or launch time" test -z "$(last_session 3)$(last_session 4)"
+  check "a prefetch records what it downloaded" test "$(last_session 6)" -gt 10000
+  APPS_IN_DRIVE_OPEN=true "$BIN" run tally --wait >/dev/null 2>&1
+  check "a warm session records next to nothing downloaded" test "$(last_session 6)" -lt 100
+  "$BIN" set tally cache read >/dev/null
+else
+  "$BIN" prefetch tally >/dev/null 2>&1
+  check "a prefetch with nothing to download records nothing" test "$(last_session 2)" != prefetch
+fi
+
+check "stats lists every session" test "$("$BIN" stats tally | grep -cE '(first|normal|writable|prefetch)')" = "$(wc -l <"$SESSIONS" | tr -d ' ')"
+check "stats lists the newest session first" \
+  test "$("$BIN" stats tally | grep -m 1 -oE '(first|normal|writable|prefetch)')" = "$(last_session 2)"
+check "stats sums up the sessions" sh -c '"$0" stats tally | grep -i "average launch" | grep -i downloaded' "$BIN"
+check "stats shows the start of a session in local time" \
+  sh -c '"$0" stats tally | grep -qF "$1"' "$BIN" "$(date -r "$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$(session 1 1)" +%s)" '+%Y-%m-%d %H:%M')"
+check "stats --porcelain prints the raw history" test "$("$BIN" stats tally --porcelain)" = "$(cat "$SESSIONS")"
+check "the usage names the stats command" sh -c '"$0" help | grep -qF "stats <name>"' "$BIN"
+
+for i in $(seq 1 120); do printf '2000-01-01T00:00:00Z\tnormal\t1.0\t2.0\t60.0\t0\n'; done >>"$SESSIONS"
+"$BIN" mount tally >/dev/null
+"$BIN" eject tally >/dev/null 2>&1
+check "the session history keeps the last 100 sessions" test "$(wc -l <"$SESSIONS" | tr -d ' ')" = 100
+check "the newest session stays in a full history" test "$(last_session 1)" != 2000-01-01T00:00:00Z
+check "porcelain list reads the launch time from the end of a full history" test "$(field_of tally 18)" = 2.0
 
 mv "$APPS_IN_DRIVE_ROOT/hello-world/apps-in-drive.conf" "$APPS_IN_DRIVE_ROOT/hello-world/appdrive.conf"
 check "list still finds an app whose settings file has the old name" sh -c '"$0" list | grep -q hello-world' "$BIN"

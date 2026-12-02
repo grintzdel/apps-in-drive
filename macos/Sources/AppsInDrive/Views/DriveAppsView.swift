@@ -71,6 +71,12 @@ struct DriveAppRow: View {
   let onChooseLauncher: () -> Void
   let onClearLauncher: () -> Void
 
+  private var lastLaunch: String {
+    guard let seconds = app.lastLaunchSeconds, let kb = app.lastDownloadedKB else { return "" }
+    let downloaded = kb > 0 ? "\(Bytes.text(kb: kb)) downloaded" : "nothing downloaded"
+    return " · last launch \(LastLaunch.text(seconds: seconds)), \(downloaded)"
+  }
+
   private var openState: Bool? {
     if case .opening(let isOpen) = activity { return isOpen }
     return nil
@@ -91,7 +97,7 @@ struct DriveAppRow: View {
             Badge(text: "Checked", color: .green).help("Image checked on the drive on \(checked.replacingOccurrences(of: "T", with: " at "))")
           }
         }
-        Text("\(Bytes.text(kb: app.driveKB)) on the drive · \(Bytes.text(kb: app.localKB)) on the Mac")
+        Text("\(Bytes.text(kb: app.driveKB)) on the drive · \(Bytes.text(kb: app.localKB)) on the Mac\(lastLaunch)")
           .font(.callout).foregroundStyle(.secondary)
         if let launcher = app.launcher {
           Text("Opens with \(URL(fileURLWithPath: launcher).deletingPathExtension().lastPathComponent)")
