@@ -449,6 +449,24 @@ if [ "$BACKEND" = rclone ]; then
   check "a full download under a cache limit keeps at most the limit" under_limit hello-world "$limit"
   check "a full download under a cache limit keeps the startup blocks" all_startup_cached hello-world
 
+  "$BIN" evict hello-world >/dev/null 2>&1
+  rm -f "$APPS_IN_DRIVE_HOME/state/hello-world.verified"
+  "$BIN" mount hello-world >/dev/null 2>"$WORK/first-launch.log"
+  check "a first launch under a cache limit downloads no more than the limit" under_limit hello-world "$limit"
+  check "a first launch under a cache limit downloads the startup blocks first" all_startup_cached hello-world
+  check "a first launch says when the cache cannot hold the whole app" grep -q "only .* fit in the cache" "$WORK/first-launch.log"
+  "$BIN" eject hello-world >/dev/null
+  "$BIN" set hello-world cache-limit none >/dev/null 2>&1
+  "$BIN" set hello-world cache all >/dev/null
+  "$BIN" evict hello-world >/dev/null 2>&1
+  "$BIN" stop >/dev/null
+  APPS_IN_DRIVE_CACHE_MAX="${limit}K" "$BIN" mount hello-world >/dev/null 2>&1
+  check "keeping the whole app never downloads more than the drive cache holds" under_limit hello-world "$limit"
+  "$BIN" eject hello-world >/dev/null
+  "$BIN" stop >/dev/null
+  "$BIN" set hello-world cache read >/dev/null
+  "$BIN" set hello-world cache-limit "${limit}K" >/dev/null 2>&1
+
   "$BIN" mount hello-world >/dev/null
   cached=$(cached_bands hello-world)
   limit=$((2 * 1024 + 512))
@@ -489,6 +507,8 @@ check "writable mount writes into the drive image" test "$(bands_sum)" != "$befo
 MNT=$("$BIN" mount hello-world)
 check "writable changes are visible on the next mount" test -f "$MNT/Hello World.app/Contents/Resources/patched"
 "$BIN" eject hello-world >/dev/null
+check "the Mac that made an update does not treat its next launch as a first launch" \
+  test "$(tail -n 1 "$APPS_IN_DRIVE_HOME/state/hello-world.sessions" | cut -f2)" = normal
 check "a writable session keeps the fingerprint in step with the image" "$BIN" verify hello-world
 
 mkdir -p "$WORK/apps/Taken.app"

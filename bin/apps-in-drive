@@ -374,7 +374,6 @@ finish_update() {
   work=$(version_work "$name" update)
   if [ ! -f "$work-copy" ]; then
     rm -f "$work"-*
-    rm -f "$(verified_marker "$name")"
     write_sums "$name"
     return 0
   fi
@@ -392,7 +391,6 @@ finish_update() {
     put_sums "$name" "$work-new"
     store_purge "$copy"
   else
-    rm -f "$(verified_marker "$name")"
     put_sums "$name" "$work-new"
     if keep_previous "$name" "$copy" "$work"; then
       info "The version of $name before this update stays on the drive: apps-in-drive rollback $name goes back to it"
@@ -771,6 +769,36 @@ hydrate_list() {
   start=$SECONDS
   printf '%s\n' "$todo" | tr '\n' '\0' | xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" cat >/dev/null
   info "  done in $((SECONDS - start)) s"
+}
+
+prefetch_cap_kb() {
+  local cap=""
+  [ "$(cache_rule "$1")" = all ] || cap=$(cache_limit "$1")
+  [ -n "$cap" ] || cap=$(size_kb "$APPS_IN_DRIVE_CACHE_MAX") || cap=""
+  printf '%s\n' "$cap"
+}
+
+whole_app_bands() {
+  local name=$1 cap all fit n m
+  all=$(cloud_bands "$name")
+  cap=""
+  if uses_rclone; then cap=$(prefetch_cap_kb "$name"); fi
+  if [ -z "$cap" ] || [ -z "$all" ]; then
+    printf '%s' "$all"
+    return 0
+  fi
+  fit=$({
+    if [ -f "$(profile_file "$name")" ]; then tag startup <"$(profile_file "$name")"; fi
+    printf '%s\n' "$all" | tr '\n' '\0' | xargs -0 stat -f 'band%t%z%t%N'
+  } | awk -F'\t' '$1 == "startup" { s[$2] = 1; next }
+      { b = $3; sub(/.*\//, "", b); printf "%d\t%d\t%s\n", (b in s) ? 0 : 1, int(($2 + 1023) / 1024), $3 }' |
+    LC_ALL=C sort -s -t "$(printf '\t')" -k1,1n |
+    awk -F'\t' -v cap="$cap" -v used="$(local_kb "$name")" 'over || used + $2 > cap { over = 1; next } { used += $2; print $3 }')
+  n=$(printf '%s\n' "$all" | count_lines)
+  m=$(printf '%s' "$fit" | count_lines)
+  [ "$m" = "$n" ] ||
+    info "$name: only $m of its $n bands not on this Mac fit in the cache ($(human_kb "$cap")), startup bands first: the others download as they are read"
+  printf '%s' "$fit"
 }
 
 startup_cloud_bands() {
@@ -1417,10 +1445,10 @@ cmd_mount() {
     session=writable
   elif [ ! -e "$(verified_marker "$name")" ]; then
     session=first
-    prefetched=$(cloud_bands "$name")
+    prefetched=$(whole_app_bands "$name")
     printf '%s' "$prefetched" | hydrate_list "First launch on this Mac (macOS checks the whole app)"
   elif [ "$(cache_rule "$name")" = all ]; then
-    prefetched=$(cloud_bands "$name")
+    prefetched=$(whole_app_bands "$name")
     printf '%s' "$prefetched" | hydrate_list "Keeping the whole app on this Mac"
   else
     prefetched=$(startup_cloud_bands "$name")
@@ -1851,7 +1879,7 @@ cmd_prefetch() {
       baseline="$APPS_IN_DRIVE_HOME/state/$name.prefetch-bands"
       band_kbs "$name" >"$baseline"
     fi
-    cloud_bands "$name" | hydrate_list "Full download"
+    whole_app_bands "$name" | hydrate_list "Full download"
     if [ -n "$baseline" ]; then
       append_session "$name" "$start" prefetch "" "" "$(now_s)" "$(downloaded_kb "$name" "$baseline")"
       rm -f "$baseline"
