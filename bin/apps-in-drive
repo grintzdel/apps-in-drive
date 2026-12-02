@@ -2197,13 +2197,40 @@ cmd_check() {
   printf 'Connection OK: read and write, %s app(s) on the drive\n' "$count"
 }
 
+storage_from() {
+  awk -v type="$1" -v provider="$2" -v endpoint="$3" 'BEGIN {
+    provider = tolower(provider); endpoint = tolower(endpoint)
+    if (type == "b2" || endpoint ~ /backblazeb2\.com/) s = "backblaze"
+    else if (type != "s3") s = ""
+    else if (provider == "cloudflare" || endpoint ~ /r2\.cloudflarestorage\.com/) s = "cloudflare"
+    else if (provider == "wasabi" || endpoint ~ /wasabisys\.com/) s = "wasabi"
+    else if (provider == "aws" || endpoint ~ /amazonaws\.com/) s = "aws"
+    else s = "other"
+    print s
+  }'
+}
+
+storage_service() {
+  case $PROVIDER in
+    r2) printf 'cloudflare\n' ;;
+    s3) storage_from s3 "" "$(drive_conf_get endpoint)" ;;
+    rclone)
+      case $APPS_IN_DRIVE_REMOTE in *:*) ;; *) return 0 ;; esac
+      command -v rclone >/dev/null 2>&1 || return 0
+      rclone config redacted "${APPS_IN_DRIVE_REMOTE%%:*}" 2>/dev/null |
+        awk -F' = ' '$1 == "type" { t = $2 } $1 == "provider" { p = $2 } $1 == "endpoint" { e = $2 }
+          END { printf "%s\t%s\t%s\n", t, p, e }' | { IFS="$(printf '\t')" read -r t p e && storage_from "$t" "$p" "$e"; }
+      ;;
+  esac
+}
+
 cmd_drive() {
   [ "${1:-}" = --porcelain ] || die "usage: apps-in-drive drive --porcelain"
   local remote=$APPS_IN_DRIVE_ROOT cache_kb=0
   uses_rclone && remote=$APPS_IN_DRIVE_REMOTE
   [ -d "$CACHE_DIR/vfs" ] && cache_kb=$(du -sk "$CACHE_DIR/vfs" | cut -f1)
-  printf '%s\t%s\t%s\t%s\t%s\n' "$PROVIDER" "$remote" "$cache_kb" "$APPS_IN_DRIVE_CACHE_MAX" \
-    "$(df -k "$HOME" | awk 'END { print $4 }')"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$PROVIDER" "$remote" "$cache_kb" "$APPS_IN_DRIVE_CACHE_MAX" \
+    "$(df -k "$HOME" | awk 'END { print $4 }')" "$(storage_service)"
 }
 
 list_porcelain() {

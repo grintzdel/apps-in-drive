@@ -610,3 +610,42 @@ import Testing
     #expect(!LocalChanges.canKeep(shadowKB: 1, isMounted: true))
   }
 }
+
+@Suite struct StorageCostTests {
+  private let gb: Int64 = 1_000_000_000 / 1024
+
+  @Test func readsTheStorageServiceOfTheDrive() {
+    let summary = Porcelain.drive("rclone\tr2:appdrive\t0\t20G\t54000000\tcloudflare\n")
+    #expect(summary?.storage == "cloudflare")
+    #expect(Porcelain.drive("icloud\t/x\t0\t20G\t1\t\n")?.storage == nil)
+    #expect(Porcelain.drive("r2\tr2:a\t0\t20G\t1\n")?.storage == nil)
+  }
+
+  @Test func chargesR2OnlyBeyondItsFreeTenGigabytes() {
+    #expect(StorageCost.monthlyUSD(storage: "cloudflare", kb: 8 * gb) == 0)
+    let cost = StorageCost.monthlyUSD(storage: "cloudflare", kb: 50 * gb) ?? -1
+    #expect(abs(cost - 0.60) < 0.001)
+  }
+
+  @Test func billsWasabiForAtLeastOneTerabyte() {
+    let cost = StorageCost.monthlyUSD(storage: "wasabi", kb: 50 * gb) ?? -1
+    #expect(abs(cost - 7.99) < 0.001)
+  }
+
+  @Test func knowsNoPriceForAnUnknownService() {
+    #expect(StorageCost.monthlyUSD(storage: "other", kb: 50 * gb) == nil)
+    #expect(StorageCost.monthlyUSD(storage: nil, kb: 50 * gb) == nil)
+  }
+
+  @Test func writesTheEstimateForTheSummary() {
+    #expect(StorageCost.text(storage: "cloudflare", kb: 8 * gb) == "free on Cloudflare R2 (first 10 GB)")
+    #expect(StorageCost.text(storage: "backblaze", kb: 195_312_500, locale: Locale(identifier: "en_US")) == "≈ $1.39/month on Backblaze B2")
+    #expect(StorageCost.text(storage: "aws", kb: gb / 10, locale: Locale(identifier: "en_US")) == "under $0.01/month on Amazon S3")
+    #expect(StorageCost.text(storage: "other", kb: gb) == nil)
+  }
+
+  @Test func writesThePriceTheWayTheLocaleDoes() {
+    let text = StorageCost.text(storage: "backblaze", kb: 195_312_500, locale: Locale(identifier: "fr_FR")) ?? ""
+    #expect(text.contains("1,39"))
+  }
+}
