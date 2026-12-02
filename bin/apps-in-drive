@@ -574,14 +574,20 @@ bands_read_since() {
 }
 
 record_session() {
-  local name=$1 marker profile session
+  local name=$1 marker profile session learned
   marker=$(session_marker "$name")
   profile=$(profile_file "$name")
   [ -f "$marker" ] || return 0
   session=$(sed -n 1p "$marker")
   if [ "$session" = normal ]; then
-    { bands_read_since "$name" "$marker"; if [ -f "$profile" ]; then cat "$profile"; fi; } | sort -u >"$profile.tmp"
-    if [ -s "$profile.tmp" ]; then mv "$profile.tmp" "$profile"; else rm -f "$profile.tmp"; fi
+    learned="$APPS_IN_DRIVE_HOME/state/$name.startup-bands"
+    { bands_read_since "$name" "$marker"; if [ -f "$profile" ]; then cat "$profile"; fi; } |
+      { LC_ALL=C grep -xE '[0-9a-f]+' || true; } | sort -u >"$learned"
+    if [ -s "$learned" ] && ! cmp -s "$learned" "$profile"; then
+      # rclone 1.76 gives a file renamed over another the old file's modtime mid-upload, failing or garbling the upload.
+      if uses_rclone; then cat "$learned" >"$profile"; else mv "$learned" "$profile"; fi
+    fi
+    rm -f "$learned"
   fi
   if [ "$session" = writable ]; then
     rm -f "$(verified_marker "$name")"
@@ -779,7 +785,7 @@ shrink_now() {
 
 pending_uploads() {
   uses_rclone || return 0
-  { grep -rlE '"Dirty": *true' "$(cache_meta_dir "$1")" 2>/dev/null || true; } | count_lines
+  { grep -rLE '"Dirty": *false' "$(cache_meta_dir "$1")" 2>/dev/null || true; } | count_lines
 }
 
 wait_uploads() {

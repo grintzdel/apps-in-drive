@@ -110,12 +110,20 @@ cached_outside_startup() {
     <(sort "$(stored_dir "$1")/startup-bands" 2>/dev/null) | wc -l | tr -d ' '
 }
 startup_count() { wc -l <"$(stored_dir "$1")/startup-bands" 2>/dev/null | tr -d ' ' || echo 0; }
+cache_report() {
+  printf 'cached %s of %s bands: %s\n' "$(cached_bands "$1")" "$total_bands" "$(cached_names "$1" | tr '\n' ' ')"
+  printf 'startup list on the drive: %s\n' "$(cat -v "$(stored_dir "$1")/startup-bands" 2>/dev/null | tr '\n' ' ')"
+  printf 'startup list in the cache: %s\n' \
+    "$(find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/startup-bands" -type f -exec cat -v {} + | tr '\n' ' ')"
+  printf 'drive started at %s\n' "$(stat -f %Fm "$APPS_IN_DRIVE_HOME/state/drive.started" 2>/dev/null)"
+  find "$APPS_IN_DRIVE_HOME/cache/vfsMeta" -path "*/$1/*" -type f -exec grep -HE '"(ATime|Dirty)"' {} + | sed 's#.*/##' | sort
+  grep -E 'startup-bands|ERROR' "$APPS_IN_DRIVE_HOME/rclone.log" 2>/dev/null | tail -n 40 || true
+}
 shrunk_to_startup() {
-  printf 'cached %s of %s bands, %s outside the startup list (%s)\n' "$(cached_bands "$1")" "$total_bands" \
-    "$(cached_outside_startup "$1")" "$(tr '\n' ' ' <"$(stored_dir "$1")/startup-bands" 2>/dev/null)"
-  find "$APPS_IN_DRIVE_HOME/cache/vfsMeta" -path "*/$1/image/bands/*" -type f -exec grep -H '"ATime"' {} + | sed 's#.*/##'
-  ls -lT "$APPS_IN_DRIVE_HOME/state" | grep -E 'drive.started|shrink'
-  test "$(cached_outside_startup "$1")" = 0 -a "$(cached_bands "$1")" -lt "$total_bands"
+  test "$(cached_outside_startup "$1")" = 0 -a "$(cached_bands "$1")" -lt "$total_bands" || { cache_report "$1"; false; }
+}
+kept_startup_list() {
+  test "$(cached_outside_startup "$1")" = 0 -a "$(cached_bands "$1")" = "$(startup_count "$1")" || { cache_report "$1"; false; }
 }
 cached_names() { find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/image/bands/*" -type f 2>/dev/null | sed 's#.*/##' | sort; }
 app_cache_kb() {
@@ -429,8 +437,7 @@ if [ "$BACKEND" = rclone ]; then
   "$BIN" set hello-world cache-limit none >/dev/null 2>&1
   "$BIN" stop >/dev/null
   read_blob_tail
-  check "without a cache limit a session keeps the whole startup list again" \
-    test "$(cached_outside_startup hello-world)" = 0 -a "$(cached_bands hello-world)" = "$(startup_count hello-world)"
+  check "without a cache limit a session keeps the whole startup list again" kept_startup_list hello-world
   check "once the limit is removed the cache holds more than it allowed" test "$(app_cache_kb hello-world)" -gt "$limit"
 fi
 
