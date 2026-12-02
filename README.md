@@ -141,6 +141,12 @@ Other commands:
 - `run <name> --update` (or `mount <name> --writable`) writes directly into the image on the drive, to apply an app
   update. Only the modified bands are uploaded again. If writes remain in the shadow file, `mount` needs
   `--discard-shadow`: they will be dropped.
+  Only one Mac writes an app at a time: the session takes a write lock in the app folder on the drive
+  (`write.lock`: Mac name, start, last refresh every minute), and another Mac that tries to write gets an error naming
+  the Mac that holds it. Read-only launches stay allowed meanwhile. `pack`, `set <name> launch` and `verify --deep`
+  take the same lock for their few writes.
+- `unlock <name>` removes a write lock left by a Mac that is off or crashed, once it has not been refreshed for 15 min.
+  A lock is never removed on its own.
 - `evict <name> --no-release` (iCloud) removes the bands from the Mac without restarting the iCloud Drive processes.
 - `stop` unmounts the rclone drive.
 - `migrate` finishes moving the data of an older version (AppDrive) to the current names. It runs on its own with
@@ -168,6 +174,10 @@ copies).
   the Mac restarts, or after restarting the `bird`, `fileproviderd` and `cloudd` processes — which `evict` does —
   sometimes only a few minutes later. iCloud may also remove prefetched bands by itself during a session.
 - Direct access to iCloud by rclone (without the macOS client) has been refused by Apple since late 2025.
+- The write lock is not atomic: the drive offers no create-if-absent. A Mac writes the lock, waits 2 s and reads it
+  back; when two Macs take it at the same moment, the one whose lock was overwritten sees it and gives up. Both can
+  still write if the second lock takes more than 2 s to land after the first Mac read the drive. On an iCloud folder
+  the lock only reaches the other Mac once iCloud syncs it, so the window is as long as the sync delay.
 - Apps with anti-cheat, or that check their install path, may refuse to run from a mounted image.
 - Run the app from `~/Applications`: launched from `~/Desktop` or `~/Documents`, every action hangs because macOS
   blocks the engine script.

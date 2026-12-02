@@ -71,6 +71,9 @@ APPS_IN_DRIVE_PARALLEL="${APPS_IN_DRIVE_PARALLEL:-16}"
 conf_cache_max=$(drive_conf_get cache_max)
 APPS_IN_DRIVE_CACHE_MAX="${APPS_IN_DRIVE_CACHE_MAX:-${conf_cache_max:-20G}}"
 APPS_IN_DRIVE_OPEN="${APPS_IN_DRIVE_OPEN:-open}"
+LOCK_SETTLE="${APPS_IN_DRIVE_LOCK_SETTLE:-2}"
+LOCK_REFRESH="${APPS_IN_DRIVE_LOCK_REFRESH:-60}"
+LOCK_STALE="${APPS_IN_DRIVE_LOCK_STALE:-900}"
 CACHE_DIR="$APPS_IN_DRIVE_HOME/cache"
 
 die() {
@@ -100,6 +103,7 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive verify <name> [--deep [--against <App.app>]] checks the image against its checksums (--deep: app signature, or
                                                             every file against the installed copy when the signature is invalid)
   apps-in-drive check                                       checks access to the drive
+  apps-in-drive unlock <name>                               removes a write lock left by a Mac that is off or crashed
   apps-in-drive migrate                                     finishes moving the data of an older version to the current names
   apps-in-drive stop                                        unmounts the rclone drive
   apps-in-drive list --porcelain / drive --porcelain        output for the Apps in Drive app
@@ -568,6 +572,240 @@ wait_uploads() {
   done
 }
 
+lock_file() { printf '%s/write.lock' "$(app_dir "$1")"; }
+lock_record() { printf '%s/state/%s.write-lock' "$APPS_IN_DRIVE_HOME" "$1"; }
+keeper_record() { printf '%s/state/%s.lock-keeper' "$APPS_IN_DRIVE_HOME" "$1"; }
+utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+utc_epoch() { date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$1" +%s 2>/dev/null; }
+
+host_id() {
+  local file="$APPS_IN_DRIVE_HOME/host-id" platform
+  platform=$(ioreg -rd1 -c IOPlatformExpertDevice 2>/dev/null | awk -F'"' '/IOPlatformUUID/ { print $4 }')
+  if [ ! -s "$file" ] || [ "$(sed -n 2p "$file")" != "$platform" ]; then
+    mkdir -p "$APPS_IN_DRIVE_HOME"
+    printf '%s\n%s\n' "$(uuidgen | tr '[:upper:]' '[:lower:]')" "$platform" >"$file"
+  fi
+  sed -n 1p "$file"
+}
+
+host_name() {
+  local name
+  name=$(scutil --get ComputerName 2>/dev/null) || name=$(hostname -s)
+  printf '%s' "$name" | tr '\t' ' '
+}
+
+load_host_id() { if [ -z "${HOST_ID:-}" ]; then HOST_ID=$(host_id); fi; }
+
+lock_ready() {
+  load_host_id
+  if uses_rclone && [ -z "${LOCK_RCLONE:-}" ]; then
+    require_rclone
+    LOCK_RCLONE=1
+  fi
+}
+
+lock_field() { printf '%s\n' "$1" | sed -n "s/^$2=//p" | head -n 1; }
+lock_mine() { [ "$(lock_field "$1" host_id)" = "$HOST_ID" ]; }
+
+lock_read() {
+  local out rc=0
+  if uses_rclone; then
+    out=$(rclone cat "$APPS_IN_DRIVE_REMOTE/$1/write.lock" 2>/dev/null) || rc=$?
+    case $rc in
+      0 | 3) printf '%s' "$out" ;;
+      *) return 1 ;;
+    esac
+  elif [ -f "$(lock_file "$1")" ]; then
+    cat "$(lock_file "$1")"
+  fi
+}
+
+lock_seen() {
+  if [ -f "$(lock_record "$1")" ]; then
+    cat "$(lock_record "$1")"
+  elif [ -f "$(lock_file "$1")" ]; then
+    cat "$(lock_file "$1")" 2>/dev/null || true
+  fi
+}
+
+lock_put() {
+  local name=$1 tmp
+  mkdir -p "$APPS_IN_DRIVE_HOME/state"
+  tmp=$(mktemp "$APPS_IN_DRIVE_HOME/state/$name.write-lock.XXXXXX")
+  printf '%s\n' "$2" >"$tmp"
+  if uses_rclone; then
+    rclone copyto "$tmp" "$APPS_IN_DRIVE_REMOTE/$name/write.lock" 2>/dev/null || { rm -f "$tmp"; return 1; }
+  elif ! { mkdir -p "$(app_dir "$name")" && cp "$tmp" "$(lock_file "$name").tmp" && mv "$(lock_file "$name").tmp" "$(lock_file "$name")"; }; then
+    rm -f "$tmp"
+    return 1
+  fi
+  mv "$tmp" "$(lock_record "$name")"
+}
+
+lock_delete() {
+  if uses_rclone; then
+    rclone deletefile --retries 1 "$APPS_IN_DRIVE_REMOTE/$1/write.lock" 2>/dev/null
+  else
+    rm -f "$(lock_file "$1")"
+  fi
+}
+
+lock_age() {
+  local at
+  at=$(utc_epoch "$(lock_field "$1" refreshed)") || at=0
+  at=$(($(date +%s) - at))
+  printf '%s' $((at < 0 ? 0 : at))
+}
+lock_stale() { [ "$(lock_age "$1")" -ge "$LOCK_STALE" ]; }
+
+lock_holder() {
+  local since
+  if since=$(utc_epoch "$(lock_field "$1" since)"); then
+    since=$(date -r "$since" '+%Y-%m-%d %H:%M')
+  else
+    since="an unknown time"
+  fi
+  printf '%s since %s, last refreshed %s min ago' "$(lock_field "$1" host)" "$since" $(($(lock_age "$1") / 60))
+}
+
+lock_refuse() {
+  local name=$1 lock=$2
+  if lock_stale "$lock"; then
+    die "\"$name\" is locked for writing by another Mac, $(lock_holder "$lock"): the lock looks abandoned; if that Mac is off or crashed, remove it with: apps-in-drive unlock $name"
+  fi
+  die "\"$name\" is being written by another Mac, $(lock_holder "$lock"): wait until it is done there (if that Mac is off or crashed, $((LOCK_STALE / 60)) min after the last refresh: apps-in-drive unlock $name)"
+}
+
+lock_check() {
+  local name=$1 lock
+  lock_ready
+  lock=$(lock_read "$name") || die "could not read the write lock of \"$name\" ($(drive_label) unreachable?)"
+  [ -z "$lock" ] || lock_mine "$lock" || lock_refuse "$name" "$lock"
+}
+
+# The drive has no atomic create-if-absent: write, let a concurrent writer land, then read back to see who won.
+lock_acquire() {
+  local name=$1 now lock
+  lock_check "$name"
+  now=$(utc_now)
+  lock_put "$name" "$(printf 'host_id=%s\nhost=%s\npid=%s\nsince=%s\nrefreshed=%s' "$HOST_ID" "$(host_name)" "$$" "$now" "$now")" ||
+    die "could not write the write lock of \"$name\" on the drive ($(drive_label) unreachable?)"
+  sleep "$LOCK_SETTLE"
+  lock=$(lock_read "$name") || lock=""
+  if ! lock_mine "$lock"; then
+    rm -f "$(lock_record "$name")"
+    [ -n "$lock" ] || die "the write lock of \"$name\" vanished right after it was taken: nothing was written, try again"
+    die "another Mac took the write lock of \"$name\" at the same time ($(lock_holder "$lock")): nothing was written, try again once it is done"
+  fi
+}
+
+lock_release() {
+  local name=$1 lock
+  stop_lock_keeper "$name"
+  [ -f "$(lock_record "$name")" ] || return 0
+  lock_ready
+  if ! lock=$(lock_read "$name"); then
+    info "could not release the write lock of \"$name\" (drive unreachable?): apps-in-drive unlock $name"
+  elif lock_mine "$lock"; then
+    lock_delete "$name" || info "could not release the write lock of \"$name\": apps-in-drive unlock $name"
+  elif [ -n "$lock" ]; then
+    info "warning: the write lock of \"$name\" was taken over during this session by $(lock_holder "$lock"): check the image with apps-in-drive verify $name"
+  else
+    info "warning: the write lock of \"$name\" was removed during this session: check the image with apps-in-drive verify $name"
+  fi
+  rm -f "$(lock_record "$name")"
+}
+
+writable_here() {
+  is_mounted "$(mount_point "$1")" && [ "$(sed -n 1p "$(session_marker "$1")" 2>/dev/null)" = writable ]
+}
+
+lock_begin() {
+  LOCK_OWNED=""
+  if writable_here "$1"; then return 0; fi
+  lock_acquire "$1"
+  LOCK_OWNED=$1
+}
+
+lock_end() {
+  [ "${LOCK_OWNED:-}" = "$1" ] || return 0
+  lock_release "$1"
+  LOCK_OWNED=""
+}
+
+lock_note() {
+  local lock
+  lock=$(lock_seen "$1")
+  [ -n "$lock" ] || return 0
+  load_host_id
+  if lock_mine "$lock"; then return 0; fi
+  info "Note: another Mac writes this app ($(lock_holder "$lock")); this session only reads, but the app may misbehave if the image changes while it runs"
+}
+
+lock_keeper() {
+  local name=$1 mnt lock
+  mnt=$(mount_point "$name")
+  while sleep "$LOCK_REFRESH" && is_mounted "$mnt"; do
+    lock=$(lock_read "$name") || continue
+    lock_mine "$lock" || return 0
+    lock_put "$name" "$(printf '%s\n' "$lock" | sed "s/^refreshed=.*/refreshed=$(utc_now)/")" || true
+  done
+}
+
+start_lock_keeper() {
+  lock_keeper "$1" </dev/null >/dev/null 2>&1 &
+  printf '%s\n' "$!" >"$(keeper_record "$1")"
+}
+
+stop_lock_keeper() {
+  local record pid tries=0
+  record=$(keeper_record "$1")
+  [ -f "$record" ] || return 0
+  pid=$(cat "$record")
+  if ps -p "$pid" -o command= 2>/dev/null | grep -qF apps-in-drive && kill -STOP "$pid" 2>/dev/null; then
+    pkill -P "$pid" 2>/dev/null || true
+    kill "$pid" 2>/dev/null || true
+    kill -CONT "$pid" 2>/dev/null || true
+    while kill -0 "$pid" 2>/dev/null && [ "$tries" -lt 50 ]; do
+      sleep 0.1
+      tries=$((tries + 1))
+    done
+  fi
+  rm -f "$record"
+}
+
+name_taken() {
+  local held rc=0
+  [ -z "$(ls -A "$(app_dir "$1")" 2>/dev/null | grep -vxE 'write\.lock(\.tmp)?' || true)" ] || return 0
+  uses_rclone || return 1
+  held=$(rclone lsf "$APPS_IN_DRIVE_REMOTE/$1" 2>/dev/null) || rc=$?
+  case $rc in
+    0 | 3) [ -n "$(printf '%s\n' "$held" | grep -vx 'write.lock' || true)" ] ;;
+    *) die "could not check whether \"$1\" is already on the drive ($APPS_IN_DRIVE_REMOTE unreachable?)" ;;
+  esac
+}
+
+cmd_unlock() {
+  local name=${1:-} lock
+  printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || die "usage: apps-in-drive unlock <name>"
+  lock_ready
+  lock=$(lock_read "$name") || die "could not read the write lock of \"$name\" ($(drive_label) unreachable?)"
+  if [ -z "$lock" ]; then
+    rm -f "$(lock_record "$name")"
+    info "\"$name\" has no write lock"
+    return 0
+  fi
+  if lock_mine "$lock"; then
+    ! writable_here "$name" || die "\"$name\" is mounted for writing on this Mac: eject it to release the lock"
+    stop_lock_keeper "$name"
+  elif ! lock_stale "$lock"; then
+    die "the write lock of \"$name\" is held by another Mac, $(lock_holder "$lock"): eject it there; if that Mac is off or crashed, the lock can be removed $((LOCK_STALE / 60)) min after its last refresh"
+  fi
+  lock_delete "$name" || die "could not remove the write lock of \"$name\" from the drive"
+  rm -f "$(lock_record "$name")"
+  info "Write lock of \"$name\" removed (it was held by $(lock_holder "$lock"))"
+}
+
 cmd_pack() {
   local src="" name="" band_mb=8
   while [ $# -gt 0 ]; do
@@ -593,16 +831,8 @@ cmd_pack() {
   printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || die "--name expects lowercase letters, digits and dashes"
   local dest
   dest=$(app_dir "$name")
-  [ ! -e "$dest" ] || die "\"$name\" already exists on the drive"
-  if uses_rclone; then
-    require_rclone
-    local held rc=0
-    held=$(rclone lsf "$APPS_IN_DRIVE_REMOTE/$name" 2>/dev/null) || rc=$?
-    case $rc in
-      0 | 3) [ -z "$held" ] || die "\"$name\" already exists on the drive" ;;
-      *) die "could not check whether \"$name\" is already on the drive ($APPS_IN_DRIVE_REMOTE unreachable?)" ;;
-    esac
-  fi
+  lock_check "$name"
+  ! name_taken "$name" || die "\"$name\" already exists on the drive"
 
   local kb out stage stage_mnt
   kb=$(du -sk "$src" | cut -f1)
@@ -653,8 +883,12 @@ cmd_pack() {
   image_sums "$out/image" >"$out/image.md5"
 
   step upload
+  lock_acquire "$name"
+  if name_taken "$name"; then
+    lock_release "$name"
+    die "\"$name\" was packed by another Mac meanwhile: nothing was uploaded, the image is in $out"
+  fi
   if uses_rclone; then
-    require_rclone
     info "Uploading to $APPS_IN_DRIVE_REMOTE/${name}…"
     local start=$SECONDS
     rclone move "$out" "$APPS_IN_DRIVE_REMOTE/$name" --transfers "$APPS_IN_DRIVE_PARALLEL" --delete-empty-src-dirs \
@@ -662,6 +896,7 @@ cmd_pack() {
       die "upload interrupted: run \"rclone move \"$out\" \"$APPS_IN_DRIVE_REMOTE/$name\"\" to resume it"
     rmdir "$out" 2>/dev/null || true
     info "  uploaded in $((SECONDS - start)) s"
+    lock_release "$name"
     drive_lock
     if drive_idle; then stop_drive || true; fi
     drive_unlock
@@ -674,8 +909,10 @@ cmd_pack() {
       waited=$((waited + 2))
     done
   else
-    mkdir -p "$APPS_IN_DRIVE_ROOT"
-    mv "$out" "$dest"
+    mkdir -p "$dest"
+    mv "$out"/* "$dest"/
+    rmdir "$out"
+    lock_release "$name"
   fi
 
   rm -f "$(shadow_file "$name")" "$(verified_marker "$name")" "$(session_marker "$name")"
@@ -714,6 +951,7 @@ cmd_mount() {
   if [ "$writable" = 1 ] && [ -e "$shadow" ] && [ "$discard" != 1 ]; then
     die "local writes exist ($shadow); use --discard-shadow to drop them"
   fi
+  if [ "$writable" = 1 ]; then lock_acquire "$name"; else lock_note "$name"; fi
   mkdir -p "$mnt" "$(dirname "$shadow")" "$APPS_IN_DRIVE_HOME/state"
   local session=normal prefetched=""
   if [ "$writable" = 1 ]; then
@@ -741,7 +979,11 @@ cmd_mount() {
 
   if [ "$writable" = 1 ]; then
     rm -f "$shadow"
-    hdi attach -quiet -nobrowse -noautoopen -mountpoint "$mnt" "$(image_dir "$name")" >/dev/null
+    if ! hdi attach -quiet -nobrowse -noautoopen -mountpoint "$mnt" "$(image_dir "$name")" >/dev/null; then
+      lock_release "$name"
+      die "could not mount the image of \"$name\" for writing"
+    fi
+    start_lock_keeper "$name"
   else
     hdi attach -quiet -nobrowse -noautoopen -mountpoint "$mnt" -shadow "$shadow" "$(image_dir "$name")" >/dev/null
   fi
@@ -773,6 +1015,7 @@ cmd_eject() {
   wait_uploads "$name"
   if [ "$session" = writable ]; then
     write_sums "$name"
+    lock_release "$name"
     check_image "$name" || die "the modified image does not match its checksums"
   fi
   if [ "$evict" = 1 ]; then
@@ -836,6 +1079,7 @@ cmd_verify() {
     return 0
   fi
   [ -z "$against" ] || die "--against only goes with --deep"
+  lock_check "$name"
   local status=0
   check_image "$name" || status=$?
   case $status in
@@ -898,6 +1142,7 @@ verify_signature() {
   local name=$1 against=${2:-} mnt="$APPS_IN_DRIVE_HOME/staging/$1.verify" app
   ! is_mounted "$(mount_point "$name")" || die "\"$name\" is mounted: eject it first"
   [ -z "$against" ] || [ -d "$against" ] || die "$against not found"
+  lock_check "$name"
   app=$(conf_get "$name" app)
   cloud_bands "$name" | hydrate_list "Reading the whole image"
   mkdir -p "$mnt" "$APPS_IN_DRIVE_HOME/state"
@@ -925,7 +1170,9 @@ verify_signature() {
   trap - INT TERM
   rmdir "$mnt" 2>/dev/null || true
   [ -z "$problem" ] || die "$problem"
+  lock_begin "$name"
   write_sums "$name"
+  lock_end "$name"
   check_image "$name" || die "the recorded checksums do not match the image"
   info "$outcome: image checksums recorded on the drive"
 }
@@ -956,6 +1203,7 @@ set_launcher() {
     value=${value%/}
     [ -d "$value" ] || die "$value not found"
   fi
+  lock_begin "$name"
   local conf tmp
   conf=$(conf_file "$name")
   tmp=$(mktemp)
@@ -964,6 +1212,7 @@ set_launcher() {
   cat "$tmp" >"$conf"
   rm -f "$tmp"
   wait_uploads "$name"
+  lock_end "$name"
 }
 
 cmd_link() {
@@ -1073,6 +1322,18 @@ cmd_status() {
   else
     printf '  not mounted\n'
   fi
+  local lock
+  lock_ready
+  lock=$(lock_read "$name") || lock=$(lock_seen "$name")
+  if [ -z "$lock" ]; then
+    return 0
+  elif lock_mine "$lock"; then
+    printf '  write lock held by this Mac, %s\n' "$(lock_holder "$lock")"
+  elif lock_stale "$lock"; then
+    printf '  write lock held by %s; looks abandoned (if that Mac is off or crashed: apps-in-drive unlock %s)\n' "$(lock_holder "$lock")" "$name"
+  else
+    printf '  write lock held by %s\n' "$(lock_holder "$lock")"
+  fi
 }
 
 cmd_list() {
@@ -1161,7 +1422,8 @@ cmd_drive() {
 }
 
 list_porcelain() {
-  local conf name mnt shadow_kb drive_kb link checked sums
+  local conf name mnt shadow_kb drive_kb link checked sums lock lock_state
+  load_host_id
   for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
     name=$(basename "$(dirname "$conf")")
@@ -1176,9 +1438,20 @@ list_porcelain() {
     [ -f "$(check_record "$name")" ] && checked=$(cat "$(check_record "$name")")
     sums=0
     [ -s "$(sums_file "$name")" ] && sums=1
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" "$(conf_get "$name" version)" \
-      "$drive_kb" "$(local_kb "$name")" "$shadow_kb" "$mnt" "$link" "$(conf_get "$name" launch)" "$(conf_get "$name" bundle_id)" \
-      "$checked" "$sums" "$(cache_rule "$name")"
+    lock=$(lock_seen "$name")
+    if [ -z "$lock" ]; then
+      lock_state=""
+    elif lock_mine "$lock"; then
+      lock_state=mine
+    elif lock_stale "$lock"; then
+      lock_state=stale
+    else
+      lock_state=other
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
+      "$(conf_get "$name" version)" "$drive_kb" "$(local_kb "$name")" "$shadow_kb" "$mnt" "$link" "$(conf_get "$name" launch)" \
+      "$(conf_get "$name" bundle_id)" "$checked" "$sums" "$(cache_rule "$name")" \
+      "$(lock_field "$lock" host | tr '\t' ' ')" "$(lock_field "$lock" since)" "$lock_state"
   done
 }
 
@@ -1193,7 +1466,7 @@ main() {
     check) cmd_check; return 0 ;;
     drive) cmd_drive "$@"; return 0 ;;
     migrate) cmd_migrate; return 0 ;;
-    pack | mount | eject | run | evict | link | prefetch | status | list | set | verify) ensure_drive; migrate_app_settings ;;
+    pack | mount | eject | run | evict | link | prefetch | status | list | set | verify | unlock) ensure_drive; migrate_app_settings ;;
     *) usage >&2; exit 1 ;;
   esac
   case $cmd in
@@ -1207,6 +1480,7 @@ main() {
     status) cmd_status "$@" ;;
     set) cmd_set "$@" ;;
     verify) cmd_verify "$@" ;;
+    unlock) cmd_unlock "$@" ;;
     list) if [ "${1:-}" = --porcelain ]; then list_porcelain; else cmd_list; fi ;;
   esac
 }
