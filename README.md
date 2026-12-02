@@ -284,8 +284,9 @@ copies).
 - A session that starts while the drive still holds bands it served earlier cannot tell whether the app reads them:
   it keeps them, stops the drive, and the session after that learns and shrinks.
 - rclone drives: the drive is mounted by the first command and stays mounted, apart from a short stop after a session
-  to shrink the cache. For an app larger than the cache (League of Legends: 39 GB), the full download of the first
-  launch exceeds the cache: the oldest bands leave it and may be downloaded again during the macOS check.
+  to shrink the cache. For an app larger than the cache (League of Legends: 39 GB), the first launch downloads only
+  what the cache holds, startup bands first: macOS reads the rest one band at a time during its check, which is
+  slower than the parallel download.
 - iCloud takes about 1 s per band when the app requests them one by one. Parallel prefetch makes a cold launch
   acceptable when iCloud keeps up: 2.4 GB in 33 s one morning, but 18 min the afternoon of the same day, on a
   343 Mbit/s connection.
