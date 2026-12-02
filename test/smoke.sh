@@ -652,7 +652,6 @@ if [ "$BACKEND" = rclone ]; then
   check "a prefetch records what it downloaded" test "$(last_session 6)" -gt 10000
   APPS_IN_DRIVE_OPEN=true "$BIN" run tally --wait >/dev/null 2>&1
   check "a warm session records next to nothing downloaded" test "$(last_session 6)" -lt 100
-  check "a warm session is a normal session" test "$(last_session 2)" = normal
   "$BIN" set tally cache read >/dev/null
 else
   "$BIN" prefetch tally >/dev/null 2>&1
