@@ -226,6 +226,33 @@ import Testing
   }
 }
 
+@Suite struct PreviousVersionTests {
+  private let row = "goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\t\t1\tread\t\t\t\t\t3.4\t12800"
+
+  @Test func readsTheSizeOfThePreviousVersionInKB() {
+    let app = Porcelain.apps(row + "\t48128\n").first
+    #expect(app?.previousVersionKB == 48_128)
+    #expect(app?.hasPreviousVersion == true)
+  }
+
+  @Test func readsAPreviousVersionSmallerThanOneKB() {
+    #expect(Porcelain.apps(row + "\t0\n").first?.hasPreviousVersion == true)
+  }
+
+  @Test func readsAnEmptyFieldAsNoPreviousVersion() {
+    let apps = Porcelain.apps(row + "\t\n")
+    #expect(apps.count == 1)
+    #expect(apps.first?.previousVersionKB == nil)
+    #expect(apps.first?.hasPreviousVersion == false)
+  }
+
+  @Test func readsTheOutputOfEnginesWithoutVersions() {
+    let app = Porcelain.apps(row + "\n").first
+    #expect(app?.hasPreviousVersion == false)
+    #expect(app?.lastDownloadedKB == 12_800)
+  }
+}
+
 @Suite struct LastLaunchTests {
   private let row = "goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\t\t1\tread\t\t\t\t"
 

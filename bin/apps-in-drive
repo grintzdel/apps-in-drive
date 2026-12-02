@@ -99,6 +99,7 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive list                                        apps on the drive
   apps-in-drive use [<remote:path> | icloud]                chooses the drive (no argument: prints the current drive)
   apps-in-drive run <name> --update                         update session: writes into the image on the drive
+  apps-in-drive rollback <name>                             goes back to the version kept before the last update (run again to undo)
   apps-in-drive set <name> launch <App.app | "">            app to open instead (e.g. Riot Client for LoL)
   apps-in-drive set <name> cache <read | all>               after a session, keep only what the app read (default) or the whole app
   apps-in-drive set <name> cache-limit <size | none>        keep at most this much of the app on this Mac (500M, 2G, 1.5G; rclone drives)
@@ -149,9 +150,8 @@ cache_limit_file() { printf '%s/state/%s.cache-limit' "$APPS_IN_DRIVE_HOME" "$1"
 cache_limit() { if [ -f "$(cache_limit_file "$1")" ]; then cat "$(cache_limit_file "$1")"; fi; }
 sums_file() { printf '%s/image.md5' "$(app_dir "$1")"; }
 
-image_store() {
-  if uses_rclone; then printf '%s/%s/image' "$APPS_IN_DRIVE_REMOTE" "$1"; else image_dir "$1"; fi
-}
+app_store() { if uses_rclone; then printf '%s/%s' "$APPS_IN_DRIVE_REMOTE" "$1"; else app_dir "$1"; fi; }
+image_store() { printf '%s/image' "$(app_store "$1")"; }
 
 image_sums() {
   local path=$1
@@ -173,18 +173,16 @@ stored_sums() {
 }
 
 write_sums() {
-  local tmp="$APPS_IN_DRIVE_HOME/state/$1.md5.tmp" version
+  local tmp="$APPS_IN_DRIVE_HOME/state/$1.md5.tmp"
   mkdir -p "$APPS_IN_DRIVE_HOME/state"
   image_sums "$(image_store "$1")" >"$tmp"
-  version=$(version_of <"$tmp")
-  if uses_rclone; then
-    require_rclone
-    rclone copyto "$tmp" "$APPS_IN_DRIVE_REMOTE/$1/image.md5"
-    rm -f "$tmp"
-  else
-    mv "$tmp" "$(sums_file "$1")"
-  fi
-  remember_version "$1" "$version"
+  put_sums "$1" "$tmp"
+  rm -f "$tmp"
+}
+
+put_sums() {
+  store_put "$2" "$(app_store "$1")/image.md5"
+  remember_version "$1" "$(version_of <"$2")"
 }
 
 version_record() { printf '%s/state/%s.image-version' "$APPS_IN_DRIVE_HOME" "$1"; }
@@ -218,41 +216,59 @@ changed_elsewhere() {
 }
 
 follow_image_version() {
-  local name=$1 shadow kb
+  local name=$1
   if ! changed_elsewhere "$name"; then
     [ -z "$DRIVE_VERSION" ] || remember_version "$name" "$DRIVE_VERSION"
     return 0
   fi
   if uses_rclone; then
-    wait_for_other_users
-    drive_lock
-    if images_mounted; then
-      FOLLOW_REFUSAL="\"$name\" was updated from another Mac since this Mac last used it: it can launch once the other apps open from the drive are closed here (its old blocks must leave the cache, which needs the drive stopped for a moment)"
-    elif other_drive_users; then
-      FOLLOW_REFUSAL="\"$name\" was updated from another Mac since this Mac last used it, and another command is using the drive: try again in a moment"
-    elif ! stop_drive; then
-      FOLLOW_REFUSAL="\"$name\" was updated from another Mac since this Mac last used it, and the drive did not stop to drop its old blocks: try again in a moment"
-    else
-      FOLLOW_REFUSAL=""
-    fi
-    if [ -n "$FOLLOW_REFUSAL" ]; then
-      drive_unlock
+    if ! hold_drive_stopped; then
+      case $DRIVE_BUSY in
+        apps) FOLLOW_REFUSAL="\"$name\" was updated from another Mac since this Mac last used it: it can launch once the other apps open from the drive are closed here (its old blocks must leave the cache, which needs the drive stopped for a moment)" ;;
+        command) FOLLOW_REFUSAL="\"$name\" was updated from another Mac since this Mac last used it, and another command is using the drive: try again in a moment" ;;
+        *) FOLLOW_REFUSAL="\"$name\" was updated from another Mac since this Mac last used it, and the drive did not stop to drop its old blocks: try again in a moment" ;;
+      esac
       return 1
     fi
-    rm -rf -- "$(cache_data_dir "$name")/image" "$(cache_meta_dir "$name")/image"
-    drop_shrink "$name"
+    forget_cached_image "$name"
     start_drive
     drive_unlock
   fi
-  info "$name changed on the drive since this Mac last used it (updated from another Mac): it is downloaded again"
-  shadow=$(shadow_file "$name")
+  info "$name changed on the drive since this Mac last used it (updated or rolled back from another Mac): it is downloaded again"
+  drop_local_writes "$name"
+  remember_version "$name" "$DRIVE_VERSION"
+}
+
+hold_drive_stopped() {
+  wait_for_other_users
+  drive_lock
+  if images_mounted; then
+    DRIVE_BUSY=apps
+  elif other_drive_users; then
+    DRIVE_BUSY=command
+  elif ! stop_drive; then
+    DRIVE_BUSY=stuck
+  else
+    return 0
+  fi
+  drive_unlock
+  return 1
+}
+
+forget_cached_image() {
+  rm -rf -- "$(cache_data_dir "$1")/image" "$(cache_meta_dir "$1")/image"
+  drop_shrink "$1"
+}
+
+drop_local_writes() {
+  local shadow kb
+  shadow=$(shadow_file "$1")
   if [ -e "$shadow" ]; then
     kb=$(du -sk "$shadow" | cut -f1)
     rm -f "$shadow"
-    info "  its local writes on this Mac ($(human_kb "$kb")) were made against the old image: they were dropped"
+    info "  its local writes on this Mac ($(human_kb "$kb")) were made against another version of its image: they were dropped"
   fi
-  rm -f "$(verified_marker "$name")"
-  remember_version "$name" "$DRIVE_VERSION"
+  rm -f "$(verified_marker "$1")"
 }
 
 check_image() {
@@ -271,13 +287,220 @@ check_image() {
   [ "$bad" = 0 ] || { CHECK_BAD=$bad; return 1; }
   date +%Y-%m-%dT%H:%M:%S >"$(check_record "$name")"
 }
+store_put() {
+  if uses_rclone; then
+    require_rclone
+    rclone copyto "$1" "$2"
+  else
+    mkdir -p "$(dirname "$2")" && cp "$1" "$2.tmp" && mv "$2.tmp" "$2"
+  fi
+}
+
+store_cat() { if uses_rclone; then rclone cat "$1" 2>/dev/null || true; elif [ -f "$1" ]; then cat "$1"; fi; }
+store_purge() { if uses_rclone; then rclone purge "$1" 2>/dev/null || true; else rm -rf -- "$1"; fi; }
+
+store_files() {
+  local action=$1 from=$2 to=$3 list=$4 f
+  [ -s "$list" ] || return 0
+  if uses_rclone; then
+    case $action in
+      delete) rclone delete "$from" --files-from-raw "$list" ;;
+      *) rclone "$action" "$from" "$to" --files-from-raw "$list" --no-traverse --ignore-times --transfers "$APPS_IN_DRIVE_PARALLEL" ;;
+    esac
+    return
+  fi
+  while IFS= read -r f; do
+    case $action in
+      delete) rm -f "$from/$f" ;;
+      move) mkdir -p "$(dirname "$to/$f")" && mv -f "$from/$f" "$to/$f" ;;
+      copy) mkdir -p "$(dirname "$to/$f")" && rm -f "$to/$f" && { cp -c "$from/$f" "$to/$f" 2>/dev/null || cp "$from/$f" "$to/$f"; } ;;
+    esac || return 1
+  done <"$list"
+}
+
+store_rename() {
+  if uses_rclone; then
+    rclone move "$1" "$2" --delete-empty-src-dirs --transfers "$APPS_IN_DRIVE_PARALLEL" || return 1
+    rclone rmdirs "$1" 2>/dev/null || true
+  else
+    mv "$1" "$2"
+  fi
+}
+
+sums_paths() { cut -c35- "$1"; }
+sums_diff() {
+  awk -v ref="$2" 'BEGIN { while ((getline l < ref) > 0) h[substr(l, 35)] = substr(l, 1, 32) }
+    { p = substr($0, 35); if (!(p in h) || h[p] != substr($0, 1, 32)) print p }' "$1"
+}
+sums_missing() { LC_ALL=C comm -23 <(sums_paths "$1" | LC_ALL=C sort) <(sums_paths "$2" | LC_ALL=C sort); }
+
+previous_store() { printf '%s/previous' "$(app_store "$1")"; }
+update_copy() {
+  if uses_rclone; then printf '%s/previous.new' "$(app_store "$1")"; else printf '%s/staging/%s.previous' "$APPS_IN_DRIVE_HOME" "$1"; fi
+}
+version_work() { printf '%s/state/%s.%s' "$APPS_IN_DRIVE_HOME" "$1" "$2"; }
+
+previous_kb() {
+  local dir
+  dir="$(app_dir "$1")/previous"
+  [ -f "$dir/image.md5" ] || return 0
+  find "$dir/image" -type f -exec stat -f '%z' {} + 2>/dev/null | awk '{ s += $1 } END { printf "%d\n", s / 1024 }'
+}
+
+volume_files() {
+  (cd "$1" && find . -mindepth 1 \( -path './.*' -prune \) -o -exec stat -f '%N %z %Fm %Fc %p %Y' {} +) | LC_ALL=C sort
+}
+
+keep_current_version() {
+  local name=$1 copy
+  copy=$(update_copy "$name")
+  rm -f "$(version_work "$name" update)"-*
+  store_purge "$copy"
+  if uses_rclone; then
+    info "Keeping a copy of the current version of $name on the drive, in case the update goes wrong…"
+    rclone copy "$(image_store "$name")" "$copy/image" --transfers "$APPS_IN_DRIVE_PARALLEL" || return 1
+  else
+    mkdir -p "$copy" || return 1
+    cp -Rc "$(image_dir "$name")" "$copy/image" 2>/dev/null ||
+      { rm -rf "$copy/image" && cp -R "$(image_dir "$name")" "$copy/image"; } || return 1
+  fi
+  : >"$(version_work "$name" update)-copy"
+}
+
+finish_update() {
+  local name=$1 copy work
+  copy=$(update_copy "$name")
+  work=$(version_work "$name" update)
+  if [ ! -f "$work-copy" ]; then
+    rm -f "$work"-*
+    rm -f "$(verified_marker "$name")"
+    write_sums "$name"
+    return 0
+  fi
+  image_sums "$copy/image" >"$work-old"
+  image_sums "$(image_store "$name")" >"$work-new"
+  sums_diff "$work-old" "$work-new" >"$work-changed"
+  sums_missing "$work-new" "$work-old" >"$work-added"
+  if [ -s "$work-files" ] && cmp -s "$work-files" "$work-files.after"; then
+    undo_session "$name" "$copy" "$work-changed" "$work-added" ||
+      die "could not put back the blocks of \"$name\" that its mount changed: apps-in-drive verify $name"
+    put_sums "$name" "$work-old"
+    store_purge "$copy"
+    info "The update session changed nothing in $name: its image on the drive is as it was"
+  elif [ ! -s "$work-changed" ] && [ ! -s "$work-added" ]; then
+    put_sums "$name" "$work-new"
+    store_purge "$copy"
+  else
+    rm -f "$(verified_marker "$name")"
+    put_sums "$name" "$work-new"
+    if keep_previous "$name" "$copy" "$work"; then
+      info "The version of $name before this update stays on the drive: apps-in-drive rollback $name goes back to it"
+    else
+      info "warning: the version of $name before this update could not be kept on the drive, so it cannot be rolled back"
+    fi
+  fi
+  rm -f "$work"-*
+}
+
+keep_previous() {
+  local name=$1 copy=$2 work=$3 previous
+  previous=$(previous_store "$name")
+  { cat "$work-changed"; sums_paths "$work-old" | grep -v '^bands/'; } | LC_ALL=C sort -u >"$work-keep"
+  sums_paths "$work-old" | LC_ALL=C sort -u | LC_ALL=C comm -23 - "$work-keep" >"$work-drop"
+  store_files delete "$copy/image" "" "$work-drop" &&
+    store_put "$work-old" "$copy/image.md5" &&
+    store_purge "$previous" &&
+    store_rename "$copy" "$previous"
+}
+
+undo_session() {
+  local name=$1 copy=$2 changed=$3 added=$4 f tmp
+  if ! uses_rclone; then
+    store_files move "$copy/image" "$(image_dir "$name")" "$changed" && store_files delete "$(image_dir "$name")" "" "$added"
+    return
+  fi
+  tmp="$APPS_IN_DRIVE_HOME/state/$name.band"
+  while IFS= read -r f; do
+    rclone copyto "$copy/image/$f" "$tmp" && cat "$tmp" >"$(image_dir "$name")/$f" || { rm -f "$tmp"; return 1; }
+  done <"$changed"
+  rm -f "$tmp"
+  while IFS= read -r f; do rm -f "$(image_dir "$name")/$f"; done <"$added"
+  wait_uploads "$name"
+}
+
+rollback_fail() {
+  rm -f "$(version_work "$1" rollback)"-*
+  lock_release "$1"
+  die "$2"
+}
+
+cmd_rollback() {
+  local name=${1:-} previous swap work seen version
+  require_packed "$name"
+  ! is_mounted "$(mount_point "$name")" ||
+    die "\"$name\" is mounted on this Mac: quit it and eject it first (apps-in-drive eject $name)"
+  if uses_rclone; then require_rclone; fi
+  previous=$(previous_store "$name")
+  [ -n "$(store_cat "$previous/image.md5")" ] ||
+    die "\"$name\" has no previous version on the drive: one is kept by each update session that changes the app"
+  lock_acquire "$name"
+  work=$(version_work "$name" rollback)
+  store_cat "$previous/image.md5" >"$work-to"
+  [ -s "$work-to" ] || rollback_fail "$name" "the previous version of \"$name\" was removed meanwhile"
+  image_sums "$(image_store "$name")" >"$work-from"
+  sums_diff "$work-to" "$work-from" >"$work-restore"
+  sums_diff "$work-from" "$work-to" >"$work-moved"
+  if [ ! -s "$work-restore" ] && [ ! -s "$work-moved" ]; then
+    rollback_fail "$name" "the image of \"$name\" already is its previous version"
+  fi
+  image_sums "$previous/image" >"$work-kept"
+  if [ -n "$(sums_diff "$work-to" "$work-kept" | LC_ALL=C sort | LC_ALL=C comm -12 - <(LC_ALL=C sort "$work-restore"))" ]; then
+    rollback_fail "$name" "the previous version of \"$name\" is incomplete: its image changed since that version was kept (an update session cut short?), so it cannot be restored"
+  fi
+  if uses_rclone && ! hold_drive_stopped; then
+    case $DRIVE_BUSY in
+      apps) rollback_fail "$name" "\"$name\" can be rolled back once the other apps open from the drive are closed here (its blocks must leave the cache, which needs the drive stopped for a moment)" ;;
+      command) rollback_fail "$name" "another command is using the drive: try rolling \"$name\" back again in a moment" ;;
+      *) rollback_fail "$name" "the drive did not stop to drop the blocks of \"$name\": try again in a moment" ;;
+    esac
+  fi
+  info "Rolling $name back to its previous version…"
+  seen=$(seen_version "$name")
+  version=$(version_of <"$work-to")
+  swap="$(app_store "$name")/previous.swap"
+  sums_paths "$work-from" | grep -v '^bands/' | LC_ALL=C sort |
+    LC_ALL=C comm -23 - <(LC_ALL=C sort "$work-moved") >"$work-copied" || true
+  store_purge "$swap"
+  store_files move "$(image_store "$name")" "$swap/image" "$work-moved"
+  store_files copy "$(image_store "$name")" "$swap/image" "$work-copied"
+  store_put "$work-from" "$swap/image.md5"
+  store_files move "$previous/image" "$(image_store "$name")" "$work-restore"
+  put_sums "$name" "$work-to"
+  store_purge "$previous"
+  store_rename "$swap" "$previous"
+  if uses_rclone; then
+    [ "$seen" = "$version" ] || forget_cached_image "$name"
+    start_drive
+    drive_unlock
+  fi
+  [ "$seen" = "$version" ] || drop_local_writes "$name"
+  rm -f "$work"-*
+  lock_release "$name"
+  check_image "$name" || die "the image of \"$name\" does not match its checksums after the rollback: apps-in-drive verify $name"
+  info "$name is back to its previous version. The version it replaced stays on the drive: apps-in-drive rollback $name goes back to it"
+}
+
 link_record() { printf '%s/state/%s.link' "$APPS_IN_DRIVE_HOME" "$1"; }
 
 cache_rel() {
-  case $APPS_IN_DRIVE_REMOTE in
-    /*) printf 'local%s' "$APPS_IN_DRIVE_REMOTE" ;;
-    *) printf '%s/%s' "${APPS_IN_DRIVE_REMOTE%%:*}" "${APPS_IN_DRIVE_REMOTE#*:}" ;;
-  esac
+  local remote=${APPS_IN_DRIVE_REMOTE%%:*} dir newest=""
+  case $APPS_IN_DRIVE_REMOTE in /*) printf 'local%s' "$APPS_IN_DRIVE_REMOTE"; return 0 ;; esac
+  # rclone names the cache of a remote set up from the environment (R2, S3) "<remote>{<hash of its settings>}".
+  for dir in "$CACHE_DIR/vfsMeta/$remote" "$CACHE_DIR/vfsMeta/$remote{"*"}"; do
+    if [ -d "$dir" ] && { [ -z "$newest" ] || [ "$dir" -nt "$newest" ]; }; then newest=$dir; fi
+  done
+  if [ -n "$newest" ]; then remote=${newest##*/}; fi
+  printf '%s/%s' "$remote" "${APPS_IN_DRIVE_REMOTE#*:}"
 }
 cache_data_dir() { printf '%s/vfs/%s/%s' "$CACHE_DIR" "$(cache_rel)" "$1"; }
 cache_meta_dir() { printf '%s/vfsMeta/%s/%s' "$CACHE_DIR" "$(cache_rel)" "$1"; }
@@ -589,11 +812,7 @@ record_session() {
     fi
     rm -f "$learned"
   fi
-  if [ "$session" = writable ]; then
-    rm -f "$(verified_marker "$name")"
-  else
-    touch "$(verified_marker "$name")"
-  fi
+  [ "$session" = writable ] || touch "$(verified_marker "$name")"
   rm -f "$marker"
 }
 
@@ -1185,6 +1404,10 @@ cmd_mount() {
     [ "$writable" = 0 ] || lock_release "$name"
     die "$FOLLOW_REFUSAL"
   fi
+  if [ "$writable" = 1 ] && ! keep_current_version "$name"; then
+    lock_release "$name"
+    die "could not keep a copy of the current version of \"$name\" before the update ($(drive_label) unreachable or full?): nothing was changed"
+  fi
   mkdir -p "$mnt" "$(dirname "$shadow")" "$APPS_IN_DRIVE_HOME/state"
   rm -f "$(stats_file "$name")"
   band_kbs "$name" >"$(stats_bands "$name")"
@@ -1218,6 +1441,7 @@ cmd_mount() {
       lock_release "$name"
       die "could not mount the image of \"$name\" for writing"
     fi
+    volume_files "$mnt" >"$(version_work "$name" update)-files" 2>/dev/null || true
     start_lock_keeper "$name"
   else
     hdi attach -quiet -nobrowse -noautoopen -mountpoint "$mnt" -shadow "$shadow" "$(image_dir "$name")" >/dev/null
@@ -1243,15 +1467,18 @@ cmd_eject() {
     info "\"$name\" is not mounted"
     return 0
   fi
+  local session=""
+  if [ -f "$(session_marker "$name")" ]; then session=$(sed -n 1p "$(session_marker "$name")"); fi
+  if [ "$session" = writable ] && [ -f "$(version_work "$name" update)-files" ]; then
+    volume_files "$mnt" >"$(version_work "$name" update)-files.after" 2>/dev/null || true
+  fi
   hdi detach -quiet ${force:+"$force"} "$mnt" || die "could not unmount (is the app still running? use --force)"
   rmdir "$mnt" 2>/dev/null || true
   end_session_stats "$name"
-  local session=""
-  if [ -f "$(session_marker "$name")" ]; then session=$(sed -n 1p "$(session_marker "$name")"); fi
   record_session "$name"
   wait_uploads "$name"
   if [ "$session" = writable ]; then
-    write_sums "$name"
+    finish_update "$name"
     lock_release "$name"
     check_image "$name" || die "the modified image does not match its checksums"
   fi
@@ -1620,10 +1847,15 @@ cmd_status() {
     "$(human_kb "$total_kb")" "$(human_kb "$(local_kb "$name")")" "$here" "$total"
   printf '  writes     %s local (shadow)\n' "$(human_kb "$shadow_kb")"
   if changed_elsewhere "$name"; then
-    printf '  update     another Mac updated the image since this Mac last used it: the next launch downloads it again and drops the local writes\n'
+    printf '  update     another Mac updated or rolled back the image since this Mac last used it: the next launch downloads it again and drops the local writes\n'
   fi
   if [ -f "$(profile_file "$name")" ]; then
     printf '  startup    %s bands prefetched at launch\n' "$(count_lines <"$(profile_file "$name")")"
+  fi
+  local previous
+  previous=$(previous_kb "$name")
+  if [ -n "$previous" ]; then
+    printf '  previous   version kept on the drive (%s): apps-in-drive rollback %s goes back to it\n' "$(human_kb "$previous")" "$name"
   fi
   local limit
   limit=$(cache_limit "$name")
@@ -1822,11 +2054,11 @@ list_porcelain() {
     else
       lock_state=other
     fi
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
       "$(conf_get "$name" version)" "$drive_kb" "$(local_kb "$name")" "$shadow_kb" "$mnt" "$link" "$(conf_get "$name" launch)" \
       "$(conf_get "$name" bundle_id)" "$checked" "$sums" "$(cache_rule "$name")" \
       "$(lock_field "$lock" host | tr '\t' ' ')" "$(lock_field "$lock" since)" "$lock_state" "$(cache_limit "$name")" \
-      "$(last_launched "$name" 4)" "$(last_launched "$name" 6)"
+      "$(last_launched "$name" 4)" "$(last_launched "$name" 6)" "$(previous_kb "$name")"
   done
 }
 
@@ -1842,7 +2074,7 @@ main() {
     drive) cmd_drive "$@"; return 0 ;;
     migrate) cmd_migrate; return 0 ;;
     stats) cmd_stats "$@"; return 0 ;;
-    pack | mount | eject | run | evict | link | prefetch | status | list | set | verify | unlock) ensure_drive; migrate_app_settings ;;
+    pack | mount | eject | run | evict | link | prefetch | status | list | set | verify | unlock | rollback) ensure_drive; migrate_app_settings ;;
     *) usage >&2; exit 1 ;;
   esac
   case $cmd in
@@ -1857,6 +2089,7 @@ main() {
     set) cmd_set "$@" ;;
     verify) cmd_verify "$@" ;;
     unlock) cmd_unlock "$@" ;;
+    rollback) cmd_rollback "$@" ;;
     list) if [ "${1:-}" = --porcelain ]; then list_porcelain; else cmd_list; fi ;;
   esac
 }

@@ -36,8 +36,9 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
   copy, uploads it and checks the uploaded image. The app stays installed: once it is on the drive, **Uninstall** puts
   it in the Trash and can leave a link where other software expects it.
 - **On the drive** lists the apps on the drive. **Launch** downloads what the app needs and opens it; the image is
-  unmounted when the app quits. The **…** menu has the other actions: check the image, update the app, eject, free up
-  space, keep the whole app on this Mac, and choose another app to open it (the Riot Client for League of Legends).
+  unmounted when the app quits. The **…** menu has the other actions: check the image, update the app, roll it back to
+  the version before its last update, eject, free up space, keep the whole app on this Mac, and choose another app to
+  open it (the Riot Client for League of Legends).
 - The menu bar icon launches any app on the drive.
 
 ## How it works
@@ -47,6 +48,9 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 ├── image/              disk image (sparsebundle) split into 8 MB bands
 │   └── bands/0 1 2 …   each band is a separate file, downloaded only when read
 ├── image.md5           checksum of every band
+├── previous/           the version before the last update, to roll back to (see Versions and rollback)
+│   ├── image/          only the bands that update changed or removed, and the small files of the image
+│   └── image.md5       checksum of every band of that version
 ├── apps-in-drive.conf  app name, bundle id, version, launcher
 └── startup-bands       bands read in earlier sessions, prefetched in parallel at the next launch
 
@@ -127,6 +131,35 @@ unreachable), the check is skipped and everything is kept. An app packed before 
 `none` until an update or `verify --deep` writes one, which counts as a change. The first launch with this version of
 the engine takes the image on the drive as the one this Mac knows: an update made elsewhere before it goes unnoticed.
 
+### Versions and rollback
+
+Each update session that changes the app keeps the version before it on the drive, in `<name>/previous`, so a failed
+update can be undone with `apps-in-drive rollback <name>`, or **Roll back to previous version** in the **…** menu.
+
+- hdiutil rewrites the bands of an image in place, so the bands an update is going to change must be saved before it
+  starts. Before mounting the image for writing, the engine copies it: on rclone drives with a copy made by the drive
+  itself (on R2 and S3, nothing is downloaded or uploaded: one request per band), on iCloud Drive as an APFS clone in
+  a folder on the Mac, which takes no space and is not uploaded.
+- When the session ends, the bands whose checksum did not change are deleted from that copy. What stays in `previous/`
+  is the bands the update changed or removed, the small files of the image (`Info.plist`, `token`…) and the
+  fingerprint of that version (`image.md5`). Bands the update added are not stored: the fingerprint tells rollback to
+  remove them. On rclone drives the drive holds a second copy of the image during the session, and only what changed
+  after it.
+- One previous version is kept per app: the next update session that changes the app replaces it.
+- An update session that changes nothing in the app (no file of the volume added, removed or modified, judged from the
+  sizes, dates and permissions of its files) leaves no version behind. Mounting an image for writing rewrites a few
+  bands of file system bookkeeping: they are put back as they were, so the image and its fingerprint stay identical
+  and the other Macs keep their cache.
+- `rollback <name>` takes the write lock, refuses while the app is mounted on this Mac or written by another Mac, and
+  checks that every band it needs is in the previous version with the right checksum. It then swaps the two versions:
+  the saved bands go back into the image, the bands the update added are removed, the fingerprint is restored, and the
+  version it replaced becomes the previous version. Running `rollback` again re-applies the update.
+- After a rollback, this Mac drops the cache of the app and its local writes, as after another Mac's update; on rclone
+  drives the drive stops for a moment, so a rollback is refused while other apps from the drive are open. The other
+  Macs see the fingerprint change at their next launch and follow it (see Several Macs). A Mac that never used the
+  rolled back version keeps its cache: the image is again, byte for byte, the one it knows.
+- `status <name>` shows the size of the previous version.
+
 ### Session statistics
 
 Each session (from `run` or `mount` to `eject`) adds one line to `state/<name>.sessions` on this Mac, which keeps the
@@ -182,6 +215,8 @@ bin/apps-in-drive check                            # checks that the drive can b
 bin/apps-in-drive pack ~/Applications/GoLand.app   # creates the image on the drive (the original is not touched)
 bin/apps-in-drive run goland                       # mounts the image and launches the app
 bin/apps-in-drive run goland --wait                # same, then unmounts when the app quits
+bin/apps-in-drive run goland --update              # update session: the app updates itself into the image
+bin/apps-in-drive rollback goland                  # back to the version before the last update (again: undo it)
 bin/apps-in-drive eject goland                     # unmounts, records the bands read, shrinks the cache
 bin/apps-in-drive evict goland                     # frees local space
 bin/apps-in-drive status goland
@@ -220,6 +255,9 @@ Other commands:
   (`write.lock`: Mac name, start, last refresh every minute), and another Mac that tries to write gets an error naming
   the Mac that holds it. Read-only launches stay allowed meanwhile. `pack`, `set <name> launch` and `verify --deep`
   take the same lock for their few writes.
+- `rollback <name>` puts back the version kept before the last update session that changed the app, and keeps the
+  version it replaced, so a second `rollback` re-applies the update (see Versions and rollback). It takes the write
+  lock and refuses while the app is mounted on this Mac.
 - `unlock <name>` removes a write lock left by a Mac that is off or crashed, once it has not been refreshed for 15 min.
   A lock is never removed on its own.
 - `evict <name> --no-release` (iCloud) removes the bands from the Mac without restarting the iCloud Drive processes.
@@ -256,6 +294,13 @@ copies).
 - An update session cut short (crash, power loss, `unlock` of an abandoned lock) leaves the fingerprint of the old
   image, so the other Macs do not see the change: `verify <name>` reports the mismatch, and `verify <name> --deep`
   records the fingerprint of the image as it is, which the other Macs then see as an update.
+- On an rclone remote that cannot copy files by itself (SFTP, crypt…), the copy made before an update session
+  downloads and uploads the whole image.
+- An update session cut short leaves its copy of the image (`<name>/previous.new` on rclone drives,
+  `staging/<name>.previous` on the Mac otherwise) until the next update session replaces it. The version kept by the
+  update before no longer matches the image: `rollback` refuses it when a band it needs is missing.
+- A rollback, like an update, cannot see a read-only launch on another Mac, and a rollback cut short leaves the image
+  half rolled back: `verify <name>` reports it.
 - Apps with anti-cheat, or that check their install path, may refuse to run from a mounted image.
 - Run the app from `~/Applications`: launched from `~/Desktop` or `~/Documents`, every action hangs because macOS
   blocks the engine script.

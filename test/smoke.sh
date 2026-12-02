@@ -201,10 +201,43 @@ if [ "$BACKEND" = s3 ]; then
   check "verify --deep works while the drive is mounted" "$BIN" verify hello-world --deep
   check "verify --deep writes the fingerprint to the bucket" test -s "$BUCKET/hello-world/image.md5"
   check "pack checks the bucket for the name while the drive is mounted" "$BIN" pack "$SRC" --name second --band-mb 1
+  s3_v0=$(cat "$BUCKET/hello-world/image.md5")
   MNT=$("$BIN" mount hello-world --writable)
   echo update >"$MNT/Hello World.app/Contents/Resources/patched"
   check "a writable session ends while the drive is mounted" "$BIN" eject hello-world
   check "verify accepts the image changed by the writable session" "$BIN" verify hello-world
+  s3_v1=$(cat "$BUCKET/hello-world/image.md5")
+  s3_kept() {
+    local b n=0 total
+    total=$(ls "$BUCKET/hello-world/image/bands" | wc -l | tr -d ' ')
+    for b in $(ls "$BUCKET/hello-world/previous/image/bands"); do
+      ! cmp -s "$BUCKET/hello-world/previous/image/bands/$b" "$BUCKET/hello-world/image/bands/$b" || return 1
+      n=$((n + 1))
+    done
+    echo "$n of $total bands kept"
+    test "$n" -gt 0 -a "$n" -lt $((total / 2))
+  }
+  check "an update session keeps the previous version in the bucket" \
+    test "$(cat "$BUCKET/hello-world/previous/image.md5" 2>/dev/null)" = "$s3_v0"
+  check "the previous version in the bucket holds only the blocks the update changed" s3_kept
+  check "the copy made for the update session leaves the bucket" fails test -e "$BUCKET/hello-world/previous.new"
+  bucket_sum() { find "$BUCKET/hello-world/image" -type f -exec shasum {} + | sort | shasum; }
+  s3_before=$(bucket_sum)
+  "$BIN" mount hello-world --writable >/dev/null
+  "$BIN" eject hello-world >/dev/null 2>&1
+  check "an update session that changes nothing leaves the bucket as it was" test "$(bucket_sum)" = "$s3_before"
+  check "an update session that changes nothing keeps the saved version" \
+    test "$(cat "$BUCKET/hello-world/previous/image.md5")" = "$s3_v0"
+  check "rollback works on an S3 drive" "$BIN" rollback hello-world
+  check "rollback restores the fingerprint in the bucket" test "$(cat "$BUCKET/hello-world/image.md5")" = "$s3_v0"
+  check "rollback keeps the version it replaced in the bucket" \
+    test "$(cat "$BUCKET/hello-world/previous/image.md5")" = "$s3_v1"
+  check "verify accepts the rolled back image" "$BIN" verify hello-world
+  MNT=$("$BIN" mount hello-world)
+  check "the rolled back app no longer has the file the update added" fails test -e "$MNT/Hello World.app/Contents/Resources/patched"
+  check "the rolled back app reads correctly" cmp -s "$SRC/Contents/Resources/blob.bin" "$MNT/Hello World.app/Contents/Resources/blob.bin"
+  check "the engine finds the cache rclone keeps for an S3 drive" test "$(field 5)" -gt 19000
+  "$BIN" eject hello-world >/dev/null 2>&1
   check "the keychain is not read when the keys are in the environment" fails test -s "$WORK/keychain.log"
   echo "$pass checks passed"
   exit 0
@@ -301,8 +334,14 @@ check "set refuses a negative cache limit" fails "$BIN" set hello-world cache-li
 check "the refusal of a cache limit says how to write one" \
   sh -c '"$0" set hello-world cache-limit lots 2>&1 | grep -qF "cache-limit <size | none>"' "$BIN"
 check "the usage of set names the cache limit" sh -c '"$0" set hello-world nothing 2>&1 | grep -qF "cache-limit"' "$BIN"
-check "porcelain list gives 19 fields, the cache limit in the 17th, empty by default" \
-  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "19|"
+check "porcelain list gives 20 fields, the cache limit in the 17th, empty by default" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "20|"
+check "porcelain list gives no previous version before any update" test -z "$(field 20)"
+check "status says nothing about a previous version before any update" \
+  sh -c '! "$0" status hello-world | grep -q previous' "$BIN"
+check "rollback refuses an app without a previous version" fails "$BIN" rollback hello-world
+check "the refusal says no previous version is kept yet" \
+  sh -c '"$0" rollback hello-world 2>&1 | grep -q "no previous version"' "$BIN"
 if [ "$BACKEND" = folder ]; then
   check "set refuses a cache limit on a folder drive" fails "$BIN" set hello-world cache-limit 1G
   check "the refusal says the cache limit is for rclone drives" \
@@ -695,6 +734,116 @@ if [ "$BACKEND" = rclone ]; then
 fi
 "$BIN" set hello-world cache read >/dev/null
 
+PREVIOUS="$(stored_dir hello-world)/previous"
+SUMS="$(stored_dir hello-world)/image.md5"
+content_of() {
+  local mnt
+  mnt=$("$BIN" mount hello-world 2>/dev/null)
+  cp "$mnt/$BLOB" "$1"
+  "$BIN" eject hello-world >/dev/null 2>&1
+}
+update_here() {
+  local mnt
+  head -c 2000000 /dev/urandom >"$WORK/patch"
+  mnt=$("$BIN" mount hello-world --writable --discard-shadow)
+  dd if="$WORK/patch" of="$mnt/$BLOB" bs=1000000 seek=4 conv=notrunc 2>/dev/null
+  "$BIN" eject hello-world >/dev/null 2>&1
+}
+only_changed_bands_kept() {
+  local b n=0 total
+  total=$(ls "$(stored_bands)" | wc -l | tr -d ' ')
+  for b in $(ls "$PREVIOUS/image/bands"); do
+    if [ -f "$(stored_bands)/$b" ] && cmp -s "$PREVIOUS/image/bands/$b" "$(stored_bands)/$b"; then
+      echo "band $b is the same in both versions"
+      return 1
+    fi
+    n=$((n + 1))
+  done
+  echo "$n of $total bands kept"
+  test "$n" -gt 0 -a "$n" -lt $((total / 2))
+}
+same_file() { cmp "$1" "$2"; }
+has_previous_field() { test -n "$(field 20)"; }
+
+content_of "$WORK/v0.bin"
+v0_sums=$(cat "$SUMS")
+update_here
+content_of "$WORK/v1.bin"
+v1_sums=$(cat "$SUMS")
+check "the update changed the app" fails same_file "$WORK/v0.bin" "$WORK/v1.bin"
+check "an update session keeps the previous version on the drive" test -s "$PREVIOUS/image.md5"
+check "the previous version keeps the fingerprint of the image before the update" test "$(cat "$PREVIOUS/image.md5")" = "$v0_sums"
+check "the previous version holds only the blocks the update changed" only_changed_bands_kept
+check "the previous version keeps the other files of the image" \
+  test -f "$PREVIOUS/image/Info.plist" -a -f "$PREVIOUS/image/token"
+check "the copy made for the update session is gone once it ends" \
+  sh -c '! ls -d "$0"/previous.* "$1"/staging/hello-world.* 2>/dev/null | grep -q .' "$(stored_dir hello-world)" "$APPS_IN_DRIVE_HOME"
+check "porcelain list gives the size of the previous version in the 20th field" eventually has_previous_field
+check "status says a previous version is kept and how to go back to it" \
+  sh -c '"$0" status hello-world | grep previous | grep -q "rollback hello-world"' "$BIN"
+
+bands_before=$(bands_sum)
+"$BIN" mount hello-world --writable --discard-shadow >/dev/null
+"$BIN" eject hello-world >/dev/null 2>&1
+check "an update session that changes nothing leaves every block as it was" test "$(bands_sum)" = "$bands_before"
+check "an update session that changes nothing leaves the fingerprint as it was" test "$(cat "$SUMS")" = "$v1_sums"
+check "an update session that changes nothing keeps the version saved before" test "$(cat "$PREVIOUS/image.md5")" = "$v0_sums"
+check "an update session that changes nothing is not a new version for this Mac" \
+  sh -c '! "$0" status hello-world | grep -q "since this Mac last used it"' "$BIN"
+
+other mount hello-world >/dev/null 2>&1
+other eject hello-world >/dev/null 2>&1
+MNT=$("$BIN" mount hello-world)
+check "rollback refuses while the app is mounted on this Mac" fails "$BIN" rollback hello-world
+check "the refusal says to eject it first" sh -c '"$0" rollback hello-world 2>&1 | grep -q "eject"' "$BIN"
+"$BIN" eject hello-world >/dev/null 2>&1
+foreign_lock "$LOCK" "$(utc_now)"
+check "rollback refuses while another Mac writes the app" fails "$BIN" rollback hello-world
+check "the refusal names the Mac that writes it" sh -c '"$0" rollback hello-world 2>&1 | grep -q "Faraway Mac"' "$BIN"
+rm -f "$LOCK"
+check "a refused rollback leaves the image as it was" test "$(cat "$SUMS")" = "$v1_sums"
+
+write_here rolled
+check "rollback goes back to the previous version" "$BIN" rollback hello-world
+check "rollback restores the fingerprint of the previous version" test "$(cat "$SUMS")" = "$v0_sums"
+check "rollback leaves no write lock on the drive" fails test -e "$LOCK"
+check "rollback keeps the version it replaced, to go back to it" test "$(cat "$PREVIOUS/image.md5")" = "$v1_sums"
+check "the image matches its checksums after a rollback" "$BIN" verify hello-world
+MNT=$("$BIN" mount hello-world 2>/dev/null)
+check "rollback restores the exact old content" cmp "$WORK/v0.bin" "$MNT/$BLOB"
+check "rollback drops the local writes made against the newer version" fails test -e "$MNT/$HERE_FILE"
+if [ "$BACKEND" = rclone ]; then
+  check "rollback leaves no block of the newer version in the cache" cache_matches_drive
+fi
+"$BIN" eject hello-world >/dev/null 2>&1
+MNT=$(other mount hello-world 2>"$WORK/follow.log")
+check "another Mac follows the rollback" cmp "$WORK/v0.bin" "$MNT/$BLOB"
+check "the other Mac says the image changed on the drive" grep -q "changed on the drive" "$WORK/follow.log"
+other eject hello-world >/dev/null 2>&1
+
+"$BIN" rollback hello-world >/dev/null 2>&1
+check "a second rollback goes back to the version the first one replaced" test "$(cat "$SUMS")" = "$v1_sums"
+content_of "$WORK/again.bin"
+check "a second rollback restores the newer content" cmp "$WORK/v1.bin" "$WORK/again.bin"
+
+update_here
+content_of "$WORK/v2.bin"
+check "a second update replaces the saved version with the image before it" test "$(cat "$PREVIOUS/image.md5")" = "$v1_sums"
+check "the replaced saved version holds only the blocks the second update changed" only_changed_bands_kept
+"$BIN" rollback hello-world >/dev/null 2>&1
+content_of "$WORK/back.bin"
+check "rollback after the second update restores the content before it" cmp "$WORK/v1.bin" "$WORK/back.bin"
+"$BIN" rollback hello-world >/dev/null 2>&1
+
+v2_sums=$(cat "$SUMS")
+rm -f "$PREVIOUS/image/bands/$(ls "$PREVIOUS/image/bands" | head -n 1)"
+check "rollback refuses a previous version that misses a block" fails "$BIN" rollback hello-world
+check "the refusal says the previous version is incomplete" \
+  sh -c '"$0" rollback hello-world 2>&1 | grep -q incomplete' "$BIN"
+check "a refused incomplete rollback leaves the image as it was" test "$(cat "$SUMS")" = "$v2_sums"
+check "a refused incomplete rollback leaves no write lock" fails test -e "$LOCK"
+check "the usage names the rollback command" sh -c '"$0" help | grep -qF "rollback <name>"' "$BIN"
+
 SESSIONS="$APPS_IN_DRIVE_HOME/state/tally.sessions"
 session() { sed -n "$1p" "$SESSIONS" | cut -f"$2"; }
 last_session() { tail -n 1 "$SESSIONS" | cut -f"$1"; }
@@ -724,8 +873,8 @@ codesign --force --deep -s - "$WORK/src5/Hello World.app" >/dev/null 2>&1
 
 "$BIN" pack "$WORK/src5/Hello World.app" --name tally --band-mb 1 >/dev/null 2>&1
 check "an app never launched on this Mac has no session history" fails test -e "$SESSIONS"
-check "porcelain list gives 19 fields, the last launch empty before any session" \
-  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "tally" { print NF }')|$(field_of tally 18)$(field_of tally 19)" = "19|"
+check "porcelain list gives 20 fields, the last launch empty before any session" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "tally" { print NF }')|$(field_of tally 18)$(field_of tally 19)" = "20|"
 check "stats says when no session is recorded yet" sh -c '"$0" stats tally 2>&1 | grep -qi "no session"' "$BIN"
 APPS_IN_DRIVE_OPEN="$WORK/slow-open" "$BIN" run tally --wait >/dev/null 2>&1
 check "a session launched with run --wait leaves one line in the history" test "$(wc -l <"$SESSIONS" | tr -d ' ')" = 1
@@ -747,10 +896,16 @@ check "a mount alone is recorded too" well_formed 2
 check "a mount alone has no launch time" test -z "$(session 2 4)"
 check "a mount alone is recorded as a normal session" test "$(session 2 2)" = normal
 check "porcelain list keeps the launch time of the last launched session" test "$(field_of tally 18)" = "$(session 1 4)"
+tally_sums=$(cat "$(stored_dir tally)/image.md5")
 "$BIN" mount tally --writable --discard-shadow >/dev/null
 "$BIN" eject tally >/dev/null 2>&1
 check "a writable session is recorded with its kind" test "$(session 3 2)" = writable
 check "a writable session line is well formed" well_formed 3
+check "an update session that changes nothing leaves no previous version" fails test -e "$(stored_dir tally)/previous"
+check "an update session that changes nothing leaves no copy of the image behind" \
+  sh -c '! ls -d "$0"/previous* "$1"/staging/tally.* 2>/dev/null | grep -q .' "$(stored_dir tally)" "$APPS_IN_DRIVE_HOME"
+check "an update session that changes nothing keeps the fingerprint" test "$(cat "$(stored_dir tally)/image.md5")" = "$tally_sums"
+check "the porcelain list shows no previous version after it" test -z "$(field_of tally 20)"
 
 if [ "$BACKEND" = rclone ]; then
   "$BIN" evict tally >/dev/null 2>&1
