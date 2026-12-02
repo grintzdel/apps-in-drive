@@ -111,6 +111,12 @@ final class DriveStore {
     perform(app.name, label: label, ["set", app.name, "cache", keep ? "all" : "read"])
   }
 
+  func setCacheLimit(_ kb: Int64?, for app: DriveApp) {
+    let label = kb.map { "Keeping at most \(Bytes.text(kb: $0)) of \(app.displayName) on this Mac…" }
+      ?? "Removing the cache limit of \(app.displayName)…"
+    perform(app.name, label: label, ["set", app.name, "cache-limit", CacheLimit.argument(kb)])
+  }
+
   func setLauncher(_ launcher: URL?, for app: DriveApp) {
     perform(app.name, label: "Setting the launcher…", ["set", app.name, "launch", launcher?.path ?? ""])
   }

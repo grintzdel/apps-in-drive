@@ -190,6 +190,42 @@ import Testing
   }
 }
 
+@Suite struct CacheLimitTests {
+  private let row = "goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\t\t1\tread\t\t\t"
+
+  @Test func readsTheCacheLimitInKB() {
+    let app = Porcelain.apps(row + "\t2097152\n").first
+    #expect(app?.cacheLimitKB == 2_097_152)
+  }
+
+  @Test func readsAnEmptyCacheLimitAsNoLimit() {
+    let apps = Porcelain.apps(row + "\t\n")
+    #expect(apps.count == 1)
+    #expect(apps.first?.cacheLimitKB == nil)
+  }
+
+  @Test func readsTheOutputOfEnginesWithoutCacheLimit() {
+    let apps = Porcelain.apps(row + "\n")
+    #expect(apps.count == 1)
+    #expect(apps.first?.cacheLimitKB == nil)
+    #expect(apps.first?.hasFingerprint == true)
+  }
+
+  @Test func offersTheUsualLimits() {
+    #expect(CacheLimit.choicesKB(current: nil) == [1_048_576, 2_097_152, 5_242_880, 10_485_760, 20_971_520])
+    #expect(CacheLimit.choicesKB(current: 5_242_880) == CacheLimit.choicesKB(current: nil))
+  }
+
+  @Test func addsTheCurrentLimitWhenItIsNotAUsualOne() {
+    #expect(CacheLimit.choicesKB(current: 1_572_864) == [1_048_576, 1_572_864, 2_097_152, 5_242_880, 10_485_760, 20_971_520])
+  }
+
+  @Test func passesTheLimitToTheEngineInKB() {
+    #expect(CacheLimit.argument(2_097_152) == "2097152K")
+    #expect(CacheLimit.argument(nil) == "none")
+  }
+}
+
 @Suite struct MoveProgressTests {
   @Test func startsWithTheCopy() {
     #expect(MoveProgress().step == .copy)

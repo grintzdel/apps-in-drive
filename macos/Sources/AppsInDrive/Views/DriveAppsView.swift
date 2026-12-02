@@ -13,6 +13,8 @@ struct DriveAppsView: View {
   let onUpdate: (DriveApp) -> Void
   let onVerify: (DriveApp) -> Void
   let onKeepWhole: (DriveApp, Bool) -> Void
+  let limitsCache: Bool
+  let onCacheLimit: (DriveApp, Int64?) -> Void
   let onChooseLauncher: (DriveApp) -> Void
   let onClearLauncher: (DriveApp) -> Void
   let onAddApps: () -> Void
@@ -33,6 +35,7 @@ struct DriveAppsView: View {
           app: app, activity: activities[app.name], icon: icon(app),
           onLaunch: { onLaunch(app) }, onEject: { onEject(app) }, onEvict: { onEvict(app) },
           onUpdate: { onUpdate(app) }, onVerify: { onVerify(app) }, onKeepWhole: { onKeepWhole(app, $0) },
+          limitsCache: limitsCache, onCacheLimit: { onCacheLimit(app, $0) },
           onChooseLauncher: { onChooseLauncher(app) },
           onClearLauncher: { onClearLauncher(app) })
       }
@@ -63,6 +66,8 @@ struct DriveAppRow: View {
   let onUpdate: () -> Void
   let onVerify: () -> Void
   let onKeepWhole: (Bool) -> Void
+  let limitsCache: Bool
+  let onCacheLimit: (Int64?) -> Void
   let onChooseLauncher: () -> Void
   let onClearLauncher: () -> Void
 
@@ -126,6 +131,16 @@ struct DriveAppRow: View {
         Button("Eject", action: onEject).disabled(!app.isMounted)
         Button("Free up space on the Mac", action: onEvict).disabled(app.isMounted)
         Toggle("Keep the whole app on this Mac", isOn: Binding(get: { app.keepsWholeApp }, set: onKeepWhole))
+        if limitsCache {
+          Picker("Cache limit", selection: Binding(get: { app.cacheLimitKB }, set: onCacheLimit)) {
+            Text("No limit").tag(Int64?.none)
+            ForEach(CacheLimit.choicesKB(current: app.cacheLimitKB), id: \.self) { kb in
+              Text(Bytes.text(kb: kb)).tag(Int64?.some(kb))
+            }
+          }
+          .pickerStyle(.menu)
+          .disabled(app.keepsWholeApp)
+        }
         Divider()
         Button("Choose the app that opens it…", action: onChooseLauncher)
         if app.launcher != nil { Button("Open it directly", action: onClearLauncher) }

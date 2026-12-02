@@ -97,6 +97,8 @@ struct ContentView: View {
           drive.verify(app, installedCopy: macApps.apps.first { $0.bundleID != nil && $0.bundleID == app.bundleID }?.url)
         },
         onKeepWhole: { drive.setKeepsWholeApp($1, for: $0) },
+        limitsCache: drive.summary.map { $0.kind != "icloud" } ?? false,
+        onCacheLimit: { drive.setCacheLimit($1, for: $0) },
         onChooseLauncher: { app in
           if let url = chooseApp(message: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)") {
             drive.setLauncher(url, for: app)
