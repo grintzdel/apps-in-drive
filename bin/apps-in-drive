@@ -529,27 +529,34 @@ shrink_candidates() {
     <({ cat "$keep"; { grep -rlE '"Dirty": *true' "$meta" 2>/dev/null || true; } | sed 's#.*/##'; } | LC_ALL=C sort -u)
 }
 
+copy_startup_list() { if [ -f "$(profile_file "$1")" ]; then cat "$(profile_file "$1")"; fi >"$2"; }
+
+drop_shrink() { rm -f "$(shrink_marker "$1")" "$(shrink_marker "$1").startup"; }
+
 schedule_shrink() {
   local name=$1 session=$2 keep marker unseen=""
   marker=$(shrink_marker "$name")
   keep="$marker.keep"
-  if [ -f "$(profile_file "$name")" ]; then cat "$(profile_file "$name")" >"$keep"; else : >"$keep"; fi
+  copy_startup_list "$name" "$marker.startup.new"
+  cat "$marker.startup.new" >"$keep"
   # The NFS client serves a band the running drive already served from its own cache: rclone never sees that read.
   if [ "$session" = normal ]; then
     unseen=$(LC_ALL=C comm -23 <(read_since_drive_start "$name" | LC_ALL=C sort) <(LC_ALL=C sort "$keep"))
     if [ -n "$unseen" ]; then printf '%s\n' "$unseen" >>"$keep"; fi
   fi
-  if [ -n "$unseen" ] || [ -n "$(shrink_candidates "$name" "$keep")" ] || [ -n "$(limit_drops "$name" "$keep")" ]; then
+  if [ -n "$unseen" ] || [ -n "$(shrink_candidates "$name" "$keep")" ] ||
+    [ -n "$(limit_drops "$name" "$keep" "$marker.startup.new")" ]; then
+    mv "$marker.startup.new" "$marker.startup"
     mv "$keep" "$marker"
   else
-    rm -f "$keep"
+    rm -f "$keep" "$marker.startup.new"
   fi
 }
 
 tag() { awk -v t="$1" '{ print t "\t" $0 }'; }
 
 limit_drops() {
-  local name=$1 keep=$2 limit data meta
+  local name=$1 keep=$2 startup=$3 limit data meta
   limit=$(cache_limit "$name")
   data="$(cache_data_dir "$name")/image/bands"
   meta="$(cache_meta_dir "$name")/image/bands"
@@ -557,7 +564,7 @@ limit_drops() {
   {
     shrink_candidates "$name" "$keep" | tag drop
     { grep -rlE '"Dirty": *true' "$meta" 2>/dev/null || true; } | sed 's#.*/##' | tag dirty
-    if [ -f "$(profile_file "$name")" ]; then tag startup <"$(profile_file "$name")"; fi
+    if [ -f "$startup" ]; then tag startup <"$startup"; fi
     cache_atimes "$name" | tag atime
     find "$data" -type f -exec stat -f 'size%t%b%t%N' {} + 2>/dev/null
   } | awk -F'\t' '
@@ -578,7 +585,13 @@ schedule_limit() {
   marker=$(shrink_marker "$name")
   [ ! -f "$marker" ] || return 0
   { find "$(cache_data_dir "$name")/image/bands" -type f 2>/dev/null || true; } | sed 's#.*/##' >"$marker.keep"
-  if [ -n "$(limit_drops "$name" "$marker.keep")" ]; then mv "$marker.keep" "$marker"; else rm -f "$marker.keep"; fi
+  copy_startup_list "$name" "$marker.startup.new"
+  if [ -n "$(limit_drops "$name" "$marker.keep" "$marker.startup.new")" ]; then
+    mv "$marker.startup.new" "$marker.startup"
+    mv "$marker.keep" "$marker"
+  else
+    rm -f "$marker.keep" "$marker.startup.new"
+  fi
 }
 
 apply_shrink() {
@@ -586,18 +599,18 @@ apply_shrink() {
   marker=$(shrink_marker "$name")
   [ -f "$marker" ] || return 0
   if [ "$(cache_rule "$name")" = all ]; then
-    rm -f "$marker"
+    drop_shrink "$name"
     return 0
   fi
   data="$(cache_data_dir "$name")/image/bands"
   meta="$(cache_meta_dir "$name")/image/bands"
   bands=$(shrink_candidates "$name" "$marker")
-  over=$(limit_drops "$name" "$marker")
+  over=$(limit_drops "$name" "$marker" "$marker.startup")
   n=$(printf '%s' "$bands" | count_lines)
   m=$(printf '%s' "$over" | count_lines)
   printf '%s\n%s\n' "$bands" "$over" | awk -v d="$data" -v m="$meta" 'NF { print d "/" $0; print m "/" $0 }' |
     tr '\n' '\0' | xargs -0 rm -f --
-  rm -f "$marker"
+  drop_shrink "$name"
   [ "$n" = 0 ] || info "$name: $n blocks the app did not read left the cache"
   [ "$m" = 0 ] || info "$name: $m more blocks left the cache to keep it under its limit of $(human_kb "$(cache_limit "$name")")"
 }
@@ -1274,7 +1287,7 @@ cmd_set() {
         all)
           mkdir -p "$APPS_IN_DRIVE_HOME/state"
           printf 'all\n' >"$(cache_rule_file "$name")"
-          rm -f "$(shrink_marker "$name")"
+          drop_shrink "$name"
           ;;
         *) die "usage: apps-in-drive set <name> cache <read | all>" ;;
       esac
@@ -1370,7 +1383,7 @@ evict_rclone_cache() {
   before=$(local_kb "$name")
   stop_idle_drive
   rm -rf -- "$(cache_data_dir "$name")" "$(cache_meta_dir "$name")"
-  rm -f "$(shrink_marker "$name")"
+  drop_shrink "$name"
   drive_unlock
   info "$(human_kb "$before") removed from the Mac"
 }
@@ -1499,7 +1512,7 @@ cmd_use() {
   esac
   stop_idle_drive
   if uses_rclone; then apply_pending_shrinks; fi
-  rm -f "$APPS_IN_DRIVE_HOME"/state/*.shrink
+  rm -f "$APPS_IN_DRIVE_HOME"/state/*.shrink "$APPS_IN_DRIVE_HOME"/state/*.shrink.startup
   mkdir -p "$APPS_IN_DRIVE_HOME"
   rm -f "$APPS_IN_DRIVE_HOME/remote"
   if [ "$target" = icloud ]; then

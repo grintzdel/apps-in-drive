@@ -143,6 +143,11 @@ none_cached() {
 }
 non_startup_band() { comm -23 <(ls "$(stored_bands)" | sort) <(sort "$(stored_dir hello-world)/startup-bands") | sed -n "$1p"; }
 read_band() { cat "$APPS_IN_DRIVE_ROOT/hello-world/image/bands/$1" >/dev/null; }
+bands_kb() {
+  local dir
+  dir=$(find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/hello-world/image/bands" -type d)
+  (cd "$dir" && stat -f '%b' "$@") | awk '{ kb += int(($1 + 1) / 2) } END { print kb }'
+}
 read_blob_tail() {
   local mnt
   mnt=$("$BIN" mount hello-world)
@@ -381,7 +386,9 @@ if [ "$BACKEND" = rclone ]; then
   for b in $older; do read_band "$b"; done
   sleep 2
   for b in $newer; do read_band "$b"; done
-  limit=$(((startup_n + 2) * 1024 + 512))
+  check "the blocks read first take space in the cache" \
+    test "$(bands_kb $(non_startup_band 2))" -gt 1 -a "$(bands_kb $(non_startup_band 3))" -gt 1
+  limit=$(($(bands_kb $(cat "$(stored_dir hello-world)/startup-bands") $newer) + 1))
   "$BIN" set hello-world cache-limit "${limit}K" >/dev/null 2>&1
   check "a lower cache limit applies at once when the drive is idle" under_limit hello-world "$limit"
   check "the cache limit keeps the startup blocks first, even read long ago" all_startup_cached hello-world
