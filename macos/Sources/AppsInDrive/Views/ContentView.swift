@@ -100,6 +100,7 @@ struct ContentView: View {
         limitsCache: drive.summary.map { $0.kind != "icloud" } ?? false,
         onCacheLimit: { drive.setCacheLimit($1, for: $0) },
         onRollback: drive.rollback,
+        onKeepChanges: drive.keepChanges,
         onChooseLauncher: { app in
           if let url = chooseApp(message: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)") {
             drive.setLauncher(url, for: app)

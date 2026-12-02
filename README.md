@@ -166,6 +166,25 @@ update can be undone with `apps-in-drive rollback <name>`, or **Roll back to pre
   rolled back version keeps its cache: the image is again, byte for byte, the one it knows.
 - `status <name>` shows the size of the previous version.
 
+### Changes made on this Mac
+
+A launcher that updates its game during a normal session (the Riot Client patching League of Legends) writes the
+update into this Mac's local writes (the shadow file): this Mac sees the new version, the image on the drive and the
+other Macs do not, and an update session would drop it. `apps-in-drive keep-changes <name>`, or **Put them on the
+drive…** in the row of an app whose local writes reach 256 MB (also **Put this Mac's changes on the drive…** in the
+**…** menu), puts them on the drive without downloading the update again:
+
+- With the app ejected, the image is mounted twice, read-only: with the local writes and without. The files added,
+  changed (size, dates, permissions) or removed between the two are listed, and the changed ones are copied aside on
+  this Mac, which needs as much free space as they take.
+- An update session then writes them into the image: removals first, then the new folders and files, then folder
+  permissions. As with any update session, the version before is kept for `rollback`, and the other Macs follow the
+  new version at their next launch.
+- The local writes are deleted once the session ends: they are in the image now. With nothing changed, the image is
+  left as it was.
+- It is refused while the app is mounted, while another Mac holds its write lock, and after another Mac updated or
+  rolled back the app: the local writes were made against an older image.
+
 ### Session statistics
 
 Each session (from `run` or `mount` to `eject`) adds one line to `state/<name>.sessions` on this Mac, which keeps the
@@ -223,6 +242,7 @@ bin/apps-in-drive run goland                       # mounts the image and launch
 bin/apps-in-drive run goland --wait                # same, then unmounts once the app and its launcher quit
 bin/apps-in-drive run goland --update              # update session: the app updates itself into the image
 bin/apps-in-drive rollback goland                  # back to the version before the last update (again: undo it)
+bin/apps-in-drive keep-changes lol                 # put what the launcher patched on this Mac on the drive
 bin/apps-in-drive eject goland                     # unmounts, records the bands read, shrinks the cache
 bin/apps-in-drive evict goland                     # frees local space
 bin/apps-in-drive status goland

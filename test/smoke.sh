@@ -511,6 +511,40 @@ check "the Mac that made an update does not treat its next launch as a first lau
   test "$(tail -n 1 "$APPS_IN_DRIVE_HOME/state/hello-world.sessions" | cut -f2)" = normal
 check "a writable session keeps the fingerprint in step with the image" "$BIN" verify hello-world
 
+RES="Hello World.app/Contents/Resources"
+MNT=$("$BIN" mount hello-world)
+echo patched-by-the-launcher >"$MNT/$RES/added-by-launcher"
+xattr -w io.apps-in-drive.test launcher "$MNT/$RES/added-by-launcher"
+rm "$MNT/$RES/patched"
+mkdir "$MNT/$RES/empty dir"
+ln -s blob.bin "$MNT/$RES/new link"
+chmod 600 "$MNT/$RES/lib/v1/data"
+check "keep-changes refuses while the app is mounted" fails "$BIN" keep-changes hello-world
+"$BIN" eject hello-world >/dev/null
+before_keep=$(bands_sum)
+check "status says the local writes can go to the drive" \
+  sh -c '"$0" status hello-world | grep -qF "apps-in-drive keep-changes hello-world"' "$BIN"
+check "keep-changes puts the changes made on this Mac into the image on the drive" "$BIN" keep-changes hello-world
+check "keep-changes drops the local writes once they are on the drive" \
+  fails test -e "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
+check "keep-changes writes into the drive image" test "$(bands_sum)" != "$before_keep"
+check "keep-changes leaves nothing behind in the staging folder" fails test -e "$APPS_IN_DRIVE_HOME/staging/hello-world.changes"
+check "keep-changes keeps the fingerprint in step with the image" "$BIN" verify hello-world
+check "keep-changes keeps the version before it on the drive" test -n "$(field 20)"
+MNT=$("$BIN" mount hello-world)
+check "a file the app added on this Mac is in the image" grep -qx patched-by-the-launcher "$MNT/$RES/added-by-launcher"
+check "the extended attributes of a file the app added are kept" \
+  sh -c 'xattr -p io.apps-in-drive.test "$0" | grep -qx launcher' "$MNT/$RES/added-by-launcher"
+check "a file the app removed on this Mac is gone from the image" fails test -e "$MNT/$RES/patched"
+check "an empty folder the app made on this Mac is in the image" test -d "$MNT/$RES/empty dir"
+check "a symlink the app made on this Mac stays a symlink" test "$(readlink "$MNT/$RES/new link")" = blob.bin
+check "a permission the app changed on this Mac is in the image" test "$(stat -f %Lp "$MNT/$RES/lib/v1/data")" = 600
+check "the files the app did not touch are unchanged" cmp -s "$SRC/Contents/Resources/blob.bin" "$MNT/$RES/blob.bin"
+"$BIN" eject hello-world >/dev/null
+before_keep=$(bands_sum)
+check "keep-changes with nothing changed on this Mac succeeds" "$BIN" keep-changes hello-world
+check "keep-changes with nothing changed leaves the image as it was" test "$(bands_sum)" = "$before_keep"
+
 mkdir -p "$WORK/apps/Taken.app"
 check "link refuses to replace a real app" fails "$BIN" link hello-world "$WORK/apps/Taken.app"
 "$BIN" link hello-world "$WORK/apps/Hello World.app" >/dev/null
