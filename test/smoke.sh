@@ -646,7 +646,7 @@ check "status no longer says the image changed once this Mac used it" \
   sh -c '! "$0" status hello-world | grep -q "since this Mac last used it"' "$BIN"
 
 write_here kept
-cached=$(cached_bands hello-world)
+if [ "$BACKEND" = rclone ]; then cached=$(cached_bands hello-world); fi
 MNT=$("$BIN" mount hello-world 2>"$WORK/follow.log")
 check "without an update elsewhere the local writes are kept" grep -qx kept "$MNT/$HERE_FILE"
 check "without an update elsewhere the mount says nothing about it" fails grep -q "local writes" "$WORK/follow.log"
