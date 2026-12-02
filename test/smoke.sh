@@ -110,6 +110,13 @@ cached_outside_startup() {
     <(sort "$(stored_dir "$1")/startup-bands" 2>/dev/null) | wc -l | tr -d ' '
 }
 startup_count() { wc -l <"$(stored_dir "$1")/startup-bands" 2>/dev/null | tr -d ' ' || echo 0; }
+shrunk_to_startup() {
+  printf 'cached %s of %s bands, %s outside the startup list (%s)\n' "$(cached_bands "$1")" "$total_bands" \
+    "$(cached_outside_startup "$1")" "$(tr '\n' ' ' <"$(stored_dir "$1")/startup-bands" 2>/dev/null)"
+  find "$APPS_IN_DRIVE_HOME/cache/vfsMeta" -path "*/$1/image/bands/*" -type f -exec grep -H '"ATime"' {} + | sed 's#.*/##'
+  ls -lT "$APPS_IN_DRIVE_HOME/state" | grep -E 'drive.started|shrink'
+  test "$(cached_outside_startup "$1")" = 0 -a "$(cached_bands "$1")" -lt "$total_bands"
+}
 read_blob_tail() {
   local mnt
   mnt=$("$BIN" mount hello-world)
@@ -263,9 +270,10 @@ if [ "$BACKEND" = rclone ]; then
   read_blob_tail
   check "back to the default rule, a session keeps the cached blocks whose reads the drive may not have seen" \
     test "$(cached_bands hello-world)" = "$total_bands"
+  check "the drive stops after that session so the next one sees what the app reads" \
+    fails sh -c 'mount | grep -qF " on $0 ("' "$APPS_IN_DRIVE_ROOT"
   read_blob_tail
-  check "the next session shrinks the cache to what the app read" \
-    test "$(cached_outside_startup hello-world)" = 0 -a "$(cached_bands hello-world)" -lt "$total_bands"
+  check "the next session shrinks the cache to what the app read" shrunk_to_startup hello-world
   MNT=$("$BIN" mount hello-world)
   cached=$(cached_bands hello-world)
   tail -c 3000000 "$MNT/Hello World.app/Contents/Resources/blob.bin" >/dev/null
