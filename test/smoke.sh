@@ -16,7 +16,17 @@ case $BACKEND in
     unset APPS_IN_DRIVE_REMOTE APPS_IN_DRIVE_ROOT
     APPS_IN_DRIVE_ROOT="$APPS_IN_DRIVE_HOME/drive"
     ;;
-  *) echo "usage: $0 [folder|rclone]" >&2; exit 2 ;;
+  s3)
+    mkdir -p "$WORK/s3/apps" "$WORK/fakebin" "$APPS_IN_DRIVE_HOME"
+    printf '#!/bin/sh\necho "$*" >>"%s/keychain.log"\nexit 44\n' "$WORK" >"$WORK/fakebin/security"
+    chmod +x "$WORK/fakebin/security"
+    : >"$WORK/rclone.conf"
+    export PATH="$WORK/fakebin:$PATH" RCLONE_CONFIG="$WORK/rclone.conf"
+    export APPS_IN_DRIVE_ACCESS_KEY_ID=smoke-key APPS_IN_DRIVE_SECRET_ACCESS_KEY=smoke-secret
+    unset APPS_IN_DRIVE_REMOTE APPS_IN_DRIVE_ROOT
+    APPS_IN_DRIVE_ROOT="$APPS_IN_DRIVE_HOME/drive"
+    ;;
+  *) echo "usage: $0 [folder|rclone|s3]" >&2; exit 2 ;;
 esac
 
 cleanup() {
@@ -34,6 +44,8 @@ cleanup() {
   done
   [ "$BACKEND" = rclone ] && umount "$WORK/other-mac/drive" 2>/dev/null || true
   [ "$BACKEND" = rclone ] && umount "$APPS_IN_DRIVE_ROOT" 2>/dev/null || true
+  [ "$BACKEND" = s3 ] && umount "$APPS_IN_DRIVE_ROOT" 2>/dev/null || true
+  [ -n "${S3_PID:-}" ] && kill "$S3_PID" 2>/dev/null || true
   case "$WORK" in */apps-in-drive-test.*) rm -rf -- "$WORK" ;; esac
 }
 trap cleanup EXIT
@@ -114,6 +126,37 @@ check "no variable name runs into a non-ASCII character (bash 3.2 reads it as pa
 mkdir -p "$WORK/src"
 make_fake_app "$WORK/src"
 SRC="$WORK/src/Hello World.app"
+
+if [ "$BACKEND" = s3 ]; then
+  rclone serve s3 --auth-key smoke-key,smoke-secret --addr 127.0.0.1:0 --log-file "$WORK/s3.log" "$WORK/s3" &
+  S3_PID=$!
+  S3_PORT=""
+  for i in $(seq 1 50); do
+    S3_PORT=$(sed -n 's|.*Starting s3 server on \[http://127\.0\.0\.1:\([0-9]*\)/\].*|\1|p' "$WORK/s3.log" 2>/dev/null) || true
+    [ -z "$S3_PORT" ] || break
+    sleep 0.2
+  done
+  check "the local S3 server starts" test -n "$S3_PORT"
+  printf 'provider=s3\nendpoint=http://127.0.0.1:%s\nregion=us-east-1\nbucket=apps\ncache_max=1G\n' "$S3_PORT" \
+    >"$APPS_IN_DRIVE_HOME/drive.conf"
+  BUCKET="$WORK/s3/apps"
+  "$BIN" pack "$SRC" --band-mb 1 >/dev/null
+  check "pack stores the image in the S3 bucket" test -f "$BUCKET/hello-world/image/Info.plist"
+  check "pack puts the fingerprint in the bucket" test -s "$BUCKET/hello-world/image.md5"
+  check "the drive stays mounted after pack" sh -c 'mount | grep -qF " on $0 ("' "$APPS_IN_DRIVE_ROOT"
+  check "verify reads the fingerprint from the bucket while the drive is mounted" "$BIN" verify hello-world
+  rm "$BUCKET/hello-world/image.md5"
+  check "verify --deep works while the drive is mounted" "$BIN" verify hello-world --deep
+  check "verify --deep writes the fingerprint to the bucket" test -s "$BUCKET/hello-world/image.md5"
+  check "pack checks the bucket for the name while the drive is mounted" "$BIN" pack "$SRC" --name second --band-mb 1
+  MNT=$("$BIN" mount hello-world --writable)
+  echo update >"$MNT/Hello World.app/Contents/Resources/patched"
+  check "a writable session ends while the drive is mounted" "$BIN" eject hello-world
+  check "verify accepts the image changed by the writable session" "$BIN" verify hello-world
+  check "the keychain is not read when the keys are in the environment" fails test -s "$WORK/keychain.log"
+  echo "$pass checks passed"
+  exit 0
+fi
 
 mkdir -p "$APPS_IN_DRIVE_HOME/shadows" "$APPS_IN_DRIVE_HOME/state"
 echo stale >"$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
