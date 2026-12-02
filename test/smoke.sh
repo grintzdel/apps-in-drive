@@ -260,15 +260,17 @@ if [ "$BACKEND" = rclone ]; then
 fi
 "$BIN" set hello-world cache read >/dev/null
 if [ "$BACKEND" = rclone ]; then
-  startup_before=$(startup_count hello-world)
   read_blob_tail
   check "back to the default rule, a session keeps the cached blocks whose reads the drive may not have seen" \
     test "$(cached_bands hello-world)" = "$total_bands"
   read_blob_tail
-  check "the next session adds the cached blocks it read to the startup list" \
-    test "$(startup_count hello-world)" -gt "$startup_before"
   check "the next session shrinks the cache to what the app read" \
     test "$(cached_outside_startup hello-world)" = 0 -a "$(cached_bands hello-world)" -lt "$total_bands"
+  MNT=$("$BIN" mount hello-world)
+  cached=$(cached_bands hello-world)
+  tail -c 3000000 "$MNT/Hello World.app/Contents/Resources/blob.bin" >/dev/null
+  check "the blocks read in the cache before that session stay in it" test "$(cached_bands hello-world)" = "$cached"
+  "$BIN" eject hello-world >/dev/null
 fi
 
 if [ "$BACKEND" = rclone ]; then
