@@ -86,7 +86,7 @@ struct DriveAppRow: View {
   }
 
   private var openState: Bool? {
-    if case .opening(let isOpen) = activity { return isOpen }
+    if case .opening(let isOpen, _, _) = activity { return isOpen }
     return nil
   }
 
@@ -124,6 +124,7 @@ struct DriveAppRow: View {
           }
         }
         if case .working(let label, let detail) = activity { ActivityLine(label: label, detail: detail) }
+        if case .opening(false, let download?, let label) = activity { DownloadLine(download: download, label: label) }
       }
       Spacer()
       switch openState {
@@ -240,6 +241,20 @@ struct ActivityLine: View {
       if let detail {
         Text(detail).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
       }
+    }
+  }
+}
+
+struct DownloadLine: View {
+  let download: DownloadProgress
+  let label: String?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(label ?? "Downloading what the app reads before it opens").font(.callout)
+      ProgressView(value: download.fraction ?? 0).progressViewStyle(.linear)
+      Text("\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024)) · \(TimeLeft.text(seconds: download.secondsLeft))")
+        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
     }
   }
 }

@@ -445,14 +445,20 @@ if [ "$BACKEND" = rclone ]; then
   limit=$(((startup_n + 3) * 1024 + 512))
   "$BIN" set hello-world cache-limit "${limit}K" >/dev/null 2>&1
   "$BIN" evict hello-world >/dev/null 2>&1
-  "$BIN" prefetch hello-world >/dev/null 2>&1
+  "$BIN" prefetch hello-world >/dev/null 2>"$WORK/prefetch.log"
   check "a full download under a cache limit keeps at most the limit" under_limit hello-world "$limit"
+  check "a download prints no progress lines unless the app asks for steps" fails grep -q '^@progress' "$WORK/prefetch.log"
   check "a full download under a cache limit keeps the startup blocks" all_startup_cached hello-world
 
   "$BIN" evict hello-world >/dev/null 2>&1
   rm -f "$APPS_IN_DRIVE_HOME/state/hello-world.verified"
-  "$BIN" mount hello-world >/dev/null 2>"$WORK/first-launch.log"
+  APPS_IN_DRIVE_STEPS=1 "$BIN" mount hello-world >/dev/null 2>"$WORK/first-launch.log"
   check "a first launch under a cache limit downloads no more than the limit" under_limit hello-world "$limit"
+  check "a first launch reports its download from zero" grep -qE '^@progress done=0 total=[1-9][0-9]*$' "$WORK/first-launch.log"
+  check "a first launch reports its download until it is complete" \
+    awk -F'[ =]' '/^@progress / { d = $3; t = $5 } END { exit !(t > 0 && d == t) }' "$WORK/first-launch.log"
+  check "a first launch reports its download as it goes" \
+    test "$(grep -c '^@progress ' "$WORK/first-launch.log")" -gt 2
   check "a first launch under a cache limit downloads the startup blocks first" all_startup_cached hello-world
   check "a first launch says when the cache cannot hold the whole app" grep -q "only .* fit in the cache" "$WORK/first-launch.log"
   "$BIN" eject hello-world >/dev/null

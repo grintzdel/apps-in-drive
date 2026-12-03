@@ -776,8 +776,30 @@ hydrate_list() {
   n=$(printf '%s\n' "$todo" | count_lines)
   info "$label: $n bands, $APPS_IN_DRIVE_PARALLEL in parallel…"
   start=$SECONDS
-  printf '%s\n' "$todo" | tr '\n' '\0' | xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" cat >/dev/null
+  if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then
+    printf '%s\n' "$todo" | hydrate_with_progress
+  else
+    printf '%s\n' "$todo" | tr '\n' '\0' | xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" cat >/dev/null
+  fi
   info "  done in $((SECONDS - start)) s"
+}
+
+hydrate_with_progress() {
+  local list sizes
+  list=$(mktemp "${TMPDIR:-/tmp}/apps-in-drive-hydrate.XXXXXX")
+  sizes="$list.sizes"
+  cat >"$list"
+  tr '\n' '\0' <"$list" | xargs -0 stat -f '%z%t%N' >"$sizes"
+  tr '\n' '\0' <"$list" |
+    xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" sh -c 'cat -- "$@" >/dev/null && printf "%s\n" "$@"' sh |
+    awk -v sizes="$sizes" '
+      BEGIN {
+        while ((getline l < sizes) > 0) { i = index(l, "\t"); n = substr(l, 1, i - 1) + 0; size[substr(l, i + 1)] = n; total += n }
+        report(0)
+      }
+      total > 0 { done += size[$0]; pct = int(done * 100 / total); if (pct != last) report(pct) }
+      function report(p) { last = p; printf "@progress done=%d total=%d\n", done, total > "/dev/stderr"; fflush("/dev/stderr") }'
+  rm -f "$list" "$sizes"
 }
 
 prefetch_cap_kb() {
