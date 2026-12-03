@@ -25,7 +25,7 @@ order of magnitude, not a duration. Each item has an issue on
 **GitHub repo**: [grintzdel/apps-in-drive](https://github.com/grintzdel/apps-in-drive).
 
 - Private for now, made public with the 0.2 release.
-- License (MIT or Apache-2.0), contributing guide, issue templates.
+- MIT license, contributing guide, issue templates.
 - Automated tests on a macOS machine on every change: the script tests and the Swift tests, against a local drive.
 
 **Distribution.**
@@ -116,9 +116,10 @@ the interface is not redone twice. At the end, the landing page gets screenshots
 | 1.0     | Phase 4: native engine                                    |
 | 1.x     | Phases 5 and 6                                            |
 
-## Decisions to make
+## Decisions
 
-- **Audience**: gamers, developers with big IDEs, or both? It changes the interface (game library or space management
-  tool) and the landing page message.
-- **Minimum macOS version**: FSKit requires macOS 15.4 or later for phase 4.
-- **License**: MIT or Apache-2.0.
+- **Audience** (2026-12-03): gamers first. Games take tens of GB on small Mac SSDs; the interface is a game library and
+  the landing page talks about games. The engine stays generic, so IDEs and other big apps keep working.
+- **Minimum macOS version** (2026-12-03): macOS 15, what the app declares and CI tests. Phase 4 raises it to 15.4 for
+  FSKit.
+- **License** (2026-12-03): MIT.
