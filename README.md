@@ -12,6 +12,8 @@ It has two parts:
 
 ## Install
 
+Requires macOS 15 or later.
+
 ```bash
 brew install rclone              # not needed for iCloud Drive
 macos/build.sh --install         # builds "Apps in Drive" into ~/Applications
@@ -359,3 +361,7 @@ bucket. The same tests run on GitHub Actions for every change. See [CONTRIBUTING
 ## Roadmap
 
 See [ROADMAP.md](ROADMAP.md) and the [issues](https://github.com/grintzdel/apps-in-drive/issues).
+
+## License
+
+[MIT](LICENSE).
