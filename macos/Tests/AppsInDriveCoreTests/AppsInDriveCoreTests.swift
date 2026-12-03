@@ -743,6 +743,46 @@ import Testing
   }
 }
 
+@Suite struct RcloneBytesTests {
+  @Test func readsTheBytesOfAnRcloneStatsLine() {
+    let line = "2026/11/30 23:12:00 NOTICE:    5.234 GiB / 11.477 GiB, 45%, 22.131 MiB/s, ETA 4m48s"
+    let bytes = RcloneProgress.bytes(in: line)
+    #expect(bytes?.done == 5_619_964_707)
+    #expect(bytes?.total == 12_323_334_914)
+  }
+
+  @Test func readsPlainBytesAndKibibytes() {
+    let bytes = RcloneProgress.bytes(in: "2026/11/30 23:12:00 NOTICE:   512 B / 2.500 KiB, 20%, 0 B/s, ETA -")
+    #expect(bytes?.done == 512)
+    #expect(bytes?.total == 2560)
+  }
+
+  @Test func findsNoBytesInOtherLines() {
+    #expect(RcloneProgress.bytes(in: "Uploading to r2:apps-in-drive/teamfight-tactics…") == nil)
+  }
+}
+
+@Suite struct MoveTimeLeftTests {
+  let start = Date(timeIntervalSinceReferenceDate: 0)
+
+  @Test func estimatesTheUploadTimeLeft() {
+    var progress = MoveProgress()
+    progress.read("@upload", at: start)
+    progress.read("2026/11/30 23:12:00 NOTICE:   0 B / 10 MiB, 0%, 0 B/s, ETA -", at: start)
+    progress.read("2026/11/30 23:12:10 NOTICE:   1 MiB / 10 MiB, 10%, 102.400 KiB/s, ETA 1m30s", at: start.addingTimeInterval(10))
+    #expect(progress.transfer?.secondsLeft == 90)
+    #expect(progress.transfer?.totalBytes == 10_485_760)
+  }
+
+  @Test func hasNoTransferOutsideTheUpload() {
+    var progress = MoveProgress()
+    progress.read("@upload", at: start)
+    progress.read("2026/11/30 23:12:00 NOTICE:   1 MiB / 10 MiB, 10%, 0 B/s, ETA -", at: start)
+    progress.read("@verify", at: start)
+    #expect(progress.transfer == nil)
+  }
+}
+
 @Suite struct FailedCheckTests {
   private let row = "goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\t2026-12-01T10:00:00\t1\tread\t\t\t\t\t3.4\t12800\t"
 

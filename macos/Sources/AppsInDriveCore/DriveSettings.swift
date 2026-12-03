@@ -108,6 +108,23 @@ public enum RcloneProgress {
     let digits = line[match].filter(\.isNumber)
     return Double(digits).map { $0 / 100 }
   }
+
+  public static func bytes(in line: String) -> (done: Int64, total: Int64)? {
+    let size = #"([0-9.]+) (B|KiB|MiB|GiB|TiB)"#
+    guard line.contains("NOTICE:"),
+      let regex = try? NSRegularExpression(pattern: size + " / " + size + ","),
+      let match = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line))
+    else { return nil }
+    func value(_ number: Int, _ unit: Int) -> Int64? {
+      guard let n = Range(match.range(at: number), in: line).flatMap({ Double(line[$0]) }),
+        let u = Range(match.range(at: unit), in: line).map({ String(line[$0]) }),
+        let power = ["B", "KiB", "MiB", "GiB", "TiB"].firstIndex(of: u)
+      else { return nil }
+      return Int64((n * pow(1024, Double(power))).rounded())
+    }
+    guard let done = value(1, 2), let total = value(3, 4) else { return nil }
+    return (done, total)
+  }
 }
 
 public struct ImportedS3Remote: Equatable, Sendable {

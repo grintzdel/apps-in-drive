@@ -24,6 +24,11 @@ public struct DownloadProgress: Equatable, Sendable {
   @discardableResult
   public mutating func read(_ line: String, at now: Date = Date()) -> Bool {
     guard let (done, total) = Self.parse(line) else { return false }
+    record(done: done, total: total, at: now)
+    return true
+  }
+
+  public mutating func record(done: Int64, total: Int64, at now: Date = Date()) {
     doneBytes = done
     totalBytes = total
     samples.append(Sample(at: now, bytes: done))
@@ -31,7 +36,6 @@ public struct DownloadProgress: Equatable, Sendable {
       samples.removeFirst(firstKept)
     }
     show(estimate(at: now), at: now)
-    return true
   }
 
   public static func label(in line: String) -> String? {

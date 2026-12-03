@@ -18,15 +18,22 @@ public struct MoveProgress: Equatable, Sendable {
 
   public private(set) var step: Step = .copy
   public private(set) var fraction: Double?
+  public private(set) var transfer: DownloadProgress?
 
   public init() {}
 
-  public mutating func read(_ line: String) {
+  public mutating func read(_ line: String, at now: Date = Date()) {
     if line.hasPrefix("@"), let next = Step(rawValue: String(line.dropFirst())) {
       step = next
       fraction = nil
+      transfer = nil
     } else if step == .upload, let value = RcloneProgress.fraction(in: line) {
       fraction = value
+      if let bytes = RcloneProgress.bytes(in: line), bytes.total > 0 {
+        var next = transfer ?? DownloadProgress()
+        next.record(done: bytes.done, total: bytes.total, at: now)
+        transfer = next
+      }
     }
   }
 

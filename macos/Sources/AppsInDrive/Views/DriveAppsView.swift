@@ -224,7 +224,10 @@ struct MoveRow: View {
         } else {
           ProgressView().progressViewStyle(.linear)
         }
-        if let detail {
+        if let transfer = progress.transfer {
+          Text("\(Bytes.text(kb: transfer.doneBytes / 1024)) of \(Bytes.text(kb: transfer.totalBytes / 1024)) · \(TimeLeft.text(seconds: transfer.secondsLeft))")
+            .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        } else if let detail {
           Text(detail).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
         }
       }
