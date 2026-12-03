@@ -3,31 +3,52 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: [site/**, .github/workflows/site.yml]
+    paths: [site/**, README.md, SECURITY.md, docs/**, .github/workflows/site.yml]
+  pull_request:
+    paths: [site/**, README.md, SECURITY.md, docs/**, .github/workflows/site.yml]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pandoc
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq pandoc
+      - name: Build the documentation pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: site/build-docs.sh
+      - name: Check the pages
+        run: |
+          for page in index compatibility providers security changelog; do
+            test -s "site/docs/$page.html" || { echo "missing site/docs/$page.html"; exit 1; }
+          done
+          ! grep -l 'href="[^"#:]*\.md' site/docs/*.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
   deploy:
     # GitHub Pages stays off until the owner enables it with "GitHub Actions" as the source.
-    if: github.event.repository.has_pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.event.repository.has_pages
+    needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
       - id: deployment
         uses: actions/deploy-pages@v4
