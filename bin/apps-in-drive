@@ -618,16 +618,17 @@ start_drive() {
   apply_pending_shrinks
   mkdir -p "$APPS_IN_DRIVE_ROOT" "$CACHE_DIR" "$APPS_IN_DRIVE_HOME/state"
   : >"$(drive_stamp)"
+  # On macOS --daemon-wait is a fixed sleep, not a maximum (5 s by default): the loop below polls the mount instead.
   rclone nfsmount "$APPS_IN_DRIVE_REMOTE" "$APPS_IN_DRIVE_ROOT" \
     --vfs-cache-mode full --cache-dir "$CACHE_DIR" \
     --vfs-cache-max-size "$APPS_IN_DRIVE_CACHE_MAX" --vfs-cache-max-age 8760h \
     --dir-cache-time 30s --use-server-modtime --vfs-fast-fingerprint --transfers 16 -o locallocks \
-    --daemon --log-file "$APPS_IN_DRIVE_HOME/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
+    --daemon --daemon-wait 0 --log-file "$APPS_IN_DRIVE_HOME/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
     die "could not mount the drive (see $APPS_IN_DRIVE_HOME/rclone.log)"
   waited=0
   until is_mounted "$APPS_IN_DRIVE_ROOT"; do
-    [ "$waited" -lt 30 ] || die "the drive did not mount (see $APPS_IN_DRIVE_HOME/rclone.log)"
-    sleep 1
+    [ "$waited" -lt 300 ] || die "the drive did not mount (see $APPS_IN_DRIVE_HOME/rclone.log)"
+    sleep 0.1
     waited=$((waited + 1))
   done
 }
@@ -676,15 +677,15 @@ stop_drive() {
     umount "$APPS_IN_DRIVE_ROOT" 2>/dev/null || return 1
   fi
   local waited=0
-  while rclone_running && [ "$waited" -lt 20 ]; do
-    sleep 1
+  while rclone_running && [ "$waited" -lt 200 ]; do
+    sleep 0.1
     waited=$((waited + 1))
   done
   if rclone_running && ! is_mounted "$APPS_IN_DRIVE_ROOT"; then
     rclone_pids | xargs kill 2>/dev/null || true
     waited=0
-    while rclone_running && [ "$waited" -lt 5 ]; do
-      sleep 1
+    while rclone_running && [ "$waited" -lt 50 ]; do
+      sleep 0.1
       waited=$((waited + 1))
     done
   fi
@@ -806,9 +807,7 @@ startup_cloud_bands() {
   local name=$1 profile
   profile=$(profile_file "$name")
   [ -f "$profile" ] || return 0
-  cloud_bands "$name" | while IFS= read -r p; do
-    if grep -qxF "${p##*/}" "$profile"; then printf '%s\n' "$p"; fi
-  done
+  cloud_bands "$name" | awk 'FNR == NR { want[$0] = 1; next } { b = $0; sub(/.*\//, "", b); if (b in want) print }' "$profile" -
 }
 
 reset_access_times() {
