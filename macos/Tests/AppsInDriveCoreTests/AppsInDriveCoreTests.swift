@@ -782,3 +782,24 @@ import Testing
     #expect(progress.transfer == nil)
   }
 }
+
+@Suite struct FailedCheckTests {
+  private let row = "goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\t2026-12-01T10:00:00\t1\tread\t\t\t\t\t3.4\t12800\t"
+
+  @Test func readsAFailedCheckAndHowManyFilesItFound() {
+    let app = Porcelain.apps(row + "\t2026-12-03T15:20:07\t3\n").first
+    #expect(app?.failedCheck == "2026-12-03T15:20:07")
+    #expect(app?.failedCheckFiles == 3)
+  }
+
+  @Test func readsEmptyFieldsAsNoFailedCheck() {
+    let app = Porcelain.apps(row + "\t\t\n").first
+    #expect(app?.failedCheck == nil)
+    #expect(app?.failedCheckFiles == nil)
+    #expect(app?.lastCheck == "2026-12-01T10:00:00")
+  }
+
+  @Test func readsTheOutputOfEnginesWithoutTheField() {
+    #expect(Porcelain.apps(row + "\n").first?.failedCheck == nil)
+  }
+}

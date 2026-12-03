@@ -277,6 +277,7 @@ check "pack leaves a fingerprint of the image on the drive" test -s "$(stored_di
 check "pack checks the image on the drive after sending it" test -n "$(field 11)"
 check "porcelain list says the image has a fingerprint" test "$(field 12)" = 1
 check "verify accepts an intact image" "$BIN" verify hello-world
+check "porcelain list gives no failed check for an intact image" test -z "$(field 21)"
 if [ "$BACKEND" = folder ]; then
   check "porcelain drive reports an iCloud-style folder drive" test "$(drive_field 1)" = icloud
 else
@@ -334,8 +335,8 @@ check "set refuses a negative cache limit" fails "$BIN" set hello-world cache-li
 check "the refusal of a cache limit says how to write one" \
   sh -c '"$0" set hello-world cache-limit lots 2>&1 | grep -qF "cache-limit <size | none>"' "$BIN"
 check "the usage of set names the cache limit" sh -c '"$0" set hello-world nothing 2>&1 | grep -qF "cache-limit"' "$BIN"
-check "porcelain list gives 20 fields, the cache limit in the 17th, empty by default" \
-  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "20|"
+check "porcelain list gives 22 fields, the cache limit in the 17th, empty by default" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "22|"
 check "porcelain list gives no previous version before any update" test -z "$(field 20)"
 check "status says nothing about a previous version before any update" \
   sh -c '! "$0" status hello-world | grep -q previous' "$BIN"
@@ -958,8 +959,8 @@ codesign --force --deep -s - "$WORK/src5/Hello World.app" >/dev/null 2>&1
 
 "$BIN" pack "$WORK/src5/Hello World.app" --name tally --band-mb 1 >/dev/null 2>&1
 check "an app never launched on this Mac has no session history" fails test -e "$SESSIONS"
-check "porcelain list gives 20 fields, the last launch empty before any session" \
-  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "tally" { print NF }')|$(field_of tally 18)$(field_of tally 19)" = "20|"
+check "porcelain list gives 22 fields, the last launch empty before any session" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "tally" { print NF }')|$(field_of tally 18)$(field_of tally 19)" = "22|"
 check "stats says when no session is recorded yet" sh -c '"$0" stats tally 2>&1 | grep -qi "no session"' "$BIN"
 APPS_IN_DRIVE_OPEN="$WORK/slow-open" "$BIN" run tally --wait >/dev/null 2>&1
 check "a session launched with run --wait leaves one line in the history" test "$(wc -l <"$SESSIONS" | tr -d ' ')" = 1
@@ -1165,8 +1166,16 @@ check "a deep verify checks the app signature and records a fingerprint" \
 check "a deep verify leaves no write lock on the drive" fails test -e "$(stored_dir third)/write.lock"
 check "a deep verify leaves the app unmounted" test "$(field_of third 7)" = 0
 check "verify passes once the deep verify recorded a fingerprint" "$BIN" verify third
+cp "$(stored_dir third)/image/bands/0" "$WORK/third-band-0"
 printf x >>"$(stored_dir third)/image/bands/0"
 check "verify catches a damaged block" fails "$BIN" verify third
+failed_check_time() { field_of third 21 | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T'; }
+check "porcelain list gives the time of a failed check in the 21st field" failed_check_time
+check "porcelain list gives the number of files a failed check found in the 22nd field" test "$(field_of third 22)" = 1
+check "status says the last check failed" sh -c '"$0" status third | grep -q "last check failed"' "$BIN"
+cp "$WORK/third-band-0" "$(stored_dir third)/image/bands/0"
+check "verify passes once the block is put back" "$BIN" verify third
+check "a passing check clears the failed one" test -z "$(field_of third 21)"
 
 mkdir -p "$WORK/src4" "$WORK/no-apps"
 make_fake_app "$WORK/src4" >/dev/null 2>&1

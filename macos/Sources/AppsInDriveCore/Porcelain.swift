@@ -38,12 +38,15 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
   public let lastLaunchSeconds: Double?
   public let lastDownloadedKB: Int64?
   public let previousVersionKB: Int64?
+  public let failedCheck: String?
+  public let failedCheckFiles: Int?
 
   public init(
     name: String, appFile: String, version: String, driveKB: Int64, localKB: Int64, shadowKB: Int64,
     isMounted: Bool, link: String?, launcher: String?, bundleID: String?, lastCheck: String? = nil,
     hasFingerprint: Bool = false, keepsWholeApp: Bool = false, writeLock: WriteLock? = nil, cacheLimitKB: Int64? = nil,
-    lastLaunchSeconds: Double? = nil, lastDownloadedKB: Int64? = nil, previousVersionKB: Int64? = nil
+    lastLaunchSeconds: Double? = nil, lastDownloadedKB: Int64? = nil, previousVersionKB: Int64? = nil,
+    failedCheck: String? = nil, failedCheckFiles: Int? = nil
   ) {
     self.name = name
     self.appFile = appFile
@@ -63,6 +66,8 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
     self.lastLaunchSeconds = lastLaunchSeconds
     self.lastDownloadedKB = lastDownloadedKB
     self.previousVersionKB = previousVersionKB
+    self.failedCheck = failedCheck
+    self.failedCheckFiles = failedCheckFiles
   }
 
   public var hasPreviousVersion: Bool { previousVersionKB != nil }
@@ -106,7 +111,9 @@ public enum Porcelain {
         cacheLimitKB: f.count > 16 ? Int64(f[16]) : nil,
         lastLaunchSeconds: f.count > 17 ? Double(f[17]) : nil,
         lastDownloadedKB: f.count > 18 ? Int64(f[18]) : nil,
-        previousVersionKB: f.count > 19 ? Int64(f[19]) : nil)
+        previousVersionKB: f.count > 19 ? Int64(f[19]) : nil,
+        failedCheck: f.count > 20 ? nonEmpty(f[20]) : nil,
+        failedCheckFiles: f.count > 21 ? Int(f[21]) : nil)
     }
   }
 

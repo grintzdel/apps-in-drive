@@ -101,7 +101,10 @@ struct DriveAppRow: View {
           if app.keepsWholeApp {
             Badge(text: "Kept on this Mac", color: .purple).help("The whole app stays in the cache on this Mac")
           }
-          if let checked = app.lastCheck {
+          if let failed = app.failedCheck {
+            Badge(text: "Check failed", color: .red)
+              .help("On \(failed.replacingOccurrences(of: "T", with: " at ")), \(app.failedCheckFiles ?? 1) image file(s) were missing or different on the drive. Check again with ⋯ › Check the image on the drive.")
+          } else if let checked = app.lastCheck {
             Badge(text: "Checked", color: .green).help("Image checked on the drive on \(checked.replacingOccurrences(of: "T", with: " at "))")
           }
         }

@@ -152,6 +152,7 @@ deferred_file() { printf '%s/state/%s.deferred' "$APPS_IN_DRIVE_HOME" "$1"; }
 launch_reads() { printf '%s/state/%s.launch-reads' "$APPS_IN_DRIVE_HOME" "$1"; }
 watcher_record() { printf '%s/state/%s.watcher' "$APPS_IN_DRIVE_HOME" "$1"; }
 check_record() { printf '%s/state/%s.checked' "$APPS_IN_DRIVE_HOME" "$1"; }
+check_failed_record() { printf '%s/state/%s.check-failed' "$APPS_IN_DRIVE_HOME" "$1"; }
 cache_rule_file() { printf '%s/state/%s.cache' "$APPS_IN_DRIVE_HOME" "$1"; }
 shrink_marker() { printf '%s/state/%s.shrink' "$APPS_IN_DRIVE_HOME" "$1"; }
 cache_rule() { if [ -f "$(cache_rule_file "$1")" ]; then cat "$(cache_rule_file "$1")"; else printf 'read\n'; fi; }
@@ -293,7 +294,12 @@ check_image() {
   bad=$(comm -3 <(LC_ALL=C sort "$ref") <(LC_ALL=C sort "$now") | awk '{ print $NF }' | sort -u | count_lines)
   CHECKED_FILES=$(count_lines <"$ref")
   rm -f "$ref" "$now"
-  [ "$bad" = 0 ] || { CHECK_BAD=$bad; return 1; }
+  if [ "$bad" != 0 ]; then
+    CHECK_BAD=$bad
+    printf '%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$bad" >"$(check_failed_record "$name")"
+    return 1
+  fi
+  rm -f "$(check_failed_record "$name")"
   date +%Y-%m-%dT%H:%M:%S >"$(check_record "$name")"
 }
 store_put() {
@@ -2135,6 +2141,10 @@ cmd_status() {
   elif [ -f "$(profile_file "$name")" ]; then
     printf '  startup    %s bands prefetched at launch\n' "$(count_lines <"$(profile_file "$name")")"
   fi
+  if [ -f "$(check_failed_record "$name")" ]; then
+    printf '  check      last check failed on %s: %s image file(s) missing or different on the drive (apps-in-drive verify %s)\n' \
+      "$(cut -f1 "$(check_failed_record "$name")" | tr T ' ')" "$(cut -f2 "$(check_failed_record "$name")")" "$name"
+  fi
   local previous
   previous=$(previous_kb "$name")
   if [ -n "$previous" ]; then
@@ -2338,7 +2348,7 @@ cmd_drive() {
 }
 
 list_porcelain() {
-  local conf name mnt shadow_kb drive_kb link checked sums lock lock_state
+  local conf name mnt shadow_kb drive_kb link checked sums lock lock_state failed
   load_host_id
   for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
@@ -2354,6 +2364,9 @@ list_porcelain() {
     [ -f "$(check_record "$name")" ] && checked=$(cat "$(check_record "$name")")
     sums=0
     [ -s "$(sums_file "$name")" ] && sums=1
+    failed=""
+    [ -f "$(check_failed_record "$name")" ] && failed=$(cat "$(check_failed_record "$name")")
+    [ -n "$failed" ] || failed=$(printf '\t')
     lock=$(lock_seen "$name")
     if [ -z "$lock" ]; then
       lock_state=""
@@ -2364,11 +2377,11 @@ list_porcelain() {
     else
       lock_state=other
     fi
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
       "$(conf_get "$name" version)" "$drive_kb" "$(local_kb "$name")" "$shadow_kb" "$mnt" "$link" "$(conf_get "$name" launch)" \
       "$(conf_get "$name" bundle_id)" "$checked" "$sums" "$(cache_rule "$name")" \
       "$(lock_field "$lock" host | tr '\t' ' ')" "$(lock_field "$lock" since)" "$lock_state" "$(cache_limit "$name")" \
-      "$(last_launched "$name" 4)" "$(last_launched "$name" 6)" "$(previous_kb "$name")"
+      "$(last_launched "$name" 4)" "$(last_launched "$name" 6)" "$(previous_kb "$name")" "$failed"
   done
 }
 
