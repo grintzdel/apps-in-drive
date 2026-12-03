@@ -417,7 +417,8 @@ keep_previous() {
   store_files delete "$copy/image" "" "$work-drop" &&
     store_put "$work-old" "$copy/image.md5" &&
     store_purge "$previous" &&
-    store_rename "$copy" "$previous"
+    store_rename "$copy" "$previous" &&
+    { ! uses_rclone || force_nfs_listing_refresh "$(app_dir "$name")"; }
 }
 
 undo_session() {
@@ -657,7 +658,8 @@ cmd_migrate() {
 }
 
 force_nfs_listing_refresh() {
-  mkdir "$APPS_IN_DRIVE_ROOT/.apps-in-drive-refresh" 2>/dev/null && rmdir "$APPS_IN_DRIVE_ROOT/.apps-in-drive-refresh" 2>/dev/null || true
+  local dir=${1:-$APPS_IN_DRIVE_ROOT}
+  mkdir "$dir/.apps-in-drive-refresh" 2>/dev/null && rmdir "$dir/.apps-in-drive-refresh" 2>/dev/null || true
 }
 
 drive_stamp() { printf '%s/state/drive.started' "$APPS_IN_DRIVE_HOME"; }
