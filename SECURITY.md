@@ -15,6 +15,9 @@ what someone with access to the drive can do, and what the integrity checks prot
 - For R2 and S3 drives, the engine reads the keys from the keychain (or from `APPS_IN_DRIVE_ACCESS_KEY_ID` and
   `APPS_IN_DRIVE_SECRET_ACCESS_KEY`) and passes them to rclone through environment variables. The rclone process that
   keeps the drive mounted holds them in memory. Other processes running as your user can read that environment.
+- That rclone process also answers on a local control socket (`rclone.sock` in the data folder, or in `/tmp` when
+  that path is too long), used to refresh its view of a folder the engine changed on the drive. Only your user can
+  connect to it, and it gives the same access to the drive as the keys.
 - Create a key limited to the bucket of apps-in-drive, with the "Object Read & Write" permission only. A key for the
   whole account gives the same access to every other bucket.
 
