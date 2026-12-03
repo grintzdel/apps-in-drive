@@ -11,6 +11,10 @@ Then turn on "Apps in Drive passthrough" in System Settings → General → Logi
 Extensions, and run `prototypes/fskit-passthrough/test.sh` (a 2 GB test image) or `test.sh <app folder on the drive>`.
 
 The module carries `com.apple.developer.fskit.fsmodule`, a restricted entitlement: macOS refuses to run it when it is
-ad-hoc signed. Build it with `APPS_IN_DRIVE_SIGN_IDENTITY` set to an Apple Development or Developer ID identity and
-`PROVISIONING_PROFILE` pointing to a profile that grants the FSKit Module capability for
-`io.apps-in-drive.fskitprobe.passthrough`.
+ad-hoc signed, and personal (free) teams cannot get a profile for it. With a paid Apple Developer team signed in to
+Xcode, build it with automatic signing instead of `build.sh`:
+
+```bash
+xcodebuild -project prototypes/fskit-passthrough/FSKitProbe.xcodeproj -scheme FSKitProbe \
+  -derivedDataPath prototypes/fskit-passthrough/build/dd -allowProvisioningUpdates FSKIT_TEAM=<team id> build
+```
