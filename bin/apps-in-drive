@@ -35,30 +35,42 @@ if [ -z "${APPS_IN_DRIVE_HOME:-}" ]; then
   APPS_IN_DRIVE_HOME="$HOME/Library/Application Support/apps-in-drive"
   migrate_legacy_home "$APPS_IN_DRIVE_HOME" || APPS_IN_DRIVE_HOME=$LEGACY_HOME
 fi
-DRIVE_CONF="$APPS_IN_DRIVE_HOME/drive.conf"
+ENV_REMOTE_SET=${APPS_IN_DRIVE_REMOTE+set}
+ENV_REMOTE=${APPS_IN_DRIVE_REMOTE:-}
+ENV_ROOT=${APPS_IN_DRIVE_ROOT:-}
+ENV_CACHE_MAX=${APPS_IN_DRIVE_CACHE_MAX:-}
 drive_conf_get() { if [ -f "$DRIVE_CONF" ]; then sed -n "s/^$1=//p" "$DRIVE_CONF" | head -n 1; fi; }
+drive_folder() { if [ "$1" = main ]; then printf '%s' "$APPS_IN_DRIVE_HOME"; else printf '%s/drives/%s' "$APPS_IN_DRIVE_HOME" "$1"; fi; }
+rclone_name() { if [ "$DRIVE_ID" = main ]; then printf '%s' "$PROVIDER"; else printf 'aid_%s' "${DRIVE_ID//-/_}"; fi; }
 
-PROVIDER=icloud
-if [ -n "${APPS_IN_DRIVE_REMOTE+set}" ]; then
-  [ -z "$APPS_IN_DRIVE_REMOTE" ] || PROVIDER=rclone
-elif [ -f "$DRIVE_CONF" ]; then
-  PROVIDER=$(drive_conf_get provider)
-  case $PROVIDER in
-    r2 | s3) APPS_IN_DRIVE_REMOTE="$PROVIDER:$(drive_conf_get bucket)" ;;
-    rclone) APPS_IN_DRIVE_REMOTE=$(drive_conf_get remote) ;;
-    *) PROVIDER=icloud APPS_IN_DRIVE_REMOTE="" ;;
-  esac
-elif [ -f "$APPS_IN_DRIVE_HOME/remote" ]; then
-  PROVIDER=rclone
-  APPS_IN_DRIVE_REMOTE=$(cat "$APPS_IN_DRIVE_HOME/remote")
-else
+load_drive() {
+  DRIVE_ID=$1
+  DRIVE_DIR=$(drive_folder "$1")
+  DRIVE_CONF="$DRIVE_DIR/drive.conf"
+  CACHE_DIR="$DRIVE_DIR/cache"
+  PROVIDER=icloud
   APPS_IN_DRIVE_REMOTE=""
-fi
-APPS_IN_DRIVE_REMOTE=${APPS_IN_DRIVE_REMOTE%/}
-if [ -n "$APPS_IN_DRIVE_REMOTE" ]; then
-  APPS_IN_DRIVE_ROOT="$APPS_IN_DRIVE_HOME/drive"
-else
-  if [ -z "${APPS_IN_DRIVE_ROOT:-}" ]; then
+  APPS_IN_DRIVE_ROOT=""
+  if [ "$DRIVE_ID" = main ] && [ -n "$ENV_REMOTE_SET" ]; then
+    APPS_IN_DRIVE_REMOTE=$ENV_REMOTE
+    [ -z "$APPS_IN_DRIVE_REMOTE" ] || PROVIDER=rclone
+  elif [ -f "$DRIVE_CONF" ]; then
+    PROVIDER=$(drive_conf_get provider)
+    case $PROVIDER in
+      r2 | s3) APPS_IN_DRIVE_REMOTE="$(rclone_name):$(drive_conf_get bucket)" ;;
+      rclone) APPS_IN_DRIVE_REMOTE=$(drive_conf_get remote) ;;
+      *) PROVIDER=icloud ;;
+    esac
+  elif [ "$DRIVE_ID" = main ] && [ -f "$APPS_IN_DRIVE_HOME/remote" ]; then
+    PROVIDER=rclone
+    APPS_IN_DRIVE_REMOTE=$(cat "$APPS_IN_DRIVE_HOME/remote")
+  fi
+  APPS_IN_DRIVE_REMOTE=${APPS_IN_DRIVE_REMOTE%/}
+  if [ -n "$APPS_IN_DRIVE_REMOTE" ]; then
+    APPS_IN_DRIVE_ROOT="$DRIVE_DIR/drive"
+  elif [ "$DRIVE_ID" = main ] && [ -n "$ENV_ROOT" ]; then
+    APPS_IN_DRIVE_ROOT=$ENV_ROOT
+  else
     APPS_IN_DRIVE_ROOT="$HOME/Library/Mobile Documents/com~apple~CloudDocs/apps-in-drive"
     if [ -d "$LEGACY_ICLOUD" ] && [ ! -e "$APPS_IN_DRIVE_ROOT" ]; then
       if mount | grep -qF " on $APPS_IN_DRIVE_HOME/mnt/" || ! mv "$LEGACY_ICLOUD" "$APPS_IN_DRIVE_ROOT"; then
@@ -66,10 +78,13 @@ else
       fi
     fi
   fi
-fi
+  APPS_IN_DRIVE_CACHE_MAX=$(drive_conf_get cache_max)
+  if [ "$DRIVE_ID" = main ] && [ -n "$ENV_CACHE_MAX" ]; then APPS_IN_DRIVE_CACHE_MAX=$ENV_CACHE_MAX; fi
+  APPS_IN_DRIVE_CACHE_MAX=${APPS_IN_DRIVE_CACHE_MAX:-20G}
+  RCLONE_READY=""
+}
+
 APPS_IN_DRIVE_PARALLEL="${APPS_IN_DRIVE_PARALLEL:-16}"
-conf_cache_max=$(drive_conf_get cache_max)
-APPS_IN_DRIVE_CACHE_MAX="${APPS_IN_DRIVE_CACHE_MAX:-${conf_cache_max:-20G}}"
 APPS_IN_DRIVE_OPEN="${APPS_IN_DRIVE_OPEN:-open}"
 LOCK_SETTLE="${APPS_IN_DRIVE_LOCK_SETTLE:-2}"
 LOCK_REFRESH="${APPS_IN_DRIVE_LOCK_REFRESH:-60}"
@@ -77,7 +92,6 @@ LOCK_STALE="${APPS_IN_DRIVE_LOCK_STALE:-900}"
 SESSION_GRACE=5
 LAUNCH_QUIET="${APPS_IN_DRIVE_LAUNCH_QUIET:-10}"
 LAUNCH_MAX="${APPS_IN_DRIVE_LAUNCH_MAX:-120}"
-CACHE_DIR="$APPS_IN_DRIVE_HOME/cache"
 
 die() {
   printf 'apps-in-drive: %s\n' "$*" >&2
@@ -101,6 +115,11 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive stats <name> [--porcelain]                  sessions on this Mac: launch time, data downloaded
   apps-in-drive list                                        apps on the drive
   apps-in-drive use [<remote:path> | icloud]                chooses the drive (no argument: prints the current drive)
+  apps-in-drive --drive <drive> use <remote:path>           adds another drive, or changes it
+  apps-in-drive --drive <drive> <command>                   runs a command on that drive (default: the app's own drive,
+                                                            or the main drive)
+  apps-in-drive drives [--porcelain]                        lists the drives
+  apps-in-drive drives remove <drive>                       forgets a drive on this Mac (what is stored on it stays)
   apps-in-drive run <name> --update                         update session: writes into the image on the drive
   apps-in-drive rollback <name>                             goes back to the version kept before the last update (run again to undo)
   apps-in-drive keep-changes <name>                         puts what the app changed on this Mac (a launcher update) on the drive
@@ -117,6 +136,8 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
 
 Settings: ~/Library/Application Support/apps-in-drive/drive.conf (provider=r2|s3|rclone|icloud, endpoint, region, bucket,
 remote, cache_max). R2/S3 keys: macOS keychain (service apps-in-drive) or APPS_IN_DRIVE_ACCESS_KEY_ID / APPS_IN_DRIVE_SECRET_ACCESS_KEY.
+Other drives: drives/<drive>/drive.conf, keychain accounts <drive>/access_key_id and <drive>/secret_access_key, or
+APPS_IN_DRIVE_<DRIVE>_ACCESS_KEY_ID / APPS_IN_DRIVE_<DRIVE>_SECRET_ACCESS_KEY (dashes become underscores).
 Variables: APPS_IN_DRIVE_REMOTE (rclone remote), APPS_IN_DRIVE_ROOT (iCloud folder), APPS_IN_DRIVE_HOME (local data),
            APPS_IN_DRIVE_PARALLEL (simultaneous downloads), APPS_IN_DRIVE_CACHE_MAX (rclone cache size, 20G by default),
            APPS_IN_DRIVE_LAUNCH_QUIET / APPS_IN_DRIVE_LAUNCH_MAX (seconds without a new read / at most, end of a launch)
@@ -505,6 +526,15 @@ cmd_rollback() {
 }
 
 link_record() { printf '%s/state/%s.link' "$APPS_IN_DRIVE_HOME" "$1"; }
+drive_record() { printf '%s/state/%s.drive' "$APPS_IN_DRIVE_HOME" "$1"; }
+drive_of() { if [ -f "$(drive_record "$1")" ]; then cat "$(drive_record "$1")"; else printf main; fi; }
+on_this_drive() { [ "$(drive_of "$1")" = "$DRIVE_ID" ]; }
+adopt_app() { [ "$DRIVE_ID" = main ] || [ -f "$(drive_record "$1")" ] || record_drive "$1"; }
+record_drive() {
+  if [ "$DRIVE_ID" = main ]; then rm -f "$(drive_record "$1")"; else
+    mkdir -p "$APPS_IN_DRIVE_HOME/state" && printf '%s\n' "$DRIVE_ID" >"$(drive_record "$1")"
+  fi
+}
 
 cache_rel() {
   local remote=${APPS_IN_DRIVE_REMOTE%%:*} dir newest=""
@@ -546,10 +576,16 @@ require_rclone() {
   command -v rclone >/dev/null || die "rclone not found (brew install rclone)"
   RCLONE_READY=1
   case $PROVIDER in r2 | s3) ;; *) return 0 ;; esac
-  local prefix key secret
-  prefix="RCLONE_CONFIG_$(printf '%s' "$PROVIDER" | tr '[:lower:]' '[:upper:]')"
-  key=${APPS_IN_DRIVE_ACCESS_KEY_ID:-$(keychain_get access_key_id)}
-  secret=${APPS_IN_DRIVE_SECRET_ACCESS_KEY:-$(keychain_get secret_access_key)}
+  local prefix key secret vars=APPS_IN_DRIVE account=""
+  prefix="RCLONE_CONFIG_$(rclone_name | tr '[:lower:]' '[:upper:]')"
+  if [ "$DRIVE_ID" != main ]; then
+    vars="APPS_IN_DRIVE_$(printf '%s' "${DRIVE_ID//-/_}" | tr '[:lower:]' '[:upper:]')"
+    account="$DRIVE_ID/"
+  fi
+  key=$(printenv "${vars}_ACCESS_KEY_ID" || true)
+  secret=$(printenv "${vars}_SECRET_ACCESS_KEY" || true)
+  [ -n "$key" ] || key=$(keychain_get "${account}access_key_id")
+  [ -n "$secret" ] || secret=$(keychain_get "${account}secret_access_key")
   export "${prefix}_TYPE=s3" "${prefix}_ENV_AUTH=false" "${prefix}_ACL=private" "${prefix}_NO_CHECK_BUCKET=true"
   export "${prefix}_ENDPOINT=$(drive_conf_get endpoint)"
   if [ "$PROVIDER" = r2 ]; then
@@ -561,13 +597,13 @@ require_rclone() {
   [ -z "$secret" ] || export "${prefix}_SECRET_ACCESS_KEY=$secret"
 }
 
-users_dir() { printf '%s/state/users' "$APPS_IN_DRIVE_HOME"; }
-drive_lock_dir() { printf '%s/state/drive.lock' "$APPS_IN_DRIVE_HOME"; }
+users_dir() { printf '%s/state/users' "$DRIVE_DIR"; }
+drive_lock_dir() { printf '%s/state/drive.lock' "$DRIVE_DIR"; }
 
 drive_lock() {
   local lock owner tries=0
   lock=$(drive_lock_dir)
-  mkdir -p "$APPS_IN_DRIVE_HOME/state"
+  mkdir -p "$DRIVE_DIR/state"
   until mkdir "$lock" 2>/dev/null; do
     owner=$(cat "$lock/pid" 2>/dev/null || true)
     if { [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; } ||
@@ -627,10 +663,10 @@ ensure_drive() {
 }
 
 drive_socket() {
-  local sock="$APPS_IN_DRIVE_HOME/rclone.sock"
+  local sock="$DRIVE_DIR/rclone.sock"
   # A Unix socket path is limited to 104 bytes on macOS.
   if [ ${#sock} -gt 100 ]; then
-    sock="/tmp/apps-in-drive-$(id -u)-$(printf '%s' "$APPS_IN_DRIVE_HOME" | shasum | cut -c1-12).sock"
+    sock="/tmp/apps-in-drive-$(id -u)-$(printf '%s' "$DRIVE_DIR" | shasum | cut -c1-12).sock"
   fi
   printf '%s' "$sock"
 }
@@ -639,7 +675,7 @@ start_drive() {
   local waited=0 sock
   stop_drive || die "the drive is still stopping: try again in a moment"
   apply_pending_shrinks
-  mkdir -p "$APPS_IN_DRIVE_ROOT" "$CACHE_DIR" "$APPS_IN_DRIVE_HOME/state"
+  mkdir -p "$APPS_IN_DRIVE_ROOT" "$CACHE_DIR" "$DRIVE_DIR/state" "$APPS_IN_DRIVE_HOME/state"
   : >"$(drive_stamp)"
   sock=$(drive_socket)
   rm -f "$sock"
@@ -649,11 +685,11 @@ start_drive() {
     --vfs-cache-max-size "$APPS_IN_DRIVE_CACHE_MAX" --vfs-cache-max-age 8760h \
     --dir-cache-time 30s --use-server-modtime --vfs-fast-fingerprint --transfers 16 -o locallocks \
     --rc --rc-addr "unix://$sock" --rc-no-auth \
-    --daemon --daemon-wait 0 --log-file "$APPS_IN_DRIVE_HOME/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
-    die "could not mount the drive (see $APPS_IN_DRIVE_HOME/rclone.log)"
+    --daemon --daemon-wait 0 --log-file "$DRIVE_DIR/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
+    die "could not mount the drive (see $DRIVE_DIR/rclone.log)"
   waited=0
   until is_mounted "$APPS_IN_DRIVE_ROOT"; do
-    [ "$waited" -lt 300 ] || die "the drive did not mount (see $APPS_IN_DRIVE_HOME/rclone.log)"
+    [ "$waited" -lt 300 ] || die "the drive did not mount (see $DRIVE_DIR/rclone.log)"
     sleep 0.1
     waited=$((waited + 1))
   done
@@ -683,7 +719,7 @@ force_nfs_listing_refresh() {
   mkdir "$dir/.apps-in-drive-refresh" 2>/dev/null && rmdir "$dir/.apps-in-drive-refresh" 2>/dev/null || true
 }
 
-drive_stamp() { printf '%s/state/drive.started' "$APPS_IN_DRIVE_HOME"; }
+drive_stamp() { printf '%s/state/drive.started' "$DRIVE_DIR"; }
 
 unsaved_records() {
   [ -f "$(drive_stamp)" ] || return 0
@@ -1104,7 +1140,7 @@ apply_shrink() {
 apply_pending_shrinks() {
   local marker
   for marker in "$APPS_IN_DRIVE_HOME"/state/*.shrink; do
-    [ -f "$marker" ] || continue
+    [ -f "$marker" ] && on_this_drive "$(basename "$marker" .shrink)" || continue
     apply_shrink "$(basename "$marker" .shrink)"
   done
 }
@@ -1112,12 +1148,18 @@ apply_pending_shrinks() {
 images_mounted() {
   local mnt
   for mnt in "$APPS_IN_DRIVE_HOME"/mnt/*; do
-    [ -d "$mnt" ] && is_mounted "$mnt" && return 0
+    [ -d "$mnt" ] && on_this_drive "${mnt##*/}" && is_mounted "$mnt" && return 0
   done
   return 1
 }
 
-shrinks_pending() { compgen -G "$APPS_IN_DRIVE_HOME/state/*.shrink" >/dev/null; }
+shrinks_pending() {
+  local marker
+  for marker in "$APPS_IN_DRIVE_HOME"/state/*.shrink; do
+    [ -f "$marker" ] && on_this_drive "$(basename "$marker" .shrink)" && return 0
+  done
+  return 1
+}
 
 shrink_after_session() {
   schedule_shrink "$1" "$2"
@@ -1416,6 +1458,7 @@ cmd_pack() {
   printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || die "--name expects lowercase letters, digits and dashes"
   local dest
   dest=$(app_dir "$name")
+  [ ! -f "$(drive_record "$name")" ] || on_this_drive "$name" || die "\"$name\" is already the name of an app on the drive \"$(drive_of "$name")\""
   lock_check "$name"
   ! name_taken "$name" || die "\"$name\" already exists on the drive"
 
@@ -1503,6 +1546,7 @@ cmd_pack() {
   fi
 
   rm -f "$(shadow_file "$name")" "$(verified_marker "$name")" "$(session_marker "$name")"
+  record_drive "$name"
   remember_version "$name" "$version"
   step verify
   info "Checking the image on the drive…"
@@ -2255,6 +2299,7 @@ cmd_list() {
     [ -f "$conf" ] || continue
     found=1
     name=$(basename "$(dirname "$conf")")
+    adopt_app "$name"
     local state="—" limit
     is_mounted "$(mount_point "$name")" && state="mounted"
     limit=$(cache_limit "$name")
@@ -2265,13 +2310,13 @@ cmd_list() {
 }
 
 cmd_use() {
-  local target=${1:-}
+  local target=${1:-} marker
   case $target in
     '')
       if uses_rclone; then info "drive: $APPS_IN_DRIVE_REMOTE (local cache max $APPS_IN_DRIVE_CACHE_MAX)"; else info "drive: iCloud Drive ($APPS_IN_DRIVE_ROOT)"; fi
       return 0
       ;;
-    icloud) ;;
+    icloud) [ "$DRIVE_ID" = main ] || die "iCloud Drive can only be the main drive" ;;
     /* | *:*)
       command -v rclone >/dev/null || die "rclone not found (brew install rclone)"
       rclone lsf --max-depth 1 "$target" >/dev/null || die "$target unreachable (rclone config?)"
@@ -2280,9 +2325,11 @@ cmd_use() {
   esac
   stop_idle_drive
   if uses_rclone; then apply_pending_shrinks; fi
-  rm -f "$APPS_IN_DRIVE_HOME"/state/*.shrink "$APPS_IN_DRIVE_HOME"/state/*.shrink.startup
-  mkdir -p "$APPS_IN_DRIVE_HOME"
-  rm -f "$APPS_IN_DRIVE_HOME/remote"
+  for marker in "$APPS_IN_DRIVE_HOME"/state/*.shrink; do
+    [ -f "$marker" ] && on_this_drive "$(basename "$marker" .shrink)" && rm -f "$marker" "$marker.startup"
+  done
+  mkdir -p "$DRIVE_DIR"
+  [ "$DRIVE_ID" != main ] || rm -f "$APPS_IN_DRIVE_HOME/remote"
   if [ "$target" = icloud ]; then
     printf 'provider=icloud\ncache_max=%s\n' "$APPS_IN_DRIVE_CACHE_MAX" >"$DRIVE_CONF"
     info "drive: iCloud Drive"
@@ -2302,8 +2349,73 @@ stop_idle_drive() {
 }
 
 cmd_stop() {
+  if [ -n "$DRIVE_CHOSEN" ]; then
+    stop_idle_drive
+    drive_unlock
+    return 0
+  fi
+  local id rc=0
+  for id in $(drive_ids); do
+    (load_drive "$id" && stop_idle_drive && drive_unlock) || rc=1
+  done
+  return "$rc"
+}
+
+drive_ids() {
+  local conf
+  printf 'main\n'
+  for conf in "$APPS_IN_DRIVE_HOME"/drives/*/drive.conf; do
+    [ -f "$conf" ] || continue
+    conf=${conf%/drive.conf}
+    printf '%s\n' "${conf##*/}"
+  done
+}
+
+valid_drive_id() { printf '%s' "$1" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$'; }
+
+drives_list() {
+  local id mounted
+  for id in $(drive_ids); do
+    (
+      load_drive "$id"
+      mounted=0
+      if uses_rclone && is_mounted "$APPS_IN_DRIVE_ROOT"; then mounted=1; fi
+      if [ "${1:-}" = --porcelain ]; then
+        printf '%s\t%s\t%s\t%s\t%s\n' "$id" "$PROVIDER" "$(drive_label)" "$APPS_IN_DRIVE_CACHE_MAX" "$mounted"
+      else
+        printf '%-16s %-7s %s\n' "$id" "$PROVIDER" "$(drive_label)"
+      fi
+    )
+  done
+}
+
+drive_remove() {
+  local id=${1:-} record apps=""
+  [ -n "$id" ] || die "usage: apps-in-drive drives remove <name>"
+  [ "$id" != main ] || die "the main drive cannot be removed: choose another one with apps-in-drive use"
+  valid_drive_id "$id" && [ -f "$(drive_folder "$id")/drive.conf" ] || die "no drive named \"$id\" (apps-in-drive drives)"
+  for record in "$APPS_IN_DRIVE_HOME"/state/*.drive; do
+    [ -f "$record" ] && [ "$(cat "$record")" = "$id" ] || continue
+    record=${record##*/}
+    apps="$apps ${record%.drive}"
+  done
+  [ -z "$apps" ] || die "the drive \"$id\" holds apps:$apps"
+  load_drive "$id"
   stop_idle_drive
   drive_unlock
+  ! is_mounted "$APPS_IN_DRIVE_ROOT" || die "the drive \"$id\" is still mounted: try again in a moment"
+  security delete-generic-password -s apps-in-drive -a "$id/access_key_id" >/dev/null 2>&1 || true
+  security delete-generic-password -s apps-in-drive -a "$id/secret_access_key" >/dev/null 2>&1 || true
+  rm -rf "$DRIVE_DIR"
+  info "The drive \"$id\" is removed from this Mac. What is stored on it was not touched."
+}
+
+cmd_drives() {
+  case ${1:-} in
+    '' | --porcelain) drives_list "$@" ;;
+    remove) drive_remove "${2:-}" ;;
+    *) die "usage: apps-in-drive drives [--porcelain] | drives remove <name>" ;;
+  esac
 }
 
 cmd_check() {
@@ -2368,6 +2480,7 @@ list_porcelain() {
   for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
     name=$(basename "$(dirname "$conf")")
+    adopt_app "$name"
     mnt=0
     is_mounted "$(mount_point "$name")" && mnt=1
     shadow_kb=0
@@ -2401,12 +2514,31 @@ list_porcelain() {
 }
 
 main() {
-  trap release_drive EXIT
-  local cmd=${1:-help}
+  local drive=${APPS_IN_DRIVE_DRIVE:-} cmd
+  if [ "${1:-}" = --drive ]; then
+    [ $# -ge 2 ] || die "usage: apps-in-drive --drive <name> <command>"
+    drive=$2
+    shift 2
+  fi
+  DRIVE_CHOSEN=$drive
+  cmd=${1:-help}
   [ $# -gt 0 ] && shift
+  if [ -z "$drive" ]; then
+    case $cmd in
+      mount | eject | run | evict | link | prefetch | status | stats | set | verify | unlock | rollback | keep-changes)
+        if valid_drive_id "${1:-}"; then drive=$(drive_of "$1"); fi ;;
+    esac
+  fi
+  drive=${drive:-main}
+  valid_drive_id "$drive" || die "a drive name is lowercase letters, digits and dashes"
+  [ "$drive" = main ] || [ "$cmd" = use ] || [ -f "$(drive_folder "$drive")/drive.conf" ] ||
+    die "no drive named \"$drive\" (apps-in-drive drives)"
+  load_drive "$drive"
+  trap release_drive EXIT
   case $cmd in
     help | -h | --help) usage; return 0 ;;
     use) cmd_use "$@"; return 0 ;;
+    drives) cmd_drives "$@"; return 0 ;;
     stop) cmd_stop; return 0 ;;
     check) cmd_check; return 0 ;;
     drive) cmd_drive "$@"; return 0 ;;
