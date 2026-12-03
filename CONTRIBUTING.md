@@ -37,3 +37,22 @@ engine script when the app is launched from a protected folder, and every action
 
 One topic per pull request, with the tests that cover it and `Closes #<issue>` in the description. The three test
 commands above must pass.
+
+## Releases
+
+Pushing a tag such as `v0.2.0` or `v0.2.0-beta.1` runs `.github/workflows/release.yml`: it builds the app with
+`macos/release.sh`, attaches the zip to a draft release (a pre-release when the version has a `-`), and writes the
+filled Homebrew cask (`packaging/apps-in-drive.rb`) in the run summary. Publish the draft by hand after reading it.
+
+The build is signed with a Developer ID and notarized only when these repository secrets exist; otherwise it is
+ad-hoc signed:
+
+| Secret | What it holds |
+|---|---|
+| `DEVELOPER_ID_P12` | The "Developer ID Application" certificate and its private key, exported as .p12 and base64-encoded |
+| `DEVELOPER_ID_P12_PASSWORD` | The password of that .p12 |
+| `NOTARY_KEY_P8` | An App Store Connect API key (Developer role), the content of its .p8 file |
+| `NOTARY_KEY_ID`, `NOTARY_ISSUER` | That key's ID and its issuer ID |
+
+`macos/release.sh <version>` does the same locally, with `APPS_IN_DRIVE_SIGN_IDENTITY` and `NOTARY_KEY_PATH`,
+`NOTARY_KEY_ID`, `NOTARY_ISSUER` in the environment.
