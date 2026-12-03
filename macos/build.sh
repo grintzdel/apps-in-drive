@@ -33,7 +33,12 @@ cat >"$OUT/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
-codesign --force --sign - "$OUT" >/dev/null
+IDENTITY=${APPS_IN_DRIVE_SIGN_IDENTITY:--}
+if [ "$IDENTITY" = - ]; then
+  codesign --force --sign - "$OUT" >/dev/null
+else
+  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$OUT" >/dev/null
+fi
 
 if [ "${1:-}" = --install ]; then
   DEST="$HOME/Applications/$APP_NAME.app"

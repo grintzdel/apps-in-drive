@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [macos/build.sh, macos/release.sh, packaging/**, .github/workflows/release.yml]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build, without publishing a release (for example 0.2.0-test.1)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version || format('0.0.0-pr.{0}', github.event.number) }}
+      HAS_CERT: ${{ secrets.DEVELOPER_ID_P12 != '' }}
+      HAS_NOTARY: ${{ secrets.NOTARY_KEY_P8 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Import the Developer ID certificate
+        if: env.HAS_CERT == 'true'
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          KEYCHAIN=$RUNNER_TEMP/release.keychain-db
+          echo "$P12" | base64 --decode >"$RUNNER_TEMP/id.p12"
+          security create-keychain -p ci "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p ci "$KEYCHAIN"
+          security import "$RUNNER_TEMP/id.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain
+          rm "$RUNNER_TEMP/id.p12"
+          IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | awk -F'"' '/Developer ID Application/ {print $2; exit}')
+          echo "APPS_IN_DRIVE_SIGN_IDENTITY=$IDENTITY" >>"$GITHUB_ENV"
+
+      - name: Write the notarization key
+        if: env.HAS_NOTARY == 'true'
+        env:
+          P8: ${{ secrets.NOTARY_KEY_P8 }}
+          KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          echo "$P8" >"$RUNNER_TEMP/notary.p8"
+          {
+            echo "NOTARY_KEY_PATH=$RUNNER_TEMP/notary.p8"
+            echo "NOTARY_KEY_ID=$KEY_ID"
+            echo "NOTARY_ISSUER=$ISSUER"
+          } >>"$GITHUB_ENV"
+
+      - name: Build, sign and notarize
+        id: build
+        shell: bash
+        run: |
+          macos/release.sh "$VERSION" | tee "$RUNNER_TEMP/release.out"
+          grep -E '^(version|zip|sha256)=' "$RUNNER_TEMP/release.out" >>"$GITHUB_OUTPUT"
+
+      - name: Fill the Homebrew cask
+        run: |
+          sed -e "s/\"VERSION\"/\"${{ steps.build.outputs.version }}\"/" \
+              -e "s/\"SHA256\"/\"${{ steps.build.outputs.sha256 }}\"/" \
+              packaging/apps-in-drive.rb >"$RUNNER_TEMP/apps-in-drive.rb"
+          cat "$RUNNER_TEMP/apps-in-drive.rb" >>"$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apps-in-drive-${{ steps.build.outputs.version }}
+          path: |
+            ${{ steps.build.outputs.zip }}
+            ${{ runner.temp }}/apps-in-drive.rb
+
+      - name: Publish a draft release
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=$([[ "$VERSION" == *-* ]] && echo --prerelease || true)
+          gh release create "$GITHUB_REF_NAME" "${{ steps.build.outputs.zip }}" \
+            --draft $PRE --title "Apps in Drive ${{ steps.build.outputs.version }}" --generate-notes
