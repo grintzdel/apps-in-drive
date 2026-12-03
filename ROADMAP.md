@@ -88,7 +88,8 @@ the interface is not redone twice. At the end, the landing page gets screenshots
 - First, a prototype to clear three doubts:
   - Does `hdiutil` accept opening an image stored on an FSKit volume?
   - Is performance good enough on LoL?
-  - Is FSKit (macOS 15.4+) stable enough?
+  - Is FSKit stable enough? Found so far (#36): a file system that is not on a disk needs FSKit 2 (macOS 26), and
+    any FSKit module needs a paid Apple Developer team to be signed.
 - Keep rclone as a fallback during the transition.
 
 ## Phase 5 — Updates and multiple Macs (M)
@@ -120,6 +121,6 @@ the interface is not redone twice. At the end, the landing page gets screenshots
 
 - **Audience** (2026-12-03): gamers first. Games take tens of GB on small Mac SSDs; the interface is a game library and
   the landing page talks about games. The engine stays generic, so IDEs and other big apps keep working.
-- **Minimum macOS version** (2026-12-03): macOS 15, what the app declares and CI tests. Phase 4 raises it to 15.4 for
-  FSKit.
+- **Minimum macOS version** (2026-12-03): macOS 15, what the app declares and CI tests. Phase 4 raises it to 26 for
+  FSKit: macOS 15.4 only mounts block devices, and reading bands from S3 needs the URL resources of macOS 26 (#36).
 - **License** (2026-12-03): MIT.
