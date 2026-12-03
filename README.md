@@ -57,7 +57,8 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 │   ├── image/          only the bands that update changed or removed, and the small files of the image
 │   └── image.md5       checksum of every band of that version
 ├── apps-in-drive.conf  app name, bundle id, version, launcher
-└── startup-bands       bands read in earlier sessions, prefetched in parallel at the next launch
+├── startup-bands       bands read in earlier sessions, prefetched in parallel at the next launch
+└── launch-bands        the part of them read while the app was launching, which holds up the launch
 
 ~/Library/Application Support/apps-in-drive/
 ├── drive.conf          drive settings (no keys)
@@ -84,7 +85,11 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
   Several Macs); the Mac that made the update already holds what changed. On rclone drives the download stops at what
   the cache can hold (the app's cache limit, or the drive cache), startup bands first: the rest downloads as macOS
   reads it, since bands downloaded beyond the cache would leave it before macOS gets to them.
-- **Later launches**: the bands read during earlier sessions are prefetched in parallel, then the app opens.
+- **Later launches**: the bands read during earlier sessions are prefetched in parallel, then the app opens. Once a
+  session launched with `run --wait` (the app's Launch button) has learned which of them the app reads while it
+  launches, only those are prefetched before it opens; the others download in the background once its launch reads
+  settle (no new band read for 10 s, `APPS_IN_DRIVE_LAUNCH_QUIET`, or 120 s after it started,
+  `APPS_IN_DRIVE_LAUNCH_MAX`), before the app usually needs them. A game no longer waits for its match files to open.
 - **End of a session** (`run --wait`, the app's Launch button, `--update`): the session lasts while a process runs
   whose executable is in the launcher, in the image or behind its link, including processes started or relaunched
   later (the Riot Client relaunches itself, then starts League of Legends from the image). The image is unmounted 5 s

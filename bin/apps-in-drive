@@ -75,6 +75,8 @@ LOCK_SETTLE="${APPS_IN_DRIVE_LOCK_SETTLE:-2}"
 LOCK_REFRESH="${APPS_IN_DRIVE_LOCK_REFRESH:-60}"
 LOCK_STALE="${APPS_IN_DRIVE_LOCK_STALE:-900}"
 SESSION_GRACE=5
+LAUNCH_QUIET="${APPS_IN_DRIVE_LAUNCH_QUIET:-10}"
+LAUNCH_MAX="${APPS_IN_DRIVE_LAUNCH_MAX:-120}"
 CACHE_DIR="$APPS_IN_DRIVE_HOME/cache"
 
 die() {
@@ -116,7 +118,8 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
 Settings: ~/Library/Application Support/apps-in-drive/drive.conf (provider=r2|s3|rclone|icloud, endpoint, region, bucket,
 remote, cache_max). R2/S3 keys: macOS keychain (service apps-in-drive) or APPS_IN_DRIVE_ACCESS_KEY_ID / APPS_IN_DRIVE_SECRET_ACCESS_KEY.
 Variables: APPS_IN_DRIVE_REMOTE (rclone remote), APPS_IN_DRIVE_ROOT (iCloud folder), APPS_IN_DRIVE_HOME (local data),
-           APPS_IN_DRIVE_PARALLEL (simultaneous downloads), APPS_IN_DRIVE_CACHE_MAX (rclone cache size, 20G by default)
+           APPS_IN_DRIVE_PARALLEL (simultaneous downloads), APPS_IN_DRIVE_CACHE_MAX (rclone cache size, 20G by default),
+           APPS_IN_DRIVE_LAUNCH_QUIET / APPS_IN_DRIVE_LAUNCH_MAX (seconds without a new read / at most, end of a launch)
 EOF
 }
 
@@ -140,10 +143,14 @@ image_dir() { printf '%s/image' "$(app_dir "$1")"; }
 bands_dir() { printf '%s/image/bands' "$(app_dir "$1")"; }
 conf_file() { printf '%s/apps-in-drive.conf' "$(app_dir "$1")"; }
 profile_file() { printf '%s/startup-bands' "$(app_dir "$1")"; }
+launch_file() { printf '%s/launch-bands' "$(app_dir "$1")"; }
 mount_point() { printf '%s/mnt/%s' "$APPS_IN_DRIVE_HOME" "$1"; }
 shadow_file() { printf '%s/shadows/%s.shadow' "$APPS_IN_DRIVE_HOME" "$1"; }
 verified_marker() { printf '%s/state/%s.verified' "$APPS_IN_DRIVE_HOME" "$1"; }
 session_marker() { printf '%s/state/%s.session' "$APPS_IN_DRIVE_HOME" "$1"; }
+deferred_file() { printf '%s/state/%s.deferred' "$APPS_IN_DRIVE_HOME" "$1"; }
+launch_reads() { printf '%s/state/%s.launch-reads' "$APPS_IN_DRIVE_HOME" "$1"; }
+watcher_record() { printf '%s/state/%s.watcher' "$APPS_IN_DRIVE_HOME" "$1"; }
 check_record() { printf '%s/state/%s.checked' "$APPS_IN_DRIVE_HOME" "$1"; }
 cache_rule_file() { printf '%s/state/%s.cache' "$APPS_IN_DRIVE_HOME" "$1"; }
 shrink_marker() { printf '%s/state/%s.shrink' "$APPS_IN_DRIVE_HOME" "$1"; }
@@ -790,10 +797,11 @@ whole_app_bands() {
     return 0
   fi
   fit=$({
+    if [ -f "$(launch_file "$name")" ]; then tag launch <"$(launch_file "$name")"; fi
     if [ -f "$(profile_file "$name")" ]; then tag startup <"$(profile_file "$name")"; fi
     printf '%s\n' "$all" | tr '\n' '\0' | xargs -0 stat -f 'band%t%z%t%N'
-  } | awk -F'\t' '$1 == "startup" { s[$2] = 1; next }
-      { b = $3; sub(/.*\//, "", b); printf "%d\t%d\t%s\n", (b in s) ? 0 : 1, int(($2 + 1023) / 1024), $3 }' |
+  } | awk -F'\t' '$1 == "launch" { l[$2] = 1; next } $1 == "startup" { s[$2] = 1; next }
+      { b = $3; sub(/.*\//, "", b); printf "%d\t%d\t%s\n", (b in l) ? 0 : (b in s) ? 1 : 2, int(($2 + 1023) / 1024), $3 }' |
     LC_ALL=C sort -s -t "$(printf '\t')" -k1,1n |
     awk -F'\t' -v cap="$cap" -v used="$(local_kb "$name")" 'over || used + $2 > cap { over = 1; next } { used += $2; print $3 }')
   n=$(printf '%s\n' "$all" | count_lines)
@@ -807,7 +815,51 @@ startup_cloud_bands() {
   local name=$1 profile
   profile=$(profile_file "$name")
   [ -f "$profile" ] || return 0
-  cloud_bands "$name" | awk 'FNR == NR { want[$0] = 1; next } { b = $0; sub(/.*\//, "", b); if (b in want) print }' "$profile" -
+  cloud_bands "$name" | bands_in "$profile"
+}
+
+bands_in() { awk 'FNR == NR { want[$0] = 1; next } { b = $0; sub(/.*\//, "", b); if (b in want) print }' "$1" -; }
+bands_not_in() { awk 'FNR == NR { skip[$0] = 1; next } { b = $0; sub(/.*\//, "", b); if (!(b in skip)) print }' "$1" -; }
+band_names() { LC_ALL=C grep -xE '[0-9a-f]+' || true; }
+
+watch_stop() { printf '%s.stop' "$(watcher_record "$1")"; }
+
+# The startup list holds what whole sessions read; only what the app reads until its reads settle holds up its launch.
+watch_launch() {
+  local name=$1 marker stop last=-1 n quiet=0 waited=0
+  marker=$(session_marker "$name")
+  stop=$(watch_stop "$name")
+  while [ ! -e "$stop" ] && [ "$quiet" -lt "$LAUNCH_QUIET" ] && [ "$waited" -lt "$LAUNCH_MAX" ]; do
+    sleep 2
+    waited=$((waited + 2))
+    n=$(bands_read_since "$name" "$marker" | count_lines)
+    if [ "$n" = "$last" ]; then quiet=$((quiet + 2)); else quiet=0; last=$n; fi
+  done
+  [ ! -e "$stop" ] || return 0
+  bands_read_since "$name" "$marker" | band_names | sort -u >"$(launch_reads "$name").new"
+  mv "$(launch_reads "$name").new" "$(launch_reads "$name")"
+  [ -s "$(deferred_file "$name")" ] || return 0
+  tr '\n' '\0' <"$(deferred_file "$name")" |
+    xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" sh -c '[ -e "$0" ] || cat "$@" >/dev/null 2>&1' "$stop" || true
+}
+
+start_launch_watch() {
+  local name=$1
+  [ "$(sed -n 1p "$(session_marker "$name")" 2>/dev/null)" = normal ] || return 0
+  rm -f "$(watch_stop "$name")" "$(launch_reads "$name")"
+  watch_launch "$name" </dev/null >/dev/null 2>&1 &
+  printf '%s\n' "$!" >"$(watcher_record "$name")"
+}
+
+stop_launch_watch() {
+  local name=$1 pid i
+  rm -f "$(deferred_file "$name")"
+  [ -f "$(watcher_record "$name")" ] || return 0
+  pid=$(cat "$(watcher_record "$name")")
+  touch "$(watch_stop "$name")"
+  for i in $(seq 1 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done
+  kill "$pid" 2>/dev/null || true
+  rm -f "$(watcher_record "$name")" "$(watch_stop "$name")"
 }
 
 reset_access_times() {
@@ -840,9 +892,24 @@ record_session() {
       if uses_rclone; then cat "$learned" >"$profile"; else mv "$learned" "$profile"; fi
     fi
     rm -f "$learned"
+    if [ -s "$(launch_reads "$name")" ]; then
+      learn_launch_bands "$name"
+    fi
   fi
+  rm -f "$(launch_reads "$name")"
   [ "$session" = writable ] || touch "$(verified_marker "$name")"
   rm -f "$marker"
+}
+
+learn_launch_bands() {
+  local name=$1 known learned
+  known=$(launch_file "$name")
+  learned="$APPS_IN_DRIVE_HOME/state/$name.launch-bands"
+  { cat "$(launch_reads "$name")"; if [ -f "$known" ]; then cat "$known"; fi; } | band_names | sort -u >"$learned"
+  if ! cmp -s "$learned" "$known"; then
+    if uses_rclone; then cat "$learned" >"$known"; else mv "$learned" "$known"; fi
+  fi
+  rm -f "$learned"
 }
 
 stats_file() { printf '%s/state/%s.session-stats' "$APPS_IN_DRIVE_HOME" "$1"; }
@@ -1438,7 +1505,7 @@ cmd_mount() {
     die "could not keep a copy of the current version of \"$name\" before the update ($(drive_label) unreachable or full?): nothing was changed"
   fi
   mkdir -p "$mnt" "$(dirname "$shadow")" "$APPS_IN_DRIVE_HOME/state"
-  rm -f "$(stats_file "$name")"
+  rm -f "$(stats_file "$name")" "$(deferred_file "$name")"
   band_kbs "$name" >"$(stats_bands "$name")"
   local session=normal prefetched=""
   if [ "$writable" = 1 ]; then
@@ -1450,6 +1517,12 @@ cmd_mount() {
   elif [ "$(cache_rule "$name")" = all ]; then
     prefetched=$(whole_app_bands "$name")
     printf '%s' "$prefetched" | hydrate_list "Keeping the whole app on this Mac"
+  elif [ -n "${DEFER_AFTER_LAUNCH:-}" ] && [ -f "$(launch_file "$name")" ]; then
+    local startup
+    startup=$(startup_cloud_bands "$name")
+    prefetched=$(printf '%s' "$startup" | bands_in "$(launch_file "$name")")
+    if [ -n "$startup" ]; then printf '%s\n' "$startup" | bands_not_in "$(launch_file "$name")" >"$(deferred_file "$name")"; fi
+    printf '%s' "$prefetched" | hydrate_list "Prefetching what the app reads at launch"
   else
     prefetched=$(startup_cloud_bands "$name")
     printf '%s' "$prefetched" | hydrate_list "Prefetching startup bands"
@@ -1503,6 +1576,7 @@ cmd_eject() {
   fi
   hdi detach -quiet ${force:+"$force"} "$mnt" || die "could not unmount (is the app still running? use --force)"
   rmdir "$mnt" 2>/dev/null || true
+  stop_launch_watch "$name"
   end_session_stats "$name"
   record_session "$name"
   wait_uploads "$name"
@@ -1530,7 +1604,7 @@ cmd_run() {
     esac
   done
   require_packed "$name"
-  local mnt app target start fresh=1 SESSION_START
+  local mnt app target start fresh=1 SESSION_START DEFER_AFTER_LAUNCH=""
   start=$SECONDS
   if [ "$update" = 1 ]; then
     is_mounted "$(mount_point "$name")" && cmd_eject "$name"
@@ -1538,6 +1612,7 @@ cmd_run() {
     mnt=$(cmd_mount "$name" --writable --discard-shadow)
   else
     is_mounted "$(mount_point "$name")" && fresh=0
+    [ "$wait" = 0 ] || DEFER_AFTER_LAUNCH=1
     SESSION_START=$(now_s)
     mnt=$(cmd_mount "$name")
   fi
@@ -1563,7 +1638,10 @@ cmd_run() {
   local started=0
   if wait_for_start "$target" "$opener"; then
     started=1
-    [ "$fresh" = 0 ] || note_launch "$name"
+    if [ "$fresh" = 1 ]; then
+      note_launch "$name"
+      start_launch_watch "$name"
+    fi
   fi
   wait "$opener"
   trap "exit 130" INT TERM
@@ -2027,7 +2105,10 @@ cmd_status() {
   if changed_elsewhere "$name"; then
     printf '  update     another Mac updated or rolled back the image since this Mac last used it: the next launch downloads it again and drops the local writes\n'
   fi
-  if [ -f "$(profile_file "$name")" ]; then
+  if [ -f "$(profile_file "$name")" ] && [ -f "$(launch_file "$name")" ]; then
+    printf '  startup    %s bands prefetched: %s before the app opens, the others once its launch reads settle\n' \
+      "$(count_lines <"$(profile_file "$name")")" "$(count_lines <"$(launch_file "$name")")"
+  elif [ -f "$(profile_file "$name")" ]; then
     printf '  startup    %s bands prefetched at launch\n' "$(count_lines <"$(profile_file "$name")")"
   fi
   local previous

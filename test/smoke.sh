@@ -1092,6 +1092,57 @@ check "run --wait ejects the image while that process still runs" test "$(field_
 kill "$stray"
 wait "$stray" 2>/dev/null || true
 
+export APPS_IN_DRIVE_LAUNCH_QUIET=8
+mkdir -p "$WORK/src7"
+make_fake_app "$WORK/src7" >/dev/null 2>&1
+cat >"$WORK/src7/Hello World.app/Contents/MacOS/hello" <<APP
+#!/bin/sh
+blob="\$(dirname "\$0")/../Resources/blob.bin"
+head -c 2000000 "\$blob" >/dev/null
+touch "$WORK/staged-a"
+for i in \$(seq 1 120); do [ -e "$WORK/staged-go" ] && break; sleep 0.5; done
+tail -c 3000000 "\$blob" >/dev/null
+APP
+codesign --force --deep -s - "$WORK/src7/Hello World.app" >/dev/null 2>&1
+"$BIN" pack "$WORK/src7/Hello World.app" --name staged --band-mb 1 >/dev/null 2>&1
+staged_run() {
+  rm -f "$WORK/staged-a" "$WORK/staged-go"
+  APPS_IN_DRIVE_OPEN="$WORK/slow-open" "$BIN" run staged --wait >"$WORK/staged.log" 2>&1 &
+  staged=$!
+}
+staged_end() { touch "$WORK/staged-go"; wait "$staged"; }
+launch_settled() { local i; for i in $(seq 1 120); do test -e "$APPS_IN_DRIVE_HOME/state/staged.launch-reads" && return 0; sleep 0.5; done; return 1; }
+until_cached() { local i; for i in $(seq 1 120); do all_cached "$@" >/dev/null 2>&1 && return 0; sleep 0.5; done; all_cached "$@"; }
+launch_list() { cat "$(stored_dir staged)/launch-bands"; }
+later_list() { comm -23 <(sort "$(stored_dir staged)/startup-bands") <(launch_list | sort); }
+staged_run
+eventually test -e "$WORK/staged-a"
+staged_end
+check "the first launch on this Mac learns no launch list" fails test -e "$(stored_dir staged)/launch-bands"
+staged_run
+check "a launch that settles is noticed" launch_settled
+staged_end
+check "a session launched with run --wait learns what the app reads while it launches" test -s "$(stored_dir staged)/launch-bands"
+check "the launch list leaves out what the app reads once its launch settled" test -n "$(later_list)"
+check "the launch list is part of the startup list" test -z "$(comm -23 <(launch_list | sort) <(sort "$(stored_dir staged)/startup-bands"))"
+check "the launch watch leaves nothing behind" \
+  sh -c '! ls "$0"/state/staged.watcher* "$0"/state/staged.launch-reads "$0"/state/staged.deferred 2>/dev/null | grep -q .' "$APPS_IN_DRIVE_HOME"
+check "status says which startup bands are prefetched before the app opens" \
+  sh -c '"$0" status staged | grep -q "before the app opens"' "$BIN"
+if [ "$BACKEND" = rclone ]; then
+  launch_before=$(launch_list)
+  "$BIN" evict staged >/dev/null 2>&1
+  staged_run
+  eventually test -e "$WORK/staged-a"
+  check "a later launch prefetches only what the app reads while it launches before it opens" \
+    grep -qx "Prefetching what the app reads at launch: $(launch_list | wc -l | tr -d ' ') bands, .*" "$WORK/staged.log"
+  check "the rest of the startup list downloads once the launch settled, before the app reads it" \
+    until_cached staged $(later_list)
+  staged_end
+  check "a launch whose reads came from the prefetch keeps the launch list" test "$(launch_list)" = "$launch_before"
+fi
+unset APPS_IN_DRIVE_LAUNCH_QUIET
+
 mv "$APPS_IN_DRIVE_ROOT/hello-world/apps-in-drive.conf" "$APPS_IN_DRIVE_ROOT/hello-world/appdrive.conf"
 check "list still finds an app whose settings file has the old name" sh -c '"$0" list | grep -q hello-world' "$BIN"
 check "the old settings file of an app is renamed on the drive" \
