@@ -649,3 +649,96 @@ import Testing
     #expect(text.contains("1,39"))
   }
 }
+
+@Suite struct DownloadProgressTests {
+  let start = Date(timeIntervalSinceReferenceDate: 0)
+
+  @Test func readsTheEngineProgressLine() {
+    var progress = DownloadProgress()
+    let read = progress.read("@progress done=250 total=1000", at: start)
+    #expect(read)
+    #expect(progress.doneBytes == 250)
+    #expect(progress.totalBytes == 1000)
+    #expect(progress.fraction == 0.25)
+  }
+
+  @Test func ignoresOtherLines() {
+    var progress = DownloadProgress()
+    let lines = ["First launch on this Mac: 12 bands, 16 in parallel…", "@progress done=x total=10", "@open"]
+    let read = lines.map { progress.read($0, at: start) }
+    #expect(read == [false, false, false])
+    #expect(progress.fraction == nil)
+  }
+
+  @Test func estimatesNothingBeforeFiveSecondsOfData() {
+    var progress = DownloadProgress()
+    progress.read("@progress done=0 total=1000000", at: start)
+    progress.read("@progress done=10000 total=1000000", at: start.addingTimeInterval(3))
+    #expect(progress.secondsLeft == nil)
+  }
+
+  @Test func estimatesFromTheRecentSpeed() {
+    var progress = DownloadProgress()
+    progress.read("@progress done=0 total=1000000", at: start)
+    progress.read("@progress done=100000 total=1000000", at: start.addingTimeInterval(10))
+    #expect(progress.secondsLeft == 90)
+  }
+
+  @Test func usesOnlyTheLastTwentySecondsForTheSpeed() {
+    var progress = DownloadProgress()
+    progress.read("@progress done=0 total=10000", at: start)
+    progress.read("@progress done=1000 total=10000", at: start.addingTimeInterval(100))
+    progress.read("@progress done=2000 total=10000", at: start.addingTimeInterval(110))
+    progress.read("@progress done=4000 total=10000", at: start.addingTimeInterval(120))
+    #expect(progress.secondsLeft == 40)
+  }
+
+  @Test func changesTheShownEstimateAtMostEveryTenSeconds() {
+    var progress = DownloadProgress()
+    progress.read("@progress done=0 total=1000000", at: start)
+    progress.read("@progress done=100000 total=1000000", at: start.addingTimeInterval(10))
+    progress.read("@progress done=300000 total=1000000", at: start.addingTimeInterval(15))
+    #expect(progress.secondsLeft == 90)
+    progress.read("@progress done=400000 total=1000000", at: start.addingTimeInterval(20))
+    #expect(progress.secondsLeft == 30)
+  }
+
+  @Test func raisesTheEstimateOnlyWhenItIsTenPercentHigher() {
+    var progress = DownloadProgress()
+    progress.read("@progress done=0 total=1000000", at: start)
+    progress.read("@progress done=500000 total=1000000", at: start.addingTimeInterval(10))
+    #expect(progress.secondsLeft == 10)
+    progress.read("@progress done=647249 total=1000000", at: start.addingTimeInterval(20))
+    #expect(progress.secondsLeft == 10)
+    progress.read("@progress done=660000 total=1000000", at: start.addingTimeInterval(40))
+    #expect(progress.secondsLeft == 533)
+  }
+
+  @Test func needsNoEstimateOnceComplete() {
+    var progress = DownloadProgress()
+    progress.read("@progress done=0 total=1000", at: start)
+    progress.read("@progress done=1000 total=1000", at: start.addingTimeInterval(10))
+    #expect(progress.secondsLeft == 0)
+  }
+}
+
+@Suite struct TimeLeftTests {
+  @Test func saysWhileItEstimates() { #expect(TimeLeft.text(seconds: nil) == "estimating time left") }
+  @Test func saysLessThanAMinute() { #expect(TimeLeft.text(seconds: 42) == "less than a minute left") }
+  @Test func roundsToTheMinuteUnderTwentyMinutes() { #expect(TimeLeft.text(seconds: 7 * 60 + 40) == "about 8 min left") }
+  @Test func roundsToFiveMinutesUnderAnHour() { #expect(TimeLeft.text(seconds: 33 * 60) == "about 35 min left") }
+  @Test func roundsToTenMinutesFromAnHour() { #expect(TimeLeft.text(seconds: 84 * 60) == "about 1 h 20 min left") }
+  @Test func saysWholeHours() { #expect(TimeLeft.text(seconds: 2 * 3600 + 120) == "about 2 h left") }
+}
+
+@Suite struct DownloadLabelTests {
+  @Test func takesTheLabelOfTheEngineDownloadLine() {
+    #expect(DownloadProgress.label(in: "First launch on this Mac (macOS checks the whole app): 5055 bands, 16 in parallel…")
+      == "First launch on this Mac (macOS checks the whole app)")
+  }
+
+  @Test func findsNoLabelInOtherLines() {
+    #expect(DownloadProgress.label(in: "  done in 12 s") == nil)
+    #expect(DownloadProgress.label(in: "@progress done=1 total=2") == nil)
+  }
+}

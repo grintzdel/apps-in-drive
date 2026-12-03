@@ -4,7 +4,7 @@ import Foundation
 import Observation
 
 enum Activity: Equatable {
-  case opening(isOpen: Bool)
+  case opening(isOpen: Bool, download: DownloadProgress?, label: String?)
   case moving(MoveProgress, detail: String?)
   case working(label: String, detail: String?)
 }
@@ -69,11 +69,19 @@ final class DriveStore {
 
   func launch(_ app: DriveApp) {
     guard activities[app.name] == nil else { return }
-    activities[app.name] = .opening(isOpen: false)
+    activities[app.name] = .opening(isOpen: false, download: nil, label: nil)
     Task {
+      var download = DownloadProgress()
+      var label: String?
       do {
-        for try await line in engine.lines(["run", app.name, "--wait"]) where line == "@open" {
-          activities[app.name] = .opening(isOpen: true)
+        for try await line in engine.lines(["run", app.name, "--wait"]) {
+          if line == "@open" {
+            activities[app.name] = .opening(isOpen: true, download: nil, label: nil)
+          } else if let found = DownloadProgress.label(in: line) {
+            label = found
+          } else if download.read(line) {
+            activities[app.name] = .opening(isOpen: false, download: download, label: label)
+          }
         }
       } catch {
         self.error = error.localizedDescription
