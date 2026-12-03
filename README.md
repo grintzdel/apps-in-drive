@@ -66,6 +66,7 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 ├── drive.conf          drive settings (no keys)
 ├── drive/              rclone remote mount (rclone drives only)
 ├── cache/              bands read (rclone drives only)
+├── drives/<drive>/     other drives: their own drive.conf, drive/ and cache/
 ├── mnt/<name>/         image mount point
 ├── shadows/<name>.shadow  writes made by the app: they stay on the Mac, the image on the drive is never modified
 └── state/              per-app state: checked on this Mac, last image check, link, cache rule and limit, sessions,
@@ -299,11 +300,18 @@ Other commands:
 - `unlock <name>` removes a write lock left by a Mac that is off or crashed, once it has not been refreshed for 15 min.
   A lock is never removed on its own.
 - `evict <name> --no-release` (iCloud) removes the bands from the Mac without restarting the iCloud Drive processes.
-- `stop` unmounts the rclone drive.
+- `stop` unmounts the rclone drives.
+- Several drives: `--drive <drive> use <remote:path>` adds a drive next to the main one, and `--drive <drive>` before
+  any command runs it on that drive. A command on an app finds the app's drive on its own, so only `pack`, `list`,
+  `check` and `use` need the option. App names are unique across drives. `drives` lists the drives, and
+  `drives remove <drive>` forgets one on this Mac, once no app of this Mac is on it; what it stores is not touched.
+  An R2 or S3 drive other than the main one keeps its keys in the keychain under `<drive>/access_key_id` and
+  `<drive>/secret_access_key`, or in `APPS_IN_DRIVE_<DRIVE>_ACCESS_KEY_ID` and `APPS_IN_DRIVE_<DRIVE>_SECRET_ACCESS_KEY`.
 - `migrate` finishes moving the data of an older version (AppDrive) to the current names. It runs on its own with
   every command; run it by hand only when a command asks you to eject your apps first.
 
-Variables: `APPS_IN_DRIVE_REMOTE` (rclone remote, overrides `drive.conf`), `APPS_IN_DRIVE_ROOT` (iCloud folder),
+Variables: `APPS_IN_DRIVE_REMOTE` (rclone remote, overrides the main drive's `drive.conf`), `APPS_IN_DRIVE_ROOT`
+(iCloud folder), `APPS_IN_DRIVE_DRIVE` (same as `--drive`),
 `APPS_IN_DRIVE_HOME` (local data), `APPS_IN_DRIVE_PARALLEL` (simultaneous downloads, 16 by default),
 `APPS_IN_DRIVE_CACHE_MAX` (rclone cache size), `APPS_IN_DRIVE_APP_FOLDERS` (where `verify --deep` looks for installed
 copies).
