@@ -13,9 +13,7 @@ public struct LibraryApp: Identifiable, Equatable, Sendable {
   public var version: String { installed?.version ?? drive?.version ?? "" }
 
   public var needsAttention: Bool {
-    guard let drive else { return false }
-    return drive.failedCheck != nil || drive.writeLock?.state == .abandoned
-      || LocalChanges.looksLikeAnUpdate(shadowKB: drive.shadowKB, isMounted: drive.isMounted)
+    drive.map { AppAttention.title(for: $0) != nil } ?? false
   }
 
   public func isBusy(_ busy: Set<String>) -> Bool {

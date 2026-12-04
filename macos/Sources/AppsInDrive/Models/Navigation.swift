@@ -1,0 +1,123 @@
+import AppKit
+import AppsInDriveCore
+import Observation
+
+enum Pane: Hashable {
+  case library, storage, settings
+}
+
+enum AppConfirmation: Identifiable {
+  case rollback(DriveApp)
+  case keepChanges(DriveApp)
+
+  var id: String {
+    switch self {
+    case .rollback(let app): "rollback:\(app.name)"
+    case .keepChanges(let app): "keep:\(app.name)"
+    }
+  }
+}
+
+struct Uninstall: Identifiable {
+  var id: URL { app.url }
+  let app: InstalledApp
+  let copy: DriveApp
+}
+
+@MainActor @Observable
+final class Navigation {
+  var pane: Pane? = .library
+  var selection: String?
+  var detail: String?
+  var showsSetup = false
+  var moving: InstalledApp?
+  var uninstalling: Uninstall?
+  var confirming: AppConfirmation?
+
+  func show(_ pane: Pane) {
+    detail = nil
+    showsSetup = false
+    self.pane = pane
+  }
+}
+
+@MainActor
+struct AppActions {
+  let drive: DriveStore
+  let macApps: MacAppsStore
+  let nav: Navigation
+
+  var items: [LibraryApp] {
+    Library.items(
+      installed: macApps.apps, driveApps: drive.apps, moving: drive.movingAppNames,
+      ownBundleID: Bundle.main.bundleIdentifier)
+  }
+
+  var selected: LibraryApp? {
+    let items = items
+    if let name = nav.detail { return items.first { $0.drive?.name == name } }
+    return nav.selection.flatMap { id in items.first { $0.id == id } }
+  }
+
+  func sections(for item: LibraryApp?) -> [[AppMenuItem]] {
+    AppMenu.sections(
+      for: item, isBusy: item?.isBusy(drive.busyNames) ?? false,
+      moveBlocker: item?.installed.flatMap(moveBlocker))
+  }
+
+  func moveBlocker(_ app: InstalledApp) -> String? {
+    if !drive.isConfigured {
+      return drive.hasNoDrive ? "Set up the drive first." : "Add the keys of the drive in Settings first."
+    }
+    if !drive.listLoaded { return "Available once the list of apps on the drive is read." }
+    guard let size = macApps.sizes[app.url], let free = drive.summary.map({ $0.freeKB * 1024 }) else { return nil }
+    let needed = size + 1_000_000_000
+    guard needed > free else { return nil }
+    return "Needs \(Bytes.text(needed)) free while it moves. \(Bytes.text(free)) free on this Mac."
+  }
+
+  func perform(_ action: AppAction, on item: LibraryApp) {
+    let installed = item.installed
+    switch (action, item.drive) {
+    case (.launch, let app?): drive.launch(app)
+    case (.launch, nil):
+      if let installed { NSWorkspace.shared.openApplication(at: installed.url, configuration: .init()) }
+    case (.showInfo, let app?):
+      nav.show(.library)
+      nav.selection = item.id
+      nav.detail = app.name
+    case (.check, let app?): drive.verify(app, installedCopy: installed?.url)
+    case (.fullCheck, let app?): drive.verify(app, installedCopy: installed?.url, deep: true)
+    case (.update, let app?): drive.update(app)
+    case (.keepChanges, let app?): nav.confirming = .keepChanges(app)
+    case (.rollback, let app?): nav.confirming = .rollback(app)
+    case (.eject, let app?): drive.eject(app)
+    case (.freeUpSpace, let app?): drive.evict(app)
+    case (.keepWhole, let app?): drive.setKeepsWholeApp(!app.keepsWholeApp, for: app)
+    case (.chooseLauncher, let app?):
+      if let url = chooseApp(message: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)") {
+        drive.setLauncher(url, for: app)
+      }
+    case (.openDirectly, let app?): drive.setLauncher(nil, for: app)
+    case (.moveToDrive, nil): nav.moving = installed
+    case (.uninstall, let app?):
+      if let installed { nav.uninstalling = Uninstall(app: installed, copy: app) }
+    case (.showInFinder, _):
+      if let installed { NSWorkspace.shared.activateFileViewerSelecting([installed.url]) }
+    default: break
+    }
+  }
+
+  func moveAnyApp() async {
+    if let item = selected, item.drive == nil, let installed = item.installed, moveBlocker(installed) == nil {
+      nav.moving = installed
+      return
+    }
+    guard let url = chooseApp(message: "Choose the app to move to the drive"), let app = InstalledApps.read(url) else {
+      return
+    }
+    await macApps.add(app)
+    nav.show(.library)
+    nav.moving = app
+  }
+}

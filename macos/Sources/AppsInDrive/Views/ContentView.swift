@@ -3,21 +3,14 @@ import AppKit
 import AppsInDriveUI
 import SwiftUI
 
-enum Pane: Hashable {
-  case library, storage, settings
-}
-
 struct ContentView: View {
   let drive: DriveStore
   let macApps: MacAppsStore
-  @State private var pane: Pane? = .library
-  @State private var moving: InstalledApp?
-  @State private var uninstalling: Uninstall?
-  @State private var showsSetup = false
+  @Bindable var nav: Navigation
 
   var body: some View {
     Group {
-      if showsSetup {
+      if nav.showsSetup {
         SetupView(
           drive: drive, macApps: macApps,
           onLater: { leaveSetup(nil) },
@@ -31,9 +24,9 @@ struct ContentView: View {
       async let macScan: Void = macApps.reload()
       _ = await (driveRead, macScan)
       if drive.hasNoDrive {
-        showsSetup = !drive.setupPostponed
+        nav.showsSetup = !drive.setupPostponed
       } else if !drive.isConfigured {
-        pane = .settings
+        nav.pane = .settings
       }
     }
   }
@@ -41,13 +34,12 @@ struct ContentView: View {
   private func leaveSetup(_ notice: String?) {
     if drive.hasNoDrive { drive.setupPostponed = true }
     drive.notice = notice
-    pane = .library
-    showsSetup = false
+    nav.show(.library)
   }
 
   private var library: some View {
     NavigationSplitView {
-      List(selection: $pane) {
+      List(selection: $nav.pane) {
         Label("Library", systemImage: "square.grid.2x2").tag(Pane.library)
           .badge(attentionCount)
         Label {
@@ -81,7 +73,7 @@ struct ContentView: View {
             Text("No drive set up yet. Choose where your apps live, then move the first one. It takes about 10 minutes.")
               .lineLimit(2)
             Spacer(minLength: Spacing.s)
-            Button("Set up the drive…") { showsSetup = true }.buttonStyle(.borderedProminent)
+            Button("Set up the drive…") { nav.showsSetup = true }.buttonStyle(.borderedProminent)
           }
           .padding(.vertical, Spacing.m)
           .padding(.horizontal, Spacing.l)
@@ -100,31 +92,31 @@ struct ContentView: View {
         ToolbarItem(placement: .primaryAction) { ActivityButton(store: drive) }
       }
     }
-    .sheet(item: $moving) { app in
+    .sheet(item: $nav.moving) { app in
       MoveSheet(
         app: app,
         sizeBytes: macApps.sizes[app.url],
         driveApps: drive.apps,
-        onCancel: { moving = nil },
+        onCancel: { nav.moving = nil },
         onConfirm: { name, launcher in
           drive.move(app, sizeBytes: macApps.sizes[app.url] ?? 0, name: name, launcher: launcher)
-          moving = nil
-          pane = .library
+          nav.moving = nil
+          nav.show(.library)
         })
     }
-    .sheet(item: $uninstalling) { item in
+    .sheet(item: $nav.uninstalling) { item in
       UninstallSheet(
         app: item.app,
         copy: item.copy,
         sizeBytes: macApps.sizes[item.app.url],
-        onCancel: { uninstalling = nil },
+        onCancel: { nav.uninstalling = nil },
         onVerify: {
           drive.verify(item.copy, installedCopy: item.app.url)
-          uninstalling = nil
-          pane = .library
+          nav.uninstalling = nil
+          nav.show(.library)
         },
         onConfirm: { keepLink in
-          uninstalling = nil
+          nav.uninstalling = nil
           Task {
             if await drive.uninstall(item.app, copy: item.copy, sizeBytes: macApps.sizes[item.app.url], keepLink: keepLink) {
               macApps.forget(item.app)
@@ -133,11 +125,39 @@ struct ContentView: View {
           }
         })
     }
+    .confirmationDialog(
+      confirmationTitle, isPresented: Binding(get: { nav.confirming != nil }, set: { if !$0 { nav.confirming = nil } }),
+      titleVisibility: .visible, presenting: nav.confirming
+    ) { confirmation in
+      switch confirmation {
+      case .rollback(let app): Button("Roll back", role: .destructive) { drive.rollback(app) }
+      case .keepChanges(let app): Button("Put them on the drive") { drive.keepChanges(app) }
+      }
+    } message: { confirmation in
+      switch confirmation {
+      case .rollback(let app):
+        Text(
+          "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped."
+        )
+      case .keepChanges(let app):
+        Text(
+          "Every Mac gets the files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it."
+        )
+      }
+    }
     .alert(
       "Apps in Drive",
       isPresented: Binding(get: { drive.error != nil }, set: { if !$0 { drive.error = nil } }),
       actions: { Button("OK") { drive.error = nil } },
       message: { Text(drive.error ?? "") })
+  }
+
+  private var confirmationTitle: String {
+    switch nav.confirming {
+    case .rollback(let app)?: "Roll \(app.displayName) back to its previous version?"
+    case .keepChanges(let app)?: "Put the changes \(app.displayName) made on this Mac on the drive?"
+    case nil: ""
+    }
   }
 
   private var cacheNearlyFull: Bool {
@@ -150,13 +170,11 @@ struct ContentView: View {
   }
 
   @ViewBuilder private var detail: some View {
-    switch pane ?? .library {
+    switch nav.pane ?? .library {
     case .library:
       LibraryView(
-        drive: drive, macApps: macApps,
-        onMove: { moving = $0 },
-        onRemoveOriginal: { uninstalling = Uninstall(app: $0, copy: $1) },
-        onOpenSettings: { if drive.hasNoDrive { showsSetup = true } else { pane = .settings } })
+        drive: drive, macApps: macApps, nav: nav,
+        onOpenSettings: { if drive.hasNoDrive { nav.showsSetup = true } else { nav.show(.settings) } })
     case .storage:
       StorageView(drive: drive)
     case .settings:
@@ -169,12 +187,6 @@ struct ContentView: View {
         onDeleteRemote: drive.deleteRcloneRemote)
     }
   }
-}
-
-struct Uninstall: Identifiable {
-  var id: URL { app.url }
-  let app: InstalledApp
-  let copy: DriveApp
 }
 
 @MainActor func chooseApp(message: String) -> URL? {

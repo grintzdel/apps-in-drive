@@ -6,14 +6,14 @@ import SwiftUI
 struct LibraryView: View {
   let drive: DriveStore
   let macApps: MacAppsStore
-  let onMove: (InstalledApp) -> Void
-  let onRemoveOriginal: (InstalledApp, DriveApp) -> Void
+  @Bindable var nav: Navigation
   let onOpenSettings: () -> Void
   @AppStorage("libraryFilter") private var filter: LibraryFilter = .all
   @AppStorage("librarySortBySize") private var sortBySize = false
   @State private var query = ""
-  @State private var detail: String?
   @State private var returnTo: String?
+
+  private var actions: AppActions { AppActions(drive: drive, macApps: macApps, nav: nav) }
 
   private var moving: [String: (MoveProgress, String?)] {
     var found: [String: (MoveProgress, String?)] = [:]
@@ -21,25 +21,25 @@ struct LibraryView: View {
     return found
   }
 
-  private var busy: Set<String> { Set(drive.activities.keys.filter { !$0.hasPrefix("move:") }) }
+  private var busy: Set<String> { drive.busyNames }
 
-  private var items: [LibraryApp] {
-    Library.items(
-      installed: macApps.apps, driveApps: drive.apps, moving: Set(moving.keys), ownBundleID: Bundle.main.bundleIdentifier)
-  }
+  private var items: [LibraryApp] { actions.items }
 
   var body: some View {
-    if let name = detail {
-      AppDetailView(
-        drive: drive, name: name, original: items.first { $0.drive?.name == name }?.installed,
-        onBack: {
-          returnTo = "drive:\(name)"
-          detail = nil
-        },
-        onRemoveOriginal: onRemoveOriginal)
-    } else {
-      library
+    Group {
+      if let name = nav.detail {
+        AppDetailView(
+          drive: drive, name: name, original: items.first { $0.drive?.name == name }?.installed,
+          onBack: {
+            returnTo = "drive:\(name)"
+            nav.detail = nil
+          },
+          onRemoveOriginal: { nav.uninstalling = Uninstall(app: $0, copy: $1) })
+      } else {
+        library
+      }
     }
+    .onDisappear { nav.detail = nil }
   }
 
   @ViewBuilder private var library: some View {
@@ -51,7 +51,16 @@ struct LibraryView: View {
       chips(counts)
       Divider()
       ScrollViewReader { proxy in
-        List(shown) { item in row(item) }
+        List(shown, selection: $nav.selection) { item in row(item) }
+          .contextMenu(forSelectionType: String.self) { ids in
+            if let item = ids.first.flatMap({ id in shown.first { $0.id == id } }) {
+              AppMenuItems(sections: actions.sections(for: item)) { actions.perform($0, on: item) }
+            }
+          } primaryAction: { ids in
+            guard let item = ids.first.flatMap({ id in shown.first { $0.id == id } }) else { return }
+            let launch = actions.sections(for: item).joined().first { $0.action == .launch }
+            if launch?.isEnabled == true { actions.perform(.launch, on: item) }
+          }
           .overlay { emptyState(shown.isEmpty, total: items.count) }
           .onAppear {
             guard let id = returnTo else { return }
@@ -118,43 +127,25 @@ struct LibraryView: View {
       }
       .padding(.vertical, Spacing.s)
     } else if let copy = item.drive {
-      driveRow(copy, original: item.installed)
+      driveRow(item, copy)
     } else if let app = item.installed {
       MacAppRow(
-        app: app, size: macApps.sizes[app.url], why: moveBlocker(app),
-        onMove: { onMove(app) })
+        app: app, size: macApps.sizes[app.url], why: actions.moveBlocker(app),
+        menu: actions.sections(for: item), onAction: { actions.perform($0, on: item) })
     }
   }
 
-  private func moveBlocker(_ app: InstalledApp) -> String? {
-    if !drive.isConfigured { return drive.hasNoDrive ? "Set up the drive first." : "Add the keys of the drive in Settings first." }
-    if !drive.listLoaded { return "Available once the list of apps on the drive is read." }
-    guard let size = macApps.sizes[app.url], let free = drive.summary.map({ $0.freeKB * 1024 }) else { return nil }
-    let needed = size + 1_000_000_000
-    guard needed > free else { return nil }
-    return "Needs \(Bytes.text(needed)) free while it moves. \(Bytes.text(free)) free on this Mac."
-  }
-
-  private func driveRow(_ app: DriveApp, original: InstalledApp?) -> some View {
+  private func driveRow(_ item: LibraryApp, _ app: DriveApp) -> some View {
     DriveAppRow(
-      app: app, original: original,
-      onRemoveOriginal: { if let original { onRemoveOriginal(original, app) } },
-      onShowDetails: { detail = app.name },
+      app: app, original: item.installed,
       activity: drive.activities[app.name], icon: drive.icon(for: app),
-      onLaunch: { drive.launch(app) }, onEject: { drive.eject(app) }, onEvict: { drive.evict(app) },
-      onUpdate: { drive.update(app) },
-      onVerify: { drive.verify(app, installedCopy: original?.url) },
-      onKeepWhole: { drive.setKeepsWholeApp($0, for: app) },
-      limitsCache: drive.summary.map { $0.kind != "icloud" } ?? false,
-      onCacheLimit: { drive.setCacheLimit($0, for: app) },
-      onRollback: { drive.rollback(app) },
-      onKeepChanges: { drive.keepChanges(app) },
-      onChooseLauncher: {
-        if let url = chooseApp(message: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)") {
-          drive.setLauncher(url, for: app)
-        }
-      },
-      onClearLauncher: { drive.setLauncher(nil, for: app) })
+      menu: actions.sections(for: item),
+      cacheLimit: drive.summary.map { $0.kind != "icloud" } ?? false
+        ? CacheLimitChoice(
+          current: app.cacheLimitKB, isDisabled: app.keepsWholeApp || drive.activities[app.name] != nil,
+          set: { drive.setCacheLimit($0, for: app) })
+        : nil,
+      onAction: { actions.perform($0, on: item) })
   }
 
   @ViewBuilder private func emptyState(_ isEmpty: Bool, total: Int) -> some View {
@@ -210,7 +201,8 @@ struct MacAppRow: View {
   let app: InstalledApp
   let size: Int64?
   let why: String?
-  let onMove: () -> Void
+  let menu: [[AppMenuItem]]
+  let onAction: (AppAction) -> Void
 
   var body: some View {
     HStack(alignment: .top, spacing: Spacing.m) {
@@ -233,13 +225,12 @@ struct MacAppRow: View {
         }
       }
       Spacer()
-      Button(action: onMove) { Label("Move to the drive…", systemImage: "arrow.up.to.line") }
+      Button { onAction(.moveToDrive) } label: { Label("Move to the drive…", systemImage: "arrow.up.to.line") }
         .buttonStyle(.borderedProminent)
         .disabled(why != nil)
         .help(why ?? "")
       Menu {
-        Button("Move to the drive…", action: onMove).disabled(why != nil)
-        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([app.url]) }
+        AppMenuItems(sections: menu, perform: onAction)
       } label: {
         Image(systemName: "ellipsis.circle")
       }

@@ -6,24 +6,13 @@ import SwiftUI
 struct DriveAppRow: View {
   let app: DriveApp
   var original: InstalledApp?
-  var onRemoveOriginal: () -> Void = {}
-  var onShowDetails: () -> Void = {}
   let activity: Activity?
   let icon: NSImage?
-  let onLaunch: () -> Void
-  let onEject: () -> Void
-  let onEvict: () -> Void
-  let onUpdate: () -> Void
-  let onVerify: () -> Void
-  let onKeepWhole: (Bool) -> Void
-  let limitsCache: Bool
-  let onCacheLimit: (Int64?) -> Void
-  let onRollback: () -> Void
-  let onKeepChanges: () -> Void
-  let onChooseLauncher: () -> Void
-  let onClearLauncher: () -> Void
-  @State private var confirmingRollback = false
-  @State private var confirmingKeepChanges = false
+  let menu: [[AppMenuItem]]
+  let cacheLimit: CacheLimitChoice?
+  let onAction: (AppAction) -> Void
+
+  private var checkAction: AppAction { app.hasFingerprint ? .check : .fullCheck }
 
   private var lastLaunch: String {
     guard let seconds = app.lastLaunchSeconds, let kb = app.lastDownloadedKB else { return "" }
@@ -86,14 +75,14 @@ struct DriveAppRow: View {
             .failed,
             message: "The check on \(CheckDate.text(failed)) found \(app.failedCheckFiles ?? 1) file(s) of the \(app.displayName) image missing or different on the drive. Check it again before you rely on it."
           ) {
-            Button("Check again", action: onVerify).disabled(activity != nil || app.isMounted)
+            Button("Check again") { onAction(checkAction) }.disabled(activity != nil || app.isMounted)
           }
         } else if LocalChanges.looksLikeAnUpdate(shadowKB: app.shadowKB, isMounted: app.isMounted) {
           Banner(
             .attention,
             message: "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac, maybe an update. Other Macs do not have these changes until they are on the drive."
           ) {
-            Button("Put them on the drive…") { confirmingKeepChanges = true }.disabled(activity != nil)
+            Button("Put them on the drive…") { onAction(.keepChanges) }.disabled(activity != nil)
           }
         }
         if case .working(let label, let detail) = activity { ActivityLine(label: label, detail: detail) }
@@ -113,83 +102,30 @@ struct DriveAppRow: View {
         .disabled(true)
       case .none:
         if original == nil {
-          Button(action: onLaunch) { Label("Open", systemImage: "play.fill") }
+          Button { onAction(.launch) } label: { Label("Open", systemImage: "play.fill") }
             .buttonStyle(.borderedProminent)
             .disabled(activity != nil)
         } else if app.lastCheck != nil && app.failedCheck == nil {
-          Button("Remove the original…", action: onRemoveOriginal)
+          Button("Remove the original…") { onAction(.uninstall) }
             .buttonStyle(.bordered)
             .disabled(activity != nil)
         } else {
-          Button("Check the copy", action: onVerify)
+          Button("Check the copy") { onAction(checkAction) }
             .buttonStyle(.bordered)
             .disabled(activity != nil || app.isMounted)
         }
       }
       Menu {
-        Button("Show details", action: onShowDetails)
-        if original != nil {
-          Button("Open", action: onLaunch)
-        }
-        Divider()
-        Button(app.hasFingerprint ? "Check the image on the drive" : "Full check (reads the whole app)…",
-          action: onVerify)
-          .disabled(app.isMounted)
-        Button("Update…", action: onUpdate)
-        Button("Put this Mac's changes on the drive…") { confirmingKeepChanges = true }
-          .disabled(!LocalChanges.canKeep(shadowKB: app.shadowKB, isMounted: app.isMounted))
-        if let kb = app.previousVersionKB {
-          Button("Roll back to previous version…") { confirmingRollback = true }
-            .disabled(app.isMounted)
-            .help("The version before the last update or rollback is kept on the drive (\(Bytes.text(kb: kb)))")
-        }
-        Button("Eject", action: onEject).disabled(!app.isMounted)
-        Button("Free up space on the Mac", action: onEvict).disabled(app.isMounted)
-        Toggle("Keep the whole app on this Mac", isOn: Binding(get: { app.keepsWholeApp }, set: onKeepWhole))
-        if limitsCache {
-          Picker("Cache limit", selection: Binding(get: { app.cacheLimitKB }, set: onCacheLimit)) {
-            Text("No limit").tag(Int64?.none)
-            ForEach(CacheLimit.choicesKB(current: app.cacheLimitKB), id: \.self) { kb in
-              Text(Bytes.text(kb: kb)).tag(Int64?.some(kb))
-            }
-          }
-          .pickerStyle(.menu)
-          .disabled(app.keepsWholeApp)
-        }
-        Divider()
-        Button("Choose the app that opens it…", action: onChooseLauncher)
-        if app.launcher != nil { Button("Open it directly", action: onClearLauncher) }
+        AppMenuItems(sections: menu, cacheLimit: cacheLimit, perform: onAction)
       } label: {
         Image(systemName: "ellipsis.circle")
       }
       .accessibilityLabel("More actions for \(app.displayName)")
       .menuStyle(.borderlessButton)
       .fixedSize()
-      .disabled(activity != nil)
     }
     .padding(.vertical, Spacing.s)
-    .contentShape(Rectangle())
-    .onTapGesture(perform: onShowDetails)
-    .accessibilityAction(named: "Show details", onShowDetails)
-    .confirmationDialog(
-      "Roll \(app.displayName) back to its previous version?", isPresented: $confirmingRollback, titleVisibility: .visible
-    ) {
-      Button("Roll back", role: .destructive, action: onRollback)
-    } message: {
-      Text(
-        "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped."
-      )
-    }
-    .confirmationDialog(
-      "Put the changes \(app.displayName) made on this Mac on the drive?", isPresented: $confirmingKeepChanges,
-      titleVisibility: .visible
-    ) {
-      Button("Put them on the drive", action: onKeepChanges)
-    } message: {
-      Text(
-        "Every Mac gets the files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it."
-      )
-    }
+    .accessibilityAction(named: "Show info") { onAction(.showInfo) }
   }
 }
 

@@ -49,7 +49,9 @@ public struct Banner<Actions: View>: View {
         .foregroundStyle(kind.tone.foreground.color)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: Spacing.s) {
-        Text(message).font(.body).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
+        Text(message).font(.body).foregroundStyle(Palette.ink)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .layoutPriority(1)
         HStack(spacing: Spacing.s) {
           actions
           if details != nil {

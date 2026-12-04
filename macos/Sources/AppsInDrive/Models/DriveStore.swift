@@ -40,6 +40,12 @@ final class DriveStore {
   }
 
   var listLoaded: Bool { list.isKnown }
+  var busyNames: Set<String> { Set(activities.keys.filter { !$0.hasPrefix("move:") }) }
+  var movingAppNames: Set<String> {
+    var names = Set<String>()
+    for case .moving(_, let appName, _) in activities.values { names.insert(appName) }
+    return names
+  }
   var driveKB: Int64 { apps.reduce(0) { $0 + $1.driveKB + ($1.previousVersionKB ?? 0) } }
   var isConfigured: Bool {
     guard summary?.hasDrive ?? true else { return false }
@@ -109,9 +115,9 @@ final class DriveStore {
     }
   }
 
-  func verify(_ app: DriveApp, installedCopy: URL?) {
-    let arguments = VerifyArguments.make(for: app, installedCopy: installedCopy)
-    let label = app.hasFingerprint
+  func verify(_ app: DriveApp, installedCopy: URL?, deep: Bool = false) {
+    let arguments = VerifyArguments.make(for: app, installedCopy: installedCopy, deep: deep)
+    let label = app.hasFingerprint && !deep
       ? "Checking \(app.displayName) on the drive…"
       : "Full check of \(app.displayName) (reads the whole app)…"
     perform(app, label: label, done: "\(app.displayName) is checked", failed: "Checking \(app.displayName) stopped",
