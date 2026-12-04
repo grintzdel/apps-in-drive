@@ -5,7 +5,7 @@ import Observation
 
 enum Activity: Equatable {
   case opening(isOpen: Bool, download: DownloadProgress?, label: String?)
-  case moving(MoveProgress, detail: String?)
+  case moving(MoveProgress, appName: String, detail: String?)
   case working(label: String, detail: String?)
 }
 
@@ -176,15 +176,15 @@ final class DriveStore {
     }
     saveIcon(NSWorkspace.shared.icon(forFile: app.url.path), name: name)
     var progress = MoveProgress()
-    activities[key] = .moving(progress, detail: nil)
+    activities[key] = .moving(progress, appName: app.name, detail: nil)
     let image = home.appendingPathComponent("staging/\(name).sparsebundle")
     let watcher = Task.detached(priority: .utility) {
       while !Task.isCancelled {
         let bytes = InstalledApps.allocatedSize(of: image)
         await MainActor.run {
-          guard case .moving(var current, let detail) = self.activities[key] else { return }
+          guard case .moving(var current, let appName, let detail) = self.activities[key] else { return }
           current.copied(bytes: bytes, of: sizeBytes)
-          self.activities[key] = .moving(current, detail: detail)
+          self.activities[key] = .moving(current, appName: appName, detail: detail)
         }
         try? await Task.sleep(for: .seconds(1))
       }
@@ -193,9 +193,9 @@ final class DriveStore {
       defer { watcher.cancel() }
       do {
         for try await line in engine.lines(["pack", app.url.path, "--name", name]) {
-          if case .moving(let current, _) = activities[key] { progress = current }
+          if case .moving(let current, _, _) = activities[key] { progress = current }
           progress.read(line)
-          activities[key] = .moving(progress, detail: line.hasPrefix("@") ? nil : Self.readable(line))
+          activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
         }
         if let launcher { _ = try await engine.output(["set", name, "launch", launcher.path]) }
         notice = "\(app.name) is on the drive and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"."
@@ -333,12 +333,4 @@ enum Rclone {
       return String(decoding: data, as: UTF8.self)
     }.value
   }
-}
-
-enum Bytes {
-  static func text(_ bytes: Int64) -> String {
-    ByteCountFormatter.string(fromByteCount: bytes, countStyle: .memory)
-  }
-
-  static func text(kb: Int64) -> String { text(kb * 1024) }
 }

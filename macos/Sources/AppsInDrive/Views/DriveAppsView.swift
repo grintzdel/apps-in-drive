@@ -29,8 +29,12 @@ struct DriveAppsView: View {
   var body: some View {
     List {
       ForEach(moves, id: \.0) { _, activity in
-        if case .moving(let progress, let detail) = activity {
-          MoveRow(progress: progress, detail: detail)
+        if case .moving(let progress, let appName, let detail) = activity {
+          HStack(alignment: .top, spacing: Spacing.m) {
+            AppIcon(image: nil)
+            StepProgress(StepProgressModel(progress: progress, appName: appName), detail: detail)
+          }
+          .padding(.vertical, Spacing.m)
         }
       }
       ForEach(apps) { app in
@@ -205,38 +209,6 @@ struct DriveAppRow: View {
         "Every Mac gets the files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it."
       )
     }
-  }
-}
-
-struct MoveRow: View {
-  let progress: MoveProgress
-  let detail: String?
-
-  var body: some View {
-    HStack(spacing: Spacing.m) {
-      AppIcon(image: nil)
-      VStack(alignment: .leading, spacing: Spacing.xs) {
-        HStack {
-          Text("Step \(progress.step.number)/\(MoveProgress.Step.allCases.count) · \(progress.step.title)").font(.callout)
-          Spacer()
-          if let fraction = progress.fraction {
-            Text(fraction, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(Palette.inkMuted)
-          }
-        }
-        if let fraction = progress.fraction {
-          ProgressView(value: fraction)
-        } else {
-          ProgressView().progressViewStyle(.linear)
-        }
-        if let transfer = progress.transfer {
-          Text("\(Bytes.text(kb: transfer.doneBytes / 1024)) of \(Bytes.text(kb: transfer.totalBytes / 1024)) · \(TimeLeft.text(seconds: transfer.secondsLeft))")
-            .font(.caption).foregroundStyle(Palette.inkMuted).monospacedDigit()
-        } else if let detail {
-          Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
-        }
-      }
-    }
-    .padding(.vertical, Spacing.s)
   }
 }
 

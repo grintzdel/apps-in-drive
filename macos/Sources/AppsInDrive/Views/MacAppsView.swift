@@ -102,9 +102,10 @@ struct MoveSheet: View {
   @State private var launcher: URL?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.l) {
-      SheetHeader(app: app, title: "Move \(app.name) to the drive",
-        subtitle: sizeBytes.map { "\(Bytes.text($0)) to upload" } ?? "Calculating size")
+    ConfirmationSheet(
+      icon: NSWorkspace.shared.icon(forFile: app.url.path), title: "Move \(app.name) to the drive",
+      subtitle: sizeBytes.map { "\(Bytes.text($0)) to upload" } ?? "Calculating size"
+    ) {
       Form {
         TextField("Name on the drive", text: $name)
         if let problem = InstalledApps.nameProblem(name, driveApps: driveApps), !name.isEmpty {
@@ -126,17 +127,14 @@ struct MoveSheet: View {
       Text("Apps in Drive copies the app into an image, checks the copy, uploads it to the drive, then checks the uploaded image. The app stays installed on the Mac: you can uninstall it afterwards. It temporarily needs as much free space as the size of the app.")
         .font(.callout).foregroundStyle(Palette.inkMuted)
         .fixedSize(horizontal: false, vertical: true)
-      HStack {
-        Spacer()
-        Button("Cancel", role: .cancel, action: onCancel)
-        Button("Move") { onConfirm(name, launcher) }
-          .buttonStyle(.borderedProminent)
-          .keyboardShortcut(.defaultAction)
-          .disabled(InstalledApps.nameProblem(name, driveApps: driveApps) != nil)
-      }
+    } footer: {
+      Spacer()
+      Button("Cancel", role: .cancel, action: onCancel)
+      Button("Move") { onConfirm(name, launcher) }
+        .buttonStyle(.borderedProminent)
+        .keyboardShortcut(.defaultAction)
+        .disabled(sizeBytes == nil || InstalledApps.nameProblem(name, driveApps: driveApps) != nil)
     }
-    .padding(Spacing.xl)
-    .frame(width: Size.sheetWidth)
     .onAppear { name = Slug.make(app.url.lastPathComponent) }
   }
 }
@@ -151,9 +149,10 @@ struct UninstallSheet: View {
   @State private var keepLink = true
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.l) {
-      SheetHeader(app: app, title: "Uninstall \(app.name) from this Mac",
-        subtitle: sizeBytes.map { "\(Bytes.text($0)) freed once the Trash is emptied" } ?? "Calculating size")
+    ConfirmationSheet(
+      icon: NSWorkspace.shared.icon(forFile: app.url.path), title: "Uninstall \(app.name) from this Mac",
+      subtitle: sizeBytes.map { "\(Bytes.text($0)) freed once the Trash is emptied" } ?? "Calculating size"
+    ) {
       if copy.lastCheck == nil {
         Banner(.attention, message: "The image on the drive has not been checked yet. Check it before you uninstall \(app.name).") {
           Button("Check the image", action: onVerify)
@@ -173,32 +172,12 @@ struct UninstallSheet: View {
       .formStyle(.grouped)
       Text("The app goes to the Trash and can still be launched from Apps in Drive.")
         .font(.callout).foregroundStyle(Palette.inkMuted)
-      HStack {
-        Spacer()
-        Button("Cancel", role: .cancel, action: onCancel)
-          .keyboardShortcut(.defaultAction)
-        Button("Uninstall", role: .destructive) { onConfirm(keepLink) }
-          .buttonStyle(.bordered)
-      }
-    }
-    .padding(Spacing.xl)
-    .frame(width: Size.sheetWidth)
-  }
-}
-
-struct SheetHeader: View {
-  let app: InstalledApp
-  let title: String
-  let subtitle: String
-
-  var body: some View {
-    HStack(spacing: Spacing.m) {
-      Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable()
-        .frame(width: Size.iconAppSheet, height: Size.iconAppSheet)
-      VStack(alignment: .leading) {
-        Text(title).font(.sheetTitle)
-        Text(subtitle).foregroundStyle(Palette.inkMuted).monospacedDigit()
-      }
+    } footer: {
+      Spacer()
+      Button("Cancel", role: .cancel, action: onCancel)
+        .keyboardShortcut(.defaultAction)
+      Button("Uninstall", role: .destructive) { onConfirm(keepLink) }
+        .buttonStyle(.bordered)
     }
   }
 }

@@ -7,19 +7,19 @@ struct SummaryBar: View {
   let summary: DriveSummary?
   let driveKB: Int64
   let appCount: Int
+  let keptKB: Int64
 
   var body: some View {
     HStack(spacing: Spacing.xxl) {
       stat("Drive", providerLabel, detail: summary?.remote)
       stat("On the drive", Bytes.text(kb: driveKB), detail: driveDetail)
       if let summary, summary.kind != "icloud" {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-          Text("Cache on the Mac").font(.caption).foregroundStyle(Palette.inkMuted)
-          Text("\(Bytes.text(kb: summary.cacheKB)) of \(CacheSize.label(summary.cacheMax)) max").font(.headline).fixedSize()
-          ProgressView(value: min(Double(summary.cacheKB * 1024), Double(CacheSize.bytes(summary.cacheMax))),
-            total: Double(max(CacheSize.bytes(summary.cacheMax), 1)))
-            .frame(width: 160)
-        }
+        StorageGauge(
+          title: "Cache on this Mac",
+          model: StorageGaugeModel(
+            usedBytes: summary.cacheKB * 1024, limitBytes: CacheSize.bytes(summary.cacheMax), keptBytes: keptKB * 1024)
+        )
+        .frame(width: 240)
       }
       stat("Free on the Mac", summary.map { Bytes.text(kb: $0.freeKB) } ?? "—", detail: nil)
       Spacer()

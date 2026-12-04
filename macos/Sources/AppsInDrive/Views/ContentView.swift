@@ -28,7 +28,8 @@ struct ContentView: View {
           providerLabel: drive.settings.provider.label,
           summary: drive.summary,
           driveKB: drive.driveKB,
-          appCount: drive.apps.count)
+          appCount: drive.apps.count,
+          keptKB: drive.apps.filter(\.keepsWholeApp).reduce(0) { $0 + $1.driveKB })
         Divider()
         if let notice = drive.notice {
           Banner(.done, message: notice, onClose: { drive.notice = nil })
