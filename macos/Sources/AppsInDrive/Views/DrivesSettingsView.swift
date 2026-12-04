@@ -62,8 +62,9 @@ struct OtherDriveSettings: View {
   @State private var report: CheckReport?
   @State private var testing = false
   @State private var confirmsRemoval = false
+  @State private var choosesRemoval = false
 
-  private var blocker: String? { DriveRemoval.blocker(id: info.id, appCount: drive.apps(on: info.id).count) }
+  private var blocker: String? { DriveRemoval.blocker(id: info.id) }
 
   var body: some View {
     Form {
@@ -88,9 +89,16 @@ struct OtherDriveSettings: View {
           }
         }
         HStack {
-          Button("Remove drive…", role: .destructive) { confirmsRemoval = true }
-            .disabled(blocker != nil)
-          if let blocker { Text(blocker).font(.callout).foregroundStyle(Palette.inkMuted) }
+          if drive.emptyingDrive == info.id {
+            ProgressView().controlSize(.small)
+            Text("Moving its apps, then removing the drive…").font(.callout).foregroundStyle(Palette.inkMuted)
+          } else {
+            Button("Remove drive…", role: .destructive) {
+              if drive.apps(on: info.id).isEmpty { confirmsRemoval = true } else { choosesRemoval = true }
+            }
+            .disabled(blocker != nil || drive.emptyingDrive != nil)
+            if let blocker { Text(blocker).font(.callout).foregroundStyle(Palette.inkMuted) }
+          }
         }
       }
     }
@@ -109,6 +117,10 @@ struct OtherDriveSettings: View {
       }
     } message: {
       Text("Its keys are deleted from the keychain of this Mac. Nothing stored on the drive changes, and adding it again brings it back.")
+    }
+    .sheet(isPresented: $choosesRemoval) {
+      RemoveDriveSheet(
+        drive: drive, info: info, onRemoved: { selection = DriveInfo.mainID }, onClose: { choosesRemoval = false })
     }
   }
 

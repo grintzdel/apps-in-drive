@@ -1487,6 +1487,27 @@ if [ "$BACKEND" = rclone ]; then
   check "a drive without apps can be removed" "$BIN" drives remove empty
   check "removing a drive deletes its settings and cache on this Mac" fails test -e "$APPS_IN_DRIVE_HOME/drives/empty"
   check "removing a drive leaves what is stored on it" test -d "$WORK/remote-c"
+  check "the refusal for a drive that holds apps gives the choices" \
+    sh -c '"$0" drives remove spare 2>&1 | grep -q -- "--keep-apps"' "$BIN"
+  check "drives remove refuses an unknown option" fails "$BIN" drives remove spare --keep
+  "$BIN" mount spare >/dev/null
+  check "a drive cannot be removed while one of its apps is open" fails "$BIN" drives remove spare --keep-apps
+  check "the refusal names the open app" sh -c '"$0" drives remove spare --delete-apps 2>&1 | grep -q "\"spare\" is open"' "$BIN"
+  "$BIN" eject spare >/dev/null
+  check "a refused removal keeps the drive" test -f "$SPARE/drive.conf"
+  printf 'changed' >"$APPS_IN_DRIVE_HOME/shadows/spare.shadow"
+  check "keeping the apps refuses changes made on this Mac" fails "$BIN" drives remove spare --keep-apps
+  rm -f "$APPS_IN_DRIVE_HOME/shadows/spare.shadow"
+  check "a drive can be removed keeping its apps in the bucket" "$BIN" drives remove spare --keep-apps
+  check "the kept apps stay in the bucket" test -f "$WORK/remote-b/spare/apps-in-drive.conf"
+  check "this Mac forgets the kept apps" fails test -e "$APPS_IN_DRIVE_HOME/state/spare.drive"
+  check "the forgotten drive is gone from this Mac" fails test -e "$SPARE"
+  check "the list no longer shows the kept apps" sh -c '! "$0" list --porcelain | cut -f1 | grep -qx spare' "$BIN"
+  "$BIN" --drive spare use "$WORK/remote-b" >/dev/null 2>&1
+  check "adding the bucket again finds the kept apps" lists_on --drive spare
+  check "a drive can be removed deleting its apps from the bucket" "$BIN" drives remove spare --delete-apps
+  check "the deleted apps are gone from the bucket" fails test -e "$WORK/remote-b/spare"
+  check "the drive whose apps were deleted is gone from this Mac" fails test -e "$SPARE"
 fi
 "$BIN" pack "$SRC" --name doomed --band-mb 1 >/dev/null
 "$BIN" link doomed "$WORK/Doomed.app" >/dev/null

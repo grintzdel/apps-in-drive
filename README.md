@@ -317,7 +317,10 @@ Other commands:
 - Several drives: `--drive <drive> use <remote:path>` adds a drive next to the main one, and `--drive <drive>` before
   any command runs it on that drive. A command on an app finds the app's drive on its own, so only `pack`, `list`,
   `check` and `use` need the option. App names are unique across drives. `drives` lists the drives (a `name=` line in a
-  drive's `drive.conf` gives the name the app shows), and `drives remove <drive>` forgets one on this Mac, once no app of this Mac is on it; what it stores is not touched.
+  drive's `drive.conf` gives the name the app shows), and `drives remove <drive>` forgets one on this Mac; what it stores is not touched. A drive that holds apps needs
+  `--keep-apps` (this Mac forgets them too, and they stay on the drive) or `--delete-apps` (they are deleted from the
+  drive, for every Mac); neither runs while one of its apps is open. The app also offers to move them to another drive
+  first. If a move stops half-way (a quit, a crash), the app shows it at the next launch, to try again or drop the copy.
   `move <name> --to <drive>` copies an app to another drive through this Mac, checks the copy against the image's
   checksums, switches the app to it, then removes the old copy. Until the check passes the app stays where it was; if
   a step stops, running the same command again resumes it; `move <name> --cancel` drops a move that stopped before the

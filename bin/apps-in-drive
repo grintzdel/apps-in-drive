@@ -130,6 +130,8 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive drives [--porcelain]                        lists the drives (--porcelain: id, provider, location,
                                                             cache size, mounted, name, storage service)
   apps-in-drive drives remove <drive>                       forgets a drive on this Mac (what is stored on it stays)
+                [--keep-apps | --delete-apps]               for a drive with apps: forget them here too, or delete them
+                                                            from the drive
   apps-in-drive run <name> --update                         update session: writes into the image on the drive
   apps-in-drive rollback <name>                             goes back to the version kept before the last update (run again to undo)
   apps-in-drive remove <name>                               deletes the app from the drive, for every Mac, and its cache here
@@ -497,7 +499,7 @@ rollback_fail() {
 }
 
 cmd_remove() {
-  local name=${1:-} link
+  local name=${1:-}
   require_packed "$name"
   ! is_mounted "$(mount_point "$name")" ||
     die "\"$name\" is open on this Mac: quit it and eject it first (apps-in-drive eject $name)"
@@ -518,15 +520,20 @@ cmd_remove() {
     rm -rf -- "$(cache_data_dir "$name")" "$(cache_meta_dir "$name")"
     drive_unlock
   fi
-  stop_lock_keeper "$name"
-  if [ -f "$(link_record "$name")" ]; then
-    link=$(cat "$(link_record "$name")")
+  forget_app_here "$name"
+  info "\"$name\" is no longer on the drive ($(drive_label))"
+}
+
+forget_app_here() {
+  local link
+  stop_lock_keeper "$1"
+  if [ -f "$(link_record "$1")" ]; then
+    link=$(cat "$(link_record "$1")")
     if [ -L "$link" ]; then rm -f "$link"; fi
   fi
-  rm -f "$(shadow_file "$name")" "$APPS_IN_DRIVE_HOME/icons/$name.png"
-  rm -rf -- "$(mount_point "$name")"
-  rm -f "$APPS_IN_DRIVE_HOME/state/$name".*
-  info "\"$name\" is no longer on the drive ($(drive_label))"
+  rm -f "$(shadow_file "$1")" "$APPS_IN_DRIVE_HOME/icons/$1.png"
+  rm -rf -- "$(mount_point "$1")"
+  rm -f "$APPS_IN_DRIVE_HOME/state/$1".*
 }
 
 cmd_rollback() {
@@ -2681,9 +2688,12 @@ drives_list() {
   done
 }
 
+DRIVES_REMOVE_USAGE="apps-in-drive drives remove <drive> [--keep-apps | --delete-apps]"
+
 drive_remove() {
-  local id=${1:-} record apps=""
-  [ -n "$id" ] || die "usage: apps-in-drive drives remove <name>"
+  local id=${1:-} apps="" record name
+  case ${2:-} in '' | --keep-apps | --delete-apps) ;; *) die "usage: $DRIVES_REMOVE_USAGE" ;; esac
+  [ -n "$id" ] || die "usage: $DRIVES_REMOVE_USAGE"
   [ "$id" != main ] || die "the main drive cannot be removed: choose another one with apps-in-drive use"
   valid_drive_id "$id" && [ -f "$(drive_folder "$id")/drive.conf" ] || die "no drive named \"$id\" (apps-in-drive drives)"
   for record in "$APPS_IN_DRIVE_HOME"/state/*.drive; do
@@ -2691,25 +2701,41 @@ drive_remove() {
     record=${record##*/}
     apps="$apps ${record%.drive}"
   done
-  [ -z "$apps" ] || die "the drive \"$id\" holds apps:$apps"
+  [ -z "$apps" ] || [ -n "${2:-}" ] ||
+    die "the drive \"$id\" holds apps:$apps (move them to another drive first, or add --keep-apps or --delete-apps)"
+  for name in $apps; do
+    ! is_mounted "$(mount_point "$name")" || die "\"$name\" is open: quit it and eject it first (apps-in-drive eject $name)"
+    ! move_under_way "$name" || die "\"$name\" is being moved: try again once the move is done"
+    [ "${2:-}" != --keep-apps ] || [ ! -s "$(shadow_file "$name")" ] ||
+      die "\"$name\" has changes made on this Mac that are not on the drive: apps-in-drive keep-changes $name, or roll them back"
+  done
+  if [ "${2:-}" = --delete-apps ]; then
+    for name in $apps; do "$0" --drive "$id" remove "$name" || die "\"$name\" could not be deleted from the drive \"$id\""; done
+  fi
   load_drive "$id"
   stop_idle_drive
   if is_mounted "$APPS_IN_DRIVE_ROOT"; then
     drive_unlock
     die "the drive \"$id\" is still mounted: try again in a moment"
   fi
+  if [ "${2:-}" = --keep-apps ]; then
+    for name in $apps; do forget_app_here "$name"; done
+  fi
   rm -f "$DRIVE_CONF"
   security delete-generic-password -s apps-in-drive -a "$id/access_key_id" >/dev/null 2>&1 || true
   security delete-generic-password -s apps-in-drive -a "$id/secret_access_key" >/dev/null 2>&1 || true
   rm -rfx "$DRIVE_DIR"
-  info "The drive \"$id\" is removed from this Mac. What is stored on it was not touched."
+  case ${2:-} in
+    --delete-apps) info "The drive \"$id\" is removed from this Mac, and its apps from the drive." ;;
+    *) info "The drive \"$id\" is removed from this Mac. What is stored on it was not touched." ;;
+  esac
 }
 
 cmd_drives() {
   case ${1:-} in
     '' | --porcelain) drives_list "$@" ;;
-    remove) drive_remove "${2:-}" ;;
-    *) die "usage: apps-in-drive drives [--porcelain] | drives remove <name>" ;;
+    remove) shift; drive_remove "$@" ;;
+    *) die "usage: apps-in-drive drives [--porcelain] | $DRIVES_REMOVE_USAGE" ;;
   esac
 }
 

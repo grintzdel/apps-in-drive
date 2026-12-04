@@ -128,12 +128,65 @@ public enum DriveID {
   }
 }
 
+public enum DriveRemovalChoice: String, CaseIterable, Identifiable, Sendable {
+  case move, keep, delete
+
+  public var id: String { rawValue }
+
+  public var title: String {
+    switch self {
+    case .move: "Move them to another drive first"
+    case .keep: "Keep them in the bucket"
+    case .delete: "Delete them from the bucket"
+    }
+  }
+
+  public var note: String {
+    switch self {
+    case .move: "Each app is copied, checked and switched to the drive you choose. The drive is removed once they are all there."
+    case .keep: "This Mac forgets them, and they stay on the drive. Adding the drive again brings them back."
+    case .delete: "They are deleted from the drive, for every Mac. This cannot be undone."
+    }
+  }
+
+  public var engineArguments: [String] {
+    switch self {
+    case .move: []
+    case .keep: ["--keep-apps"]
+    case .delete: ["--delete-apps"]
+    }
+  }
+
+  public func confirmTitle(appCount: Int) -> String {
+    let apps = appCount == 1 ? "1 App" : "\(appCount) Apps"
+    switch self {
+    case .move: return "Move \(apps) and Remove"
+    case .keep: return "Remove Drive"
+    case .delete: return "Delete \(apps) and Remove"
+    }
+  }
+}
+
 public enum DriveRemoval {
-  public static func blocker(id: String, appCount: Int) -> String? {
-    if id == DriveInfo.mainID { return "The main drive cannot be removed. Set up another one in its place instead." }
-    if appCount == 1 { return "Move its app to another drive first." }
-    if appCount > 1 { return "Move its \(appCount) apps to another drive first." }
-    return nil
+  public static func blocker(id: String) -> String? {
+    id == DriveInfo.mainID ? "The main drive cannot be removed. Set up another one in its place instead." : nil
+  }
+
+  public static func confirmBlocker(
+    choice: DriveRemovalChoice?, apps: [DriveApp], targets: [DriveMoveTarget], target: String?
+  ) -> String? {
+    let open = apps.filter(\.isMounted).map(\.displayName)
+    if let last = open.last {
+      let names = open.count == 1 ? last : open.dropLast().joined(separator: ", ") + " and " + last
+      return "Quit \(names) first."
+    }
+    guard let choice else { return "Choose what happens to its apps." }
+    if choice != .delete, let changed = apps.first(where: { $0.shadowKB > 0 }) {
+      return "Put the changes \(changed.displayName) made on this Mac on the drive first, or roll them back."
+    }
+    guard choice == .move else { return nil }
+    if !targets.contains(where: { $0.reason == nil }) { return "No other drive answers." }
+    return target == nil ? "Choose a drive." : nil
   }
 }
 
