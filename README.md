@@ -198,6 +198,14 @@ drive…** in the row of an app whose local writes reach 256 MB (also **Put this
 - It is refused while the app is mounted, while another Mac holds its write lock, and after another Mac updated or
   rolled back the app: the local writes were made against an older image.
 
+### Removing an app from the drive
+
+`apps-in-drive remove <name>` deletes the app from the drive for every Mac: its image, its previous version and its
+startup lists. It takes the write lock first, so it is refused while the app is open on this Mac or another Mac writes
+it; on rclone drives the drive stops for a moment, so it is also refused while other apps from the drive are open. This
+Mac then drops the app's cache, local writes, link and records. Other Macs stop listing it at once; their own records
+of it stay until they are cleaned up. The installed copy, if any, is not touched.
+
 ### Session statistics
 
 Each session (from `run` or `mount` to `eject`) adds one line to `state/<name>.sessions` on this Mac, which keeps the
@@ -258,6 +266,7 @@ bin/apps-in-drive rollback goland                  # back to the version before 
 bin/apps-in-drive keep-changes lol                 # put what the launcher patched on this Mac on the drive
 bin/apps-in-drive eject goland                     # unmounts, records the bands read, shrinks the cache
 bin/apps-in-drive evict goland                     # frees local space
+bin/apps-in-drive remove goland                    # deletes it from the drive, for every Mac
 bin/apps-in-drive status goland
 bin/apps-in-drive stats goland                     # sessions on this Mac: launch time, data downloaded
 bin/apps-in-drive list

@@ -1439,5 +1439,23 @@ if [ "$BACKEND" = rclone ]; then
   check "removing a drive deletes its settings and cache on this Mac" fails test -e "$APPS_IN_DRIVE_HOME/drives/empty"
   check "removing a drive leaves what is stored on it" test -d "$WORK/remote-c"
 fi
+"$BIN" pack "$SRC" --name doomed --band-mb 1 >/dev/null
+"$BIN" link doomed "$WORK/Doomed.app" >/dev/null
+"$BIN" mount doomed >/dev/null
+check "remove refuses while the app is mounted on this Mac" fails "$BIN" remove doomed
+check "the refusal says to quit it first" sh -c '"$0" remove doomed 2>&1 | grep -q "quit it"' "$BIN"
+"$BIN" eject doomed >/dev/null
+foreign_lock "$(stored_dir doomed)/write.lock" "$(utc_now)"
+check "remove refuses while another Mac writes the app" fails "$BIN" remove doomed
+check "a refused remove leaves the app on the drive" test -f "$(stored_dir doomed)/apps-in-drive.conf"
+rm -f "$(stored_dir doomed)/write.lock"
+check "remove deletes the app from the drive" "$BIN" remove doomed
+check "nothing of the removed app is left on the drive" fails test -e "$(stored_dir doomed)"
+check "the removed app leaves the list" fails sh -c '"$0" list --porcelain | cut -f1 | grep -qx doomed' "$BIN"
+check "remove deletes the app's state on this Mac" \
+  fails sh -c 'ls "$0"/state | grep -q "^doomed\."' "$APPS_IN_DRIVE_HOME"
+check "remove deletes the link to the app" fails test -L "$WORK/Doomed.app"
+check "the other apps stay on the drive" test -f "$(stored_dir hello-world)/apps-in-drive.conf"
+check "remove refuses an app that is not on the drive" fails "$BIN" remove doomed
 check "unknown app is reported" fails "$BIN" mount nope
 echo "$pass checks passed"
