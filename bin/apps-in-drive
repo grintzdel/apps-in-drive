@@ -47,6 +47,7 @@ load_drive() {
   DRIVE_ID=$1
   DRIVE_DIR=$(drive_folder "$1")
   DRIVE_CONF="$DRIVE_DIR/drive.conf"
+  if [ "$DRIVE_ID" = main ] && [ -n "${CANDIDATE_CONF:-}" ]; then DRIVE_CONF=$CANDIDATE_CONF; fi
   CACHE_DIR="$DRIVE_DIR/cache"
   PROVIDER=icloud
   APPS_IN_DRIVE_REMOTE=""
@@ -81,6 +82,7 @@ load_drive() {
         APPS_IN_DRIVE_ROOT=$LEGACY_ICLOUD
       fi
     fi
+    if [ "$DRIVE_ID" = main ] && [ ! -f "$DRIVE_CONF" ] && [ ! -d "$APPS_IN_DRIVE_ROOT" ]; then PROVIDER=none; fi
   fi
   APPS_IN_DRIVE_CACHE_MAX=$(drive_conf_get cache_max)
   if [ "$DRIVE_ID" = main ] && [ -n "$ENV_CACHE_MAX" ]; then APPS_IN_DRIVE_CACHE_MAX=$ENV_CACHE_MAX; fi
@@ -135,9 +137,11 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive set <name> cache-limit <size | none>        keep at most this much of the app on this Mac (500M, 2G, 1.5G; rclone drives)
   apps-in-drive verify <name> [--deep [--against <App.app>]] checks the image against its checksums (--deep: app signature, or
                                                             every file against the installed copy when the signature is invalid)
-  apps-in-drive check [--porcelain]                         checks access to the drive (--porcelain: kind, time in ms,
-                                                            apps, details; kinds: ok readonly keys nokeys nobucket
-                                                            unreachable offline error)
+  apps-in-drive check [--porcelain] [--speed] [--conf <f>]  checks access to the drive (--porcelain: kind, time in ms,
+                                                            apps, details, leftovers, upload and download bytes/s;
+                                                            kinds: ok readonly keys nokeys nobucket unreachable offline
+                                                            error; --speed: times an 8 MB file; --conf: tests the
+                                                            settings in <f> without saving them)
   apps-in-drive unlock <name>                               removes a write lock left by a Mac that is off or crashed
   apps-in-drive migrate                                     finishes moving the data of an older version to the current names
   apps-in-drive stop                                        unmounts the rclone drive
@@ -163,6 +167,18 @@ hdi() {
 }
 
 uses_rclone() { [ -n "$APPS_IN_DRIVE_REMOTE" ]; }
+
+option_value() {
+  local name=$1
+  shift
+  while [ $# -gt 0 ]; do
+    if [ "$1" = "$name" ]; then
+      printf '%s' "${2:-}"
+      return 0
+    fi
+    shift
+  done
+}
 
 slug() {
   printf '%s' "${1%.app}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//'
@@ -2697,18 +2713,32 @@ leftover_folders() { folder_split 0 "$1" "$2" | sort | paste -sd, -; }
 
 check_report() {
   if [ -n "$CHECK_PORCELAIN" ]; then
-    printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$(printf '%s' "$4" | tr '\t\n' '  ')" "${5:-}"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$(printf '%s' "$4" | tr '\t\n' '  ')" "${5:-}" "${6:-}" "${7:-}"
   elif [ "$1" = ok ]; then
     printf 'Connection OK: read and write, %s app(s) on the drive\n' "$3"
     [ -z "${5:-}" ] || printf 'Folders with no app in them: %s\n' "$(printf '%s' "$5" | sed 's/,/, /g')"
+    [ -z "${6:-}" ] || printf 'Speed from this Mac: upload %s MB/s, download %s MB/s\n' "$(mb_per_s "$6")" "$(mb_per_s "$7")"
   else
     die "$(failure_text "$1")"
   fi
 }
 
+mb_per_s() { awk -v b="$1" 'BEGIN { printf "%.1f", b / 1000000 }'; }
+
+per_second() { awk -v b="$1" -v ms="$2" 'BEGIN { if (ms < 1) ms = 1; printf "%d", b * 1000 / ms }'; }
+
 cmd_check() {
   CHECK_PORCELAIN=""
-  [ "${1:-}" != --porcelain ] || CHECK_PORCELAIN=1
+  local speed=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --porcelain) CHECK_PORCELAIN=1 ;;
+      --speed) speed=1 ;;
+      --conf) shift ;;
+      *) die "usage: apps-in-drive check [--porcelain] [--speed] [--conf <drive.conf>]" ;;
+    esac
+    shift
+  done
   if ! uses_rclone; then
     if [ -d "$APPS_IN_DRIVE_ROOT" ] || mkdir -p "$APPS_IN_DRIVE_ROOT" 2>/dev/null; then
       local folders confs
@@ -2748,12 +2778,20 @@ cmd_check() {
   count=$(app_folders "$folders" "$confs" | count_lines)
   leftovers=$(leftover_folders "$folders" "$confs")
   probe=$(mktemp)
-  printf 'apps-in-drive\n' >"$probe"
+  if [ -n "$speed" ]; then head -c 8388608 /dev/urandom >"$probe"; else printf 'apps-in-drive\n' >"$probe"; fi
+  local up_ms down_ms up="" down=""
+  start=$(now_ms)
   if rclone copyto "$probe" "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>"$err" &&
-    [ "$(rclone cat "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>>"$err")" = apps-in-drive ] &&
+    up_ms=$(($(now_ms) - start)) && start=$(now_ms) &&
+    rclone cat "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>>"$err" | cmp -s - "$probe" &&
+    down_ms=$(($(now_ms) - start)) &&
     rclone deletefile "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>>"$err"; then
+    if [ -n "$speed" ]; then
+      up=$(per_second 8388608 "$up_ms")
+      down=$(per_second 8388608 "$down_ms")
+    fi
     rm -f "$probe" "$err"
-    check_report ok "$ms" "$count" "" "$leftovers"
+    check_report ok "$ms" "$count" "" "$leftovers" "$up" "$down"
   else
     rm -f "$probe"
     local detail
@@ -2794,6 +2832,7 @@ cmd_drive() {
   [ "${1:-}" = --porcelain ] || die "usage: apps-in-drive drive --porcelain"
   local remote=$APPS_IN_DRIVE_ROOT cache_kb=0
   uses_rclone && remote=$APPS_IN_DRIVE_REMOTE
+  [ "$PROVIDER" != none ] || remote=""
   [ -d "$CACHE_DIR/vfs" ] && cache_kb=$(du -sk "$CACHE_DIR/vfs" | cut -f1)
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$PROVIDER" "$remote" "$cache_kb" "$APPS_IN_DRIVE_CACHE_MAX" \
     "$(df -k "$HOME" | awk 'END { print $4 }')" "$(storage_service)"
@@ -2859,6 +2898,14 @@ main() {
   fi
   drive=${drive:-main}
   valid_drive_id "$drive" || die "a drive name is lowercase letters, digits and dashes"
+  CANDIDATE_CONF=""
+  if [ "$cmd" = check ]; then
+    CANDIDATE_CONF=$(option_value --conf "$@")
+    if [ -n "$CANDIDATE_CONF" ]; then
+      [ "$drive" = main ] || die "check --conf tests settings for a new drive, not for \"$drive\""
+      [ -f "$CANDIDATE_CONF" ] || die "no settings file at $CANDIDATE_CONF"
+    fi
+  fi
   [ "$drive" = main ] || [ "$cmd" = use ] || [ -f "$(drive_folder "$drive")/drive.conf" ] ||
     die "no drive named \"$drive\" (apps-in-drive drives)"
   load_drive "$drive"
@@ -2873,6 +2920,13 @@ main() {
     use | drives | help | -h | --help) ;;
     *) [ "$PROVIDER" != invalid ] || die "the drive \"$drive\" has no usable settings: apps-in-drive --drive $drive use <remote:path>" ;;
   esac
+  if [ "$PROVIDER" = none ]; then
+    case $cmd in
+      use | drives | help | -h | --help | stop | drive) ;;
+      list) [ "${1:-}" = --porcelain ] || info "no drive set up yet"; return 0 ;;
+      *) die "no drive set up yet: open Apps in Drive, or choose one with apps-in-drive use <remote:path> | icloud" ;;
+    esac
+  fi
   trap release_drive EXIT
   case $cmd in
     help | -h | --help) usage; return 0 ;;

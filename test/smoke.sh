@@ -732,6 +732,35 @@ check "porcelain drive recognizes a Backblaze B2 rclone remote" \
   test "$(RCLONE_CONFIG="$WORK/rclone-storage.conf" storage_of "$WORK/rchome")" = backblaze
 [ "$BACKEND" != folder ] || check "check --porcelain reports a folder drive that works" \
   sh -c '"$0" check --porcelain | cut -f1 | grep -qx ok' "$BIN"
+
+printf '#!/bin/sh\nexec env -u APPS_IN_DRIVE_ROOT -u APPS_IN_DRIVE_REMOTE HOME="%s/fresh" APPS_IN_DRIVE_HOME="%s/fresh/home" "%s" "$@"\n' \
+  "$WORK" "$WORK" "$BIN" >"$WORK/fresh-bin"
+chmod +x "$WORK/fresh-bin"
+fresh() { "$WORK/fresh-bin" "$@"; }
+mkdir -p "$WORK/fresh"
+check "a fresh install has no drive until one is chosen" test "$(fresh drive --porcelain | cut -f1)" = none
+check "a command that needs a drive fails on a fresh install" fails fresh pack "$SRC"
+check "a fresh install says that no drive is set up" sh -c '"$0" pack "$1" 2>&1 | grep -q "no drive set up"' "$WORK/fresh-bin" "$SRC"
+check "the porcelain list of a fresh install is empty" test -z "$(fresh list --porcelain)"
+check "a fresh install does not create an iCloud folder" fails test -e "$WORK/fresh/Library/Mobile Documents"
+check "check fails on a fresh install" fails fresh check
+if command -v rclone >/dev/null; then
+  mkdir -p "$WORK/candidate"
+  printf 'provider=rclone\nremote=%s\n' "$WORK/candidate" >"$WORK/candidate.conf"
+  check "check --conf tests settings that are not saved" \
+    test "$(fresh check --porcelain --conf "$WORK/candidate.conf" | cut -f1)" = ok
+  check "check --conf saves nothing" fails test -e "$WORK/fresh/home/drive.conf"
+  check "check gives no speed unless asked" test -z "$(fresh check --porcelain --conf "$WORK/candidate.conf" | cut -f6)"
+  check "check --speed gives the upload speed in bytes per second" \
+    test -n "$(fresh check --porcelain --speed --conf "$WORK/candidate.conf" | cut -f6 | grep -xE "[1-9][0-9]*")"
+  check "check --speed gives the download speed in bytes per second" \
+    test -n "$(fresh check --porcelain --speed --conf "$WORK/candidate.conf" | cut -f7 | grep -xE "[1-9][0-9]*")"
+  check "check --speed says the speeds" sh -c '"$0" check --speed --conf "$1" | grep -q "MB/s"' "$WORK/fresh-bin" "$WORK/candidate.conf"
+  check "check --speed leaves no test file on the drive" test -z "$(ls -A "$WORK/candidate")"
+fi
+check "check --conf refuses a settings file that does not exist" fails fresh check --conf "$WORK/nowhere.conf"
+mkdir -p "$WORK/fresh/Library/Mobile Documents/com~apple~CloudDocs/apps-in-drive"
+check "an install that already uses its iCloud folder keeps it" test "$(fresh drive --porcelain | cut -f1)" = icloud
 [ "$BACKEND" = s3 ] || check "porcelain drive gives no storage for a drive that is a folder" \
   test -z "$("$BIN" drive --porcelain | cut -f6)"
 check "use records the chosen remote in drive.conf" sh -c 'env -u APPS_IN_DRIVE_REMOTE APPS_IN_DRIVE_HOME="$1" "$0" use "$2" 2>/dev/null && grep -qx "remote=$2" "$1/drive.conf"' "$BIN" "$WORK/usehome" "$WORK/src"
