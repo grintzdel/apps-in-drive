@@ -1,4 +1,5 @@
 import AppsInDriveCore
+import AppsInDriveUI
 import SwiftUI
 
 struct SettingsView: View {
@@ -29,7 +30,7 @@ struct SettingsView: View {
         }
         .disabled(draft.provider == .icloud)
       } footer: {
-        Text(footer).font(.caption).foregroundStyle(.secondary)
+        Text(footer).font(.caption).foregroundStyle(Palette.inkMuted)
       }
 
       switch draft.provider {
@@ -48,7 +49,7 @@ struct SettingsView: View {
             .disabled(working || !isComplete)
           if let status {
             Label(status.text, systemImage: status.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
-              .foregroundStyle(status.ok ? .green : .red)
+              .foregroundStyle(status.ok ? Palette.verified : Palette.error)
           }
         }
         if let importedRemote, status?.ok == true {
@@ -79,7 +80,7 @@ struct SettingsView: View {
       TextField("Bucket", text: $draft.bucket, prompt: Text("apps-in-drive"))
       if !r2Address.isEmpty && R2Address.parse(r2Address) == nil {
         Text("Address not recognized: paste the S3 address shown by Cloudflare or the Account ID.")
-          .font(.caption).foregroundStyle(.red)
+          .font(.callout).foregroundStyle(Palette.error)
       }
       Button("Import from rclone (\"r2\" remote)") { Task { await importRemote("r2") } }
     }
@@ -97,11 +98,11 @@ struct SettingsView: View {
     Section("rclone remote") {
       TextField("Remote and folder", text: $draft.remote, prompt: Text("myremote:apps-in-drive"))
       Text("Any storage set up with \"rclone config\": Google Drive, Dropbox, OneDrive, SFTP…")
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.caption).foregroundStyle(Palette.inkMuted)
       if let name = RcloneImport.remoteName(of: draft.remote) {
         HStack {
           Button("Move the keys of \"\(name)\" to the keychain") { Task { await convertRcloneDrive(name) } }
-          Text("For an S3 or R2 remote: its keys leave rclone.conf.").font(.caption).foregroundStyle(.secondary)
+          Text("For an S3 or R2 remote: its keys leave rclone.conf.").font(.caption).foregroundStyle(Palette.inkMuted)
         }
       }
     }
@@ -114,7 +115,7 @@ struct SettingsView: View {
     } header: {
       Text("Access keys")
     } footer: {
-      Text("Stored in the macOS keychain, never in a file.").font(.caption).foregroundStyle(.secondary)
+      Text("Stored in the macOS keychain, never in a file.").font(.caption).foregroundStyle(Palette.inkMuted)
     }
   }
 
@@ -196,7 +197,7 @@ struct SettingsView: View {
 
 struct R2GuideView: View {
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: Spacing.m) {
       step(1, "Create a Cloudflare account", "Sign up with an email and a password. Skip adding a site or a domain.",
         link: ("Open dash.cloudflare.com", "https://dash.cloudflare.com/sign-up"))
       step(2, "Enable R2", "Left menu, Storage & databases → R2 Object Storage. Cloudflare asks for a payment method; up to 10 GB stored it is free, then about $0.015 per GB per month. Downloads are free.",
@@ -205,15 +206,15 @@ struct R2GuideView: View {
       step(4, "Create an access key", "On the R2 page: Manage API tokens → Create API token. Permission \"Object Read & Write\", limited to the \"apps-in-drive\" bucket, TTL Forever.", link: nil)
       step(5, "Paste the values here", "The S3 address (https://….r2.cloudflarestorage.com), then the Access Key ID and the Secret Access Key. The secret is shown only once: do not close the Cloudflare page before saving.", link: nil)
     }
-    .padding(.vertical, 6)
+    .padding(.vertical, Spacing.s)
   }
 
   private func step(_ n: Int, _ title: String, _ text: String, link: (String, String)?) -> some View {
-    HStack(alignment: .top, spacing: 10) {
+    HStack(alignment: .top, spacing: Spacing.m) {
       Text("\(n)").font(.headline).frame(width: 22, height: 22).background(.tint.opacity(0.15), in: Circle())
-      VStack(alignment: .leading, spacing: 3) {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
         Text(title).font(.headline)
-        Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
         if let link, let url = URL(string: link.1) { Link(link.0, destination: url).font(.callout) }
       }
     }

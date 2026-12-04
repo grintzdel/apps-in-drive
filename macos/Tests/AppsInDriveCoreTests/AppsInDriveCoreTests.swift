@@ -803,3 +803,21 @@ import Testing
     #expect(Porcelain.apps(row + "\n").first?.failedCheck == nil)
   }
 }
+
+@Suite struct CheckDateTests {
+  let paris = TimeZone(identifier: "Europe/Paris")!
+
+  @Test func readsTheLocalTimeTheEngineWrites() {
+    let date = CheckDate.parse("2026-12-01T02:19:33", timeZone: paris)
+    #expect(date?.timeIntervalSince1970 == 1_796_087_973)
+  }
+
+  @Test func saysWhenInThePersonsLocale() {
+    let text = CheckDate.text("2026-11-30T21:14:00", locale: Locale(identifier: "en_GB"), timeZone: paris)
+    #expect(text == "30 November at 21:14")
+  }
+
+  @Test func keepsTheEngineTextWhenItCannotReadIt() {
+    #expect(CheckDate.text("yesterday") == "yesterday")
+  }
+}

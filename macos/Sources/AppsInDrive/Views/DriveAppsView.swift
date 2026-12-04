@@ -1,5 +1,6 @@
 import AppsInDriveCore
 import AppKit
+import AppsInDriveUI
 import SwiftUI
 
 struct DriveAppsView: View {
@@ -91,39 +92,41 @@ struct DriveAppRow: View {
   }
 
   var body: some View {
-    HStack(alignment: .top, spacing: 14) {
+    HStack(alignment: .top, spacing: Spacing.m) {
       AppIcon(image: icon)
-      VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
         HStack {
           Text(app.displayName).font(.headline)
-          Text(app.version).foregroundStyle(.secondary)
-          if openState == nil && app.isMounted { Badge(text: "Mounted", color: .blue) }
+          Text(app.version).foregroundStyle(Palette.inkMuted)
           if app.keepsWholeApp {
-            Badge(text: "Kept on this Mac", color: .purple).help("The whole app stays in the cache on this Mac")
+            StatusBadge(.keptOnMac, detail: "The whole app stays in the cache on this Mac")
           }
           if let failed = app.failedCheck {
-            Badge(text: "Check failed", color: .red)
-              .help("On \(failed.replacingOccurrences(of: "T", with: " at ")), \(app.failedCheckFiles ?? 1) image file(s) were missing or different on the drive. Check again with ⋯ › Check the image on the drive.")
+            StatusBadge(.checkFailed, detail: "Checked on \(CheckDate.text(failed))")
           } else if let checked = app.lastCheck {
-            Badge(text: "Checked", color: .green).help("Image checked on the drive on \(checked.replacingOccurrences(of: "T", with: " at "))")
+            StatusBadge(.checked, detail: "Checked on \(CheckDate.text(checked))")
           }
+          if openState == nil && app.isMounted { StatusBadge(.inUse) }
         }
-        Text("\(Bytes.text(kb: app.driveKB)) on the drive · \(Bytes.text(kb: app.localKB)) on the Mac\(lastLaunch)")
-          .font(.callout).foregroundStyle(.secondary)
+        Text("\(Bytes.text(kb: app.driveKB)) on the drive · \(Bytes.text(kb: app.localKB)) on this Mac\(lastLaunch)")
+          .font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
         if let launcher = app.launcher {
           Text("Opens with \(URL(fileURLWithPath: launcher).deletingPathExtension().lastPathComponent)")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.caption).foregroundStyle(Palette.inkMuted)
         }
-        if LocalChanges.looksLikeAnUpdate(shadowKB: app.shadowKB, isMounted: app.isMounted) {
-          HStack(alignment: .firstTextBaseline) {
-            Label(
-              "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac, maybe an update. Other Macs do not have these changes until they are on the drive.",
-              systemImage: "exclamationmark.triangle"
-            )
-            .font(.caption).foregroundStyle(.orange)
-            Button("Put them on the drive…") { confirmingKeepChanges = true }
-              .controlSize(.small)
-              .disabled(activity != nil)
+        if let failed = app.failedCheck {
+          Banner(
+            .failed,
+            message: "The check on \(CheckDate.text(failed)) found \(app.failedCheckFiles ?? 1) file(s) of the \(app.displayName) image missing or different on the drive. Check it again before you rely on it."
+          ) {
+            Button("Check again", action: onVerify).disabled(activity != nil || app.isMounted)
+          }
+        } else if LocalChanges.looksLikeAnUpdate(shadowKB: app.shadowKB, isMounted: app.isMounted) {
+          Banner(
+            .attention,
+            message: "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac, maybe an update. Other Macs do not have these changes until they are on the drive."
+          ) {
+            Button("Put them on the drive…") { confirmingKeepChanges = true }.disabled(activity != nil)
           }
         }
         if case .working(let label, let detail) = activity { ActivityLine(label: label, detail: detail) }
@@ -135,15 +138,15 @@ struct DriveAppRow: View {
         Button("Open", action: {}).disabled(true)
       case .some(false):
         Button(action: {}) {
-          HStack(spacing: 6) {
+          HStack(spacing: Spacing.s) {
             ProgressView().controlSize(.mini)
             Text("Opening…")
           }
         }
         .disabled(true)
       case .none:
-        Button("Launch", action: onLaunch)
-          .buttonStyle(.borderedProminent)
+        Button(action: onLaunch) { Label("Launch", systemImage: "play.fill") }
+          .buttonStyle(.bordered)
           .disabled(activity != nil)
       }
       Menu {
@@ -177,11 +180,12 @@ struct DriveAppRow: View {
       } label: {
         Image(systemName: "ellipsis.circle")
       }
+      .accessibilityLabel("More actions for \(app.displayName)")
       .menuStyle(.borderlessButton)
       .fixedSize()
       .disabled(activity != nil)
     }
-    .padding(.vertical, 6)
+    .padding(.vertical, Spacing.s)
     .confirmationDialog(
       "Roll \(app.displayName) back to its previous version?", isPresented: $confirmingRollback, titleVisibility: .visible
     ) {
@@ -209,14 +213,14 @@ struct MoveRow: View {
   let detail: String?
 
   var body: some View {
-    HStack(spacing: 14) {
+    HStack(spacing: Spacing.m) {
       AppIcon(image: nil)
-      VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
         HStack {
           Text("Step \(progress.step.number)/\(MoveProgress.Step.allCases.count) · \(progress.step.title)").font(.callout)
           Spacer()
           if let fraction = progress.fraction {
-            Text(fraction, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(.secondary)
+            Text(fraction, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(Palette.inkMuted)
           }
         }
         if let fraction = progress.fraction {
@@ -226,13 +230,13 @@ struct MoveRow: View {
         }
         if let transfer = progress.transfer {
           Text("\(Bytes.text(kb: transfer.doneBytes / 1024)) of \(Bytes.text(kb: transfer.totalBytes / 1024)) · \(TimeLeft.text(seconds: transfer.secondsLeft))")
-            .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            .font(.caption).foregroundStyle(Palette.inkMuted).monospacedDigit()
         } else if let detail {
-          Text(detail).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+          Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
         }
       }
     }
-    .padding(.vertical, 6)
+    .padding(.vertical, Spacing.s)
   }
 }
 
@@ -241,11 +245,11 @@ struct ActivityLine: View {
   let detail: String?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
       Text(label).font(.callout)
       ProgressView().progressViewStyle(.linear)
       if let detail {
-        Text(detail).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+        Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
       }
     }
   }
@@ -256,11 +260,11 @@ struct DownloadLine: View {
   let label: String?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
       Text(label ?? "Downloading what the app reads before it opens").font(.callout)
       ProgressView(value: download.fraction ?? 0).progressViewStyle(.linear)
       Text("\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024)) · \(TimeLeft.text(seconds: download.secondsLeft))")
-        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        .font(.caption).foregroundStyle(Palette.inkMuted).monospacedDigit()
     }
   }
 }
@@ -276,21 +280,7 @@ struct AppIcon: View {
         Image(systemName: "app.dashed").resizable().foregroundStyle(.tertiary)
       }
     }
-    .frame(width: 40, height: 40)
+    .frame(width: Size.iconAppRow, height: Size.iconAppRow)
   }
 }
 
-struct Badge: View {
-  let text: String
-  let color: Color
-
-  var body: some View {
-    Text(text)
-      .font(.caption.bold())
-      .padding(.horizontal, 6)
-      .padding(.vertical, 2)
-      .background(color.opacity(0.15), in: Capsule())
-      .foregroundStyle(color)
-      .fixedSize()
-  }
-}
