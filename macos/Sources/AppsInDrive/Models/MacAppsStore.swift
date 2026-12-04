@@ -25,6 +25,13 @@ final class MacAppsStore {
       .sorted { (sizes[$0.url] ?? -1) > (sizes[$1.url] ?? -1) }
   }
 
+  func add(_ app: InstalledApp) async {
+    if !apps.contains(where: { $0.url == app.url }) { apps.append(app) }
+    guard sizes[app.url] == nil else { return }
+    let url = app.url
+    sizes[url] = await Task.detached(priority: .utility) { InstalledApps.allocatedSize(of: url) }.value
+  }
+
   func forget(_ app: InstalledApp) {
     apps.removeAll { $0.url == app.url }
   }

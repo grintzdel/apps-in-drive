@@ -139,6 +139,16 @@ import Testing
     #expect(InstalledApps.allocatedSize(of: apps[0].url) >= 3_000_000)
   }
 
+  @Test func readsAnyChosenAppEvenOneFromApple() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("apps-in-drive-read-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: dir) }
+    try makeApp(in: dir, name: "Xcode", bundleID: "com.apple.dt.Xcode", version: "26.1", payloadBytes: 10)
+    let app = InstalledApps.read(dir.appendingPathComponent("Xcode.app"))
+    #expect(app?.name == "Xcode")
+    #expect(app?.version == "26.1")
+    #expect(InstalledApps.read(dir.appendingPathComponent("notes.txt")) == nil)
+  }
+
   private func makeApp(in dir: URL, name: String, bundleID: String, version: String, payloadBytes: Int) throws {
     let contents = dir.appendingPathComponent("\(name).app/Contents")
     try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)

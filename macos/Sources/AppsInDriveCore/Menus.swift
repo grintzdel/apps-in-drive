@@ -1,0 +1,214 @@
+import Foundation
+
+public enum AppAction: Hashable, Sendable {
+  case launch, showInfo, check, fullCheck, update, keepChanges, rollback, eject, freeUpSpace, keepWhole
+  case chooseLauncher, openDirectly, moveToDrive, uninstall, showInFinder
+}
+
+public struct AppMenuItem: Equatable, Sendable {
+  public let action: AppAction
+  public let title: String
+  public let isEnabled: Bool
+  public let isOn: Bool?
+
+  public init(_ action: AppAction, _ title: String, enabled: Bool, isOn: Bool? = nil) {
+    self.action = action
+    self.title = title
+    self.isEnabled = enabled
+    self.isOn = isOn
+  }
+}
+
+public enum AppMenu {
+  public static func sections(for item: LibraryApp?, isBusy: Bool, moveBlocker: String?) -> [[AppMenuItem]] {
+    guard let item else {
+      return [[AppMenuItem(.launch, "Launch", enabled: false), AppMenuItem(.showInfo, "Show Info", enabled: false)]]
+    }
+    let free = !isBusy && item.place != .moving
+    let installed = item.installed
+    guard let app = item.drive else {
+      return [
+        [
+          AppMenuItem(.launch, "Launch \(item.name)", enabled: free && installed != nil),
+          AppMenuItem(.showInfo, "Show Info", enabled: false),
+        ],
+        [
+          AppMenuItem(.moveToDrive, "Move App to Drive…", enabled: free && moveBlocker == nil),
+          AppMenuItem(.showInFinder, "Show in Finder", enabled: installed != nil),
+        ],
+      ]
+    }
+    let open = app.isMounted
+    let quitFirst = " (Quit \(app.displayName) First)"
+    var checks: [AppMenuItem] = []
+    if app.hasFingerprint { checks.append(AppMenuItem(.check, "Check the Image", enabled: free && !open)) }
+    checks.append(AppMenuItem(.fullCheck, "Full Check…" + (open ? quitFirst : ""), enabled: free && !open))
+    checks.append(AppMenuItem(.update, "Update…", enabled: free))
+    checks.append(
+      AppMenuItem(
+        .keepChanges, "Put This Mac's Changes on the Drive…",
+        enabled: free && LocalChanges.canKeep(shadowKB: app.shadowKB, isMounted: open)))
+    if app.hasPreviousVersion {
+      checks.append(AppMenuItem(.rollback, "Roll Back to Previous Version…", enabled: free && !open))
+    }
+    checks.append(AppMenuItem(.eject, "Eject", enabled: free && open))
+    checks.append(
+      AppMenuItem(.freeUpSpace, open ? "Free Up Space" + quitFirst : "Free Up Space on This Mac", enabled: free && !open))
+    checks.append(AppMenuItem(.keepWhole, "Keep the Whole App on This Mac", enabled: free, isOn: app.keepsWholeApp))
+    var launcher = [AppMenuItem(.chooseLauncher, "Choose the App That Opens It…", enabled: free)]
+    if app.launcher != nil { launcher.append(AppMenuItem(.openDirectly, "Open It Directly", enabled: free)) }
+    var place = [
+      AppMenuItem(.moveToDrive, "Move App to Drive…", enabled: false),
+      AppMenuItem(.uninstall, "Uninstall from This Mac…", enabled: free && installed != nil),
+    ]
+    if installed != nil { place.append(AppMenuItem(.showInFinder, "Show in Finder", enabled: true)) }
+    return [
+      [
+        AppMenuItem(.launch, "Launch \(app.displayName)", enabled: free),
+        AppMenuItem(.showInfo, "Show Info", enabled: item.place != .moving),
+      ],
+      checks, launcher, place,
+    ]
+  }
+}
+
+public enum AppAttention {
+  public static func title(for app: DriveApp) -> String? {
+    if app.failedCheck != nil { return "Check of \(app.displayName) failed" }
+    if let lock = app.writeLock, lock.state == .abandoned { return "\(lock.holder) left \(app.displayName) locked" }
+    if LocalChanges.looksLikeAnUpdate(shadowKB: app.shadowKB, isMounted: app.isMounted) {
+      return "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac"
+    }
+    return nil
+  }
+}
+
+public struct MenuBarTask: Equatable, Sendable {
+  public let key: String
+  public let title: String
+  public let subtitle: String?
+  public let fraction: Double?
+  public let secondsLeft: Int?
+
+  public init(key: String, title: String, subtitle: String?, fraction: Double?, secondsLeft: Int?) {
+    self.key = key
+    self.title = title
+    self.subtitle = subtitle
+    self.fraction = fraction
+    self.secondsLeft = secondsLeft
+  }
+
+  public static func moving(key: String, app: String, progress: MoveProgress) -> MenuBarTask {
+    var parts = ["Step \(progress.step.number) of \(MoveProgress.Step.allCases.count)"]
+    if let fraction = progress.fraction { parts.append("\(Int(fraction * 100))%") }
+    if let seconds = progress.transfer?.secondsLeft { parts.append(TimeLeft.text(seconds: seconds)) }
+    return MenuBarTask(
+      key: key, title: "Moving \(app) to the drive", subtitle: parts.joined(separator: " · "),
+      fraction: progress.fraction, secondsLeft: progress.transfer?.secondsLeft)
+  }
+
+  public static func opening(key: String, app: String, label: String?, download: DownloadProgress?) -> MenuBarTask {
+    let subtitle = download.flatMap { download -> String? in
+      guard download.totalBytes > 0 else { return nil }
+      return "\(Bytes.text(download.doneBytes)) of \(Bytes.text(download.totalBytes)) · "
+        + TimeLeft.text(seconds: download.secondsLeft)
+    }
+    return MenuBarTask(
+      key: key, title: LaunchActivity.title(app: app, label: label), subtitle: subtitle, fraction: download?.fraction,
+      secondsLeft: download?.secondsLeft)
+  }
+
+  public static func working(key: String, label: String) -> MenuBarTask {
+    MenuBarTask(
+      key: key, title: label.hasSuffix("…") ? String(label.dropLast()) : label, subtitle: nil, fraction: nil,
+      secondsLeft: nil)
+  }
+}
+
+public struct MenuBarAlert: Equatable, Sendable {
+  public let title: String
+  public let appName: String?
+}
+
+public struct MenuBarMenu: Equatable, Sendable {
+  public enum State: Equatable, Sendable { case noDrive, unreachable, noApps, apps }
+
+  public enum Icon: String, Sendable {
+    case idle = "externaldrive"
+    case inUse = "externaldrive.fill"
+    case attention = "externaldrive.trianglebadge.exclamationmark"
+  }
+
+  public static let launchCount = 8
+
+  public let state: State
+  public let inProgress: [MenuBarTask]
+  public let attention: [MenuBarAlert]
+  public let inUse: [DriveApp]
+  public let launch: [DriveApp]
+  public let allApps: [DriveApp]
+  public let busy: [String: String]
+  public let icon: Icon
+  public let percent: Int?
+
+  public static func make(
+    apps: [DriveApp], tasks: [MenuBarTask], unseenFailure: FinishedTask?, hasNoDrive: Bool, isUnreachable: Bool
+  ) -> MenuBarMenu {
+    let byName = { (a: DriveApp, b: DriveApp) in
+      a.displayName.localizedStandardCompare(b.displayName) == .orderedAscending
+    }
+    let inUse = apps.filter(\.isMounted).sorted(by: byName)
+    let launchable = apps.filter { !$0.isMounted && (!isUnreachable || $0.keepsWholeApp) }
+    let recent = launchable.sorted { a, b in
+      switch (a.lastUsed, b.lastUsed) {
+      case let (x?, y?) where x != y: x > y
+      case (.some, nil): true
+      case (nil, .some): false
+      default: byName(a, b)
+      }
+    }
+    var attention = unseenFailure.map { [MenuBarAlert(title: $0.title, appName: nil)] } ?? []
+    attention += apps.sorted(by: byName).compactMap { app in
+      AppAttention.title(for: app).map { MenuBarAlert(title: $0, appName: app.name) }
+    }
+    let state: State =
+      hasNoDrive ? .noDrive : isUnreachable ? .unreachable : apps.isEmpty ? .noApps : .apps
+    let icon: Icon = !attention.isEmpty || isUnreachable ? .attention : inUse.isEmpty ? .idle : .inUse
+    let lead = tasks.filter { $0.fraction != nil }.max { ($0.secondsLeft ?? -1) < ($1.secondsLeft ?? -1) }
+    return MenuBarMenu(
+      state: state, inProgress: tasks, attention: attention, inUse: inUse,
+      launch: Array(recent.prefix(launchCount)),
+      allApps: launchable.count > launchCount ? launchable.sorted(by: byName) : [],
+      busy: Dictionary(tasks.map { ($0.key, $0.title) }, uniquingKeysWith: { first, _ in first }),
+      icon: icon, percent: lead?.fraction.map { Int($0 * 100) })
+  }
+}
+
+public enum Diagnostics {
+  public static let logLines = 50
+  private static let removed = "‹removed›"
+  private static let patterns = [
+    "\\b[0-9a-f]{32}\\b", "\\b(AKIA|ASIA)[0-9A-Z]{16}\\b", "\\b[A-Za-z0-9/+=]{40,}\\b",
+  ]
+
+  public static func redact(_ line: String, secrets: [String]) -> String {
+    var clean = line
+    for secret in secrets where secret.count >= 3 {
+      clean = clean.replacingOccurrences(of: secret, with: removed)
+    }
+    for pattern in patterns {
+      clean = clean.replacingOccurrences(of: pattern, with: removed, options: .regularExpression)
+    }
+    return clean
+  }
+
+  public static func text(
+    appVersion: String, system: String, provider: String, appCount: Int, log: [String], secrets: [String]
+  ) -> String {
+    let header = [
+      "Apps in Drive \(appVersion)", system, "Drive: \(provider), \(appCount) app\(appCount == 1 ? "" : "s")",
+      "Last \(logLines) lines of the drive log:",
+    ]
+    return (header + log.suffix(logLines).map { redact($0, secrets: secrets) }).joined(separator: "\n")
+  }
+}

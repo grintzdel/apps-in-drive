@@ -147,8 +147,8 @@ public enum Porcelain {
 }
 
 public enum VerifyArguments {
-  public static func make(for app: DriveApp, installedCopy: URL?) -> [String] {
-    if app.hasFingerprint { return ["verify", app.name] }
+  public static func make(for app: DriveApp, installedCopy: URL?, deep: Bool = false) -> [String] {
+    if app.hasFingerprint && !deep { return ["verify", app.name] }
     guard let installedCopy else { return ["verify", app.name, "--deep"] }
     return ["verify", app.name, "--deep", "--against", installedCopy.path]
   }

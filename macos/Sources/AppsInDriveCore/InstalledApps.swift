@@ -60,16 +60,19 @@ public enum InstalledApps {
       let entries = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isSymbolicLinkKey])) ?? []
       for url in entries where url.pathExtension == "app" {
         let isLink = (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) ?? false
-        guard !isLink else { continue }
-        let info = NSDictionary(contentsOf: url.appendingPathComponent("Contents/Info.plist")) as? [String: Any] ?? [:]
-        let bundleID = info["CFBundleIdentifier"] as? String
-        if bundleID?.hasPrefix("com.apple.") == true { continue }
-        apps.append(InstalledApp(
-          url: url, name: url.deletingPathExtension().lastPathComponent,
-          bundleID: bundleID, version: info["CFBundleShortVersionString"] as? String))
+        guard !isLink, let app = read(url), app.bundleID?.hasPrefix("com.apple.") != true else { continue }
+        apps.append(app)
       }
     }
     return apps.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+  }
+
+  public static func read(_ url: URL) -> InstalledApp? {
+    guard url.pathExtension == "app" else { return nil }
+    let info = NSDictionary(contentsOf: url.appendingPathComponent("Contents/Info.plist")) as? [String: Any] ?? [:]
+    return InstalledApp(
+      url: url, name: url.deletingPathExtension().lastPathComponent,
+      bundleID: info["CFBundleIdentifier"] as? String, version: info["CFBundleShortVersionString"] as? String)
   }
 
   public static func allocatedSize(of url: URL) -> Int64 {
