@@ -11,7 +11,7 @@ public enum SetupPlace: String, CaseIterable, Identifiable, Sendable {
     case .b2: "Backblaze B2"
     case .wasabi: "Wasabi"
     case .aws: "Amazon S3"
-    case .other: "Something else"
+    case .other: String(localized: "Something else")
     }
   }
 
@@ -26,12 +26,12 @@ public enum SetupPlace: String, CaseIterable, Identifiable, Sendable {
 
   public var note: String {
     switch self {
-    case .r2: "Downloads are free. Needs a Cloudflare account and a payment method."
-    case .icloud: "No keys, nothing to install. Its speed varies a lot during a day."
-    case .b2: "The lowest price per GB here. Uses an application key limited to the bucket."
-    case .wasabi: "Billed for at least 1 TB, and each file for at least 90 days."
-    case .aws: "Downloads are billed too, at every first launch on a Mac."
-    case .other: "Another S3 storage (Scaleway, MinIO…) or a remote set up with rclone config: a NAS, Google Drive…"
+    case .r2: String(localized: "Downloads are free. Needs a Cloudflare account and a payment method.")
+    case .icloud: String(localized: "No keys, nothing to install. Its speed varies a lot during a day.")
+    case .b2: String(localized: "The lowest price per GB here. Uses an application key limited to the bucket.")
+    case .wasabi: String(localized: "Billed for at least 1 TB, and each file for at least 90 days.")
+    case .aws: String(localized: "Downloads are billed too, at every first launch on a Mac.")
+    case .other: String(localized: "Another S3 storage (Scaleway, MinIO…) or a remote set up with rclone config: a NAS, Google Drive…")
     }
   }
 
@@ -75,16 +75,23 @@ public enum SetupPlace: String, CaseIterable, Identifiable, Sendable {
 
   public func costText(libraryGB: Int, locale: Locale = .current) -> String {
     switch self {
-    case .icloud: return "In your iCloud+ plan"
-    case .other: return "Depends on the service"
+    case .icloud: return String(localized: "In your iCloud+ plan")
+    case .other: return String(localized: "Depends on the service")
     default: break
     }
     let kb = Int64(libraryGB) * 1_000_000_000 / 1024
-    guard let usd = StorageCost.monthlyUSD(storage: costKey, kb: kb) else { return "Depends on the service" }
-    if usd == 0 { return "Free (first 10 GB)" }
+    guard let usd = StorageCost.monthlyUSD(storage: costKey, kb: kb) else {
+      return String(localized: "Depends on the service")
+    }
+    if usd == 0 { return String(localized: "Free (first 10 GB)") }
     let format = FloatingPointFormatStyle<Double>.Currency(code: "USD", locale: locale).precision(.fractionLength(2))
-    let price = usd < 0.01 ? "under \(0.01.formatted(format))/month" : "≈ \(usd.formatted(format))/month"
-    return self == .aws ? price + " plus downloads" : price
+    let price = (usd < 0.01 ? 0.01 : usd).formatted(format)
+    return switch (usd < 0.01, self == .aws) {
+    case (true, true): String(localized: "under \(price)/month plus downloads")
+    case (true, false): String(localized: "under \(price)/month")
+    case (false, true): String(localized: "≈ \(price)/month plus downloads")
+    case (false, false): String(localized: "≈ \(price)/month")
+    }
   }
 }
 
@@ -145,7 +152,7 @@ public struct SetupDraft: Equatable, Sendable {
 
   public var serviceName: String {
     guard place == .other else { return place.name }
-    return usesRcloneRemote ? (RcloneImport.remoteName(of: remote).map { "the remote \($0)" } ?? "the remote") : "the S3 storage"
+    return usesRcloneRemote ? (RcloneImport.remoteName(of: remote).map { String(localized: "the remote \($0)") } ?? String(localized: "the remote")) : String(localized: "the S3 storage")
   }
 
   public var company: String { place == .other ? serviceName : place.company }
@@ -163,12 +170,12 @@ public enum SetupStep: Int, CaseIterable, Sendable {
 
   public var title: String {
     switch self {
-    case .welcome: "Welcome"
-    case .place: "Where apps live"
-    case .keys: "Keys"
-    case .test: "Connection test"
-    case .space: "Space on this Mac"
-    case .firstApp: "First app"
+    case .welcome: String(localized: "Welcome")
+    case .place: String(localized: "Where apps live")
+    case .keys: String(localized: "Keys")
+    case .test: String(localized: "Connection test")
+    case .space: String(localized: "Space on this Mac")
+    case .firstApp: String(localized: "First app")
     }
   }
 
@@ -242,16 +249,16 @@ public enum SetupTest {
 
   public static func title(_ check: SetupCheck, draft: SetupDraft) -> String {
     switch check {
-    case .rclone: "rclone is ready"
-    case .online: "This Mac reaches \(draft.serviceName)"
-    case .keys: "The keys are accepted"
+    case .rclone: String(localized: "rclone is ready")
+    case .online: String(localized: "This Mac reaches \(draft.serviceName)")
+    case .keys: String(localized: "The keys are accepted")
     case .bucket:
       draft.place == .other && draft.usesRcloneRemote
-        ? "The folder \(draft.bucketShown) exists" : "The bucket \(draft.bucketShown) exists"
-    case .write: "Apps in Drive can write, read back and delete a test file"
-    case .speed: "Speed from this Mac"
-    case .icloudOn: "iCloud Drive is on for this Mac"
-    case .folder: "The apps-in-drive folder is ready"
+        ? String(localized: "The folder \(draft.bucketShown) exists") : String(localized: "The bucket \(draft.bucketShown) exists")
+    case .write: String(localized: "Apps in Drive can write, read back and delete a test file")
+    case .speed: String(localized: "Speed from this Mac")
+    case .icloudOn: String(localized: "iCloud Drive is on for this Mac")
+    case .folder: String(localized: "The apps-in-drive folder is ready")
     }
   }
 
@@ -271,7 +278,7 @@ public enum SetupTest {
     let failed = failedCheck(kind: report.kind, place: place)
     let failedIndex = failed.flatMap { checks.firstIndex(of: $0) }
     return checks.enumerated().map { index, check in
-      if let failedIndex, index > failedIndex { return SetupCheckResult(check: check, state: .notRun, text: "Not run") }
+      if let failedIndex, index > failedIndex { return SetupCheckResult(check: check, state: .notRun, text: String(localized: "Not run")) }
       if index == failedIndex { return SetupCheckResult(check: check, state: .failed, text: "") }
       return SetupCheckResult(check: check, state: .passed, text: passText(check, report: report))
     }
@@ -279,20 +286,27 @@ public enum SetupTest {
 
   static func passText(_ check: SetupCheck, report: CheckReport) -> String {
     switch check {
-    case .rclone: return "Installed"
-    case .online: return report.milliseconds.map { "Answered in \($0) ms" } ?? "Answered"
-    case .keys: return "Accepted. Saved in the keychain once the test passes."
+    case .rclone: return String(localized: "Installed")
+    case .online:
+      return report.milliseconds.map { String(localized: "Answered in \($0) ms") } ?? String(localized: "Answered")
+    case .keys: return String(localized: "Accepted. Saved in the keychain once the test passes.")
     case .bucket, .folder:
       let count = report.appCount ?? 0
-      return count == 0
-        ? "Empty, ready for a first app" : "Holds \(count) app\(count == 1 ? "" : "s"), moved from another Mac"
-    case .write: return "Read and write allowed"
-    case .icloudOn: return "Signed in, iCloud Drive turned on"
+      return switch count {
+      case 0: String(localized: "Empty, ready for a first app")
+      case 1: String(localized: "Holds 1 app, moved from another Mac")
+      default: String(localized: "Holds \(count) apps, moved from another Mac")
+      }
+    case .write: return String(localized: "Read and write allowed")
+    case .icloudOn: return String(localized: "Signed in, iCloud Drive turned on")
     case .speed:
-      guard let up = report.uploadBytesPerSecond, let down = report.downloadBytesPerSecond else { return "Not measured" }
-      let text = "Download \(TransferSpeed.text(bytesPerSecond: down)) · upload \(TransferSpeed.text(bytesPerSecond: up))"
-      guard min(up, down) < slowBytesPerSecond else { return text }
-      return text + ". Moving apps and first launches will be slow on this network."
+      guard let up = report.uploadBytesPerSecond, let down = report.downloadBytesPerSecond else {
+        return String(localized: "Not measured")
+      }
+      let download = TransferSpeed.text(bytesPerSecond: down), upload = TransferSpeed.text(bytesPerSecond: up)
+      guard min(up, down) < slowBytesPerSecond else { return String(localized: "Download \(download) · upload \(upload)") }
+      return String(
+        localized: "Download \(download) · upload \(upload). Moving apps and first launches will be slow on this network.")
     }
   }
 
@@ -301,32 +315,32 @@ public enum SetupTest {
     let sentenceStart = service.prefix(1).uppercased() + service.dropFirst()
     switch check {
     case .rclone:
-      return "rclone is not on this Mac. Apps in Drive uses it to reach \(service)."
+      return String(localized: "rclone is not on this Mac. Apps in Drive uses it to reach \(service).")
     case .online:
       if kind == "offline" {
-        return "This Mac is not connected to the internet, so \(service) could not be reached. Connect to a network, then test again."
+        return String(localized: "This Mac is not connected to the internet, so \(service) could not be reached. Connect to a network, then test again.")
       }
       if kind == "unreachable" {
-        return "\(sentenceStart) does not answer. The address may have a typo, or the network blocks it."
+        return String(localized: "\(sentenceStart) does not answer. The address may have a typo, or the network blocks it.")
       }
       if draft.place == .other && draft.usesRcloneRemote {
-        return "\(sentenceStart) could not be reached. Check that it exists in rclone config and that its server answers, then test again."
+        return String(localized: "\(sentenceStart) could not be reached. Check that it exists in rclone config and that its server answers, then test again.")
       }
-      return "\(sentenceStart) could not be reached. Check the address, the bucket and the keys, then test again."
+      return String(localized: "\(sentenceStart) could not be reached. Check the address, the bucket and the keys, then test again.")
     case .keys:
-      if kind == "nokeys" { return "No keys were given. Enter the Access Key ID and the Secret Access Key." }
-      return "\(draft.company) refused the Access Key ID. It may have a typo, or the token was deleted. Copy both keys again from the page where the token was made, or make a new token."
+      if kind == "nokeys" { return String(localized: "No keys were given. Enter the Access Key ID and the Secret Access Key.") }
+      return String(localized: "\(draft.company) refused the Access Key ID. It may have a typo, or the token was deleted. Copy both keys again from the page where the token was made, or make a new token.")
     case .bucket:
       if draft.place == .other && draft.usesRcloneRemote {
-        return "There is no folder \(draft.bucketShown). Create it on the remote, or correct the path."
+        return String(localized: "There is no folder \(draft.bucketShown). Create it on the remote, or correct the path.")
       }
-      return "There is no bucket named \(draft.bucketShown) in this \(draft.company) account. Create it, or correct the name."
+      return String(localized: "There is no bucket named \(draft.bucketShown) in this \(draft.company) account. Create it, or correct the name.")
     case .write:
-      return "The key can read the bucket but not write to it. Moving apps and saving updates need writing. Make a token with the Object Read & Write permission and enter its keys."
+      return String(localized: "The key can read the bucket but not write to it. Moving apps and saving updates need writing. Make a token with the Object Read & Write permission and enter its keys.")
     case .icloudOn:
-      return "iCloud Drive is off on this Mac. Turn it on in System Settings, then your name, then iCloud."
+      return String(localized: "iCloud Drive is off on this Mac. Turn it on in System Settings, then your name, then iCloud.")
     case .folder:
-      return "The apps-in-drive folder could not be made in iCloud Drive."
+      return String(localized: "The apps-in-drive folder could not be made in iCloud Drive.")
     case .speed:
       return ""
     }
@@ -346,10 +360,10 @@ public enum SetupSpace {
 
   public static func text(_ gb: Int) -> String {
     switch gb {
-    case 10: "Enough for the startup parts of one large game. Other apps download more at each launch."
-    case 20: "League of Legends reads about 6 GB at each launch. 20 GB keeps that, and the startup parts of two or three more apps."
-    case 50: "For several games, or to keep one large game whole for playing offline."
-    default: "Keeps most of a 60 GB library on this Mac."
+    case 10: String(localized: "Enough for the startup parts of one large game. Other apps download more at each launch.")
+    case 20: String(localized: "League of Legends reads about 6 GB at each launch. 20 GB keeps that, and the startup parts of two or three more apps.")
+    case 50: String(localized: "For several games, or to keep one large game whole for playing offline.")
+    default: String(localized: "Keeps most of a 60 GB library on this Mac.")
     }
   }
 }
@@ -392,25 +406,24 @@ public enum FirstApp {
     switch (app.bundleID, app.name) {
     case ("com.riotgames.leagueoflegends", _), (_, "League of Legends"):
       AppCompatibility(
-        level: .works, note: "Tested on Cloudflare R2: works. Opens through the Riot Client.", opensWithRiotClient: true)
+        level: .works, note: String(localized: "Tested on Cloudflare R2: works. Opens through the Riot Client."), opensWithRiotClient: true)
     case (_, "Teamfight Tactics"):
       AppCompatibility(
         level: .partly,
-        note: "Moved to a drive in testing, not launched from it yet. Same setup as League of Legends.",
+        note: String(localized: "Moved to a drive in testing, not launched from it yet. Same setup as League of Legends."),
         opensWithRiotClient: true)
     case ("com.jetbrains.goland", _):
       AppCompatibility(
         level: .works,
-        note: "Tested on R2 and iCloud Drive: works. First launch on a Mac about 5 min, then about 25 s.",
+        note: String(localized: "Tested on R2 and iCloud Drive: works. First launch on a Mac about 5 min, then about 25 s."),
         opensWithRiotClient: false)
     default:
-      AppCompatibility(level: .untested, note: "Not tested yet.", opensWithRiotClient: false)
+      AppCompatibility(level: .untested, note: String(localized: "Not tested yet."), opensWithRiotClient: false)
     }
   }
 
   public static func uploadText(bytes: Int64, bytesPerSecond: Double?) -> String? {
     guard let bytesPerSecond, bytesPerSecond > 0 else { return nil }
-    let text = TimeLeft.text(seconds: Int((Double(bytes) / bytesPerSecond).rounded()))
-    return text.hasSuffix(" left") ? String(text.dropLast(" left".count)) : text
+    return TimeLeft.span(seconds: Int((Double(bytes) / bytesPerSecond).rounded()))
   }
 }

@@ -5,9 +5,9 @@ public enum StorageSort: String, CaseIterable, Sendable {
 
   public var title: String {
     switch self {
-    case .sizeHere: "Size on this Mac"
-    case .lastUsed: "Last used"
-    case .name: "Name"
+    case .sizeHere: String(localized: "Size on this Mac")
+    case .lastUsed: String(localized: "Last used")
+    case .name: String(localized: "Name")
     }
   }
 }
@@ -67,10 +67,10 @@ public enum Storage {
   public static func lastUsedText(
     _ date: Date?, now: Date, calendar: Calendar = .current, locale: Locale = .current
   ) -> String {
-    guard let date else { return "Not on this Mac yet" }
-    if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+    guard let date else { return String(localized: "Not on this Mac yet") }
+    if calendar.isDate(date, inSameDayAs: now) { return String(localized: "Today") }
     if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
-      return "Yesterday"
+      return String(localized: "Yesterday")
     }
     let formatter = DateFormatter()
     formatter.calendar = calendar

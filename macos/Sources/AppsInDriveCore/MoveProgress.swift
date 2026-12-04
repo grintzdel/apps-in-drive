@@ -8,10 +8,10 @@ public struct MoveProgress: Equatable, Sendable {
 
     public var title: String {
       switch self {
-      case .copy: "Copying the app into an image"
-      case .check: "Checking the copy"
-      case .upload: "Uploading to the drive"
-      case .verify: "Checking the image on the drive"
+      case .copy: String(localized: "Copying the app into an image")
+      case .check: String(localized: "Checking the copy")
+      case .upload: String(localized: "Uploading to the drive")
+      case .verify: String(localized: "Checking the image on the drive")
       }
     }
   }

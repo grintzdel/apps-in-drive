@@ -26,11 +26,11 @@ public enum LibraryFilter: String, CaseIterable, Hashable, Sendable {
 
   public var title: String {
     switch self {
-    case .all: "All"
-    case .drive: "On the drive"
-    case .mac: "On this Mac"
-    case .progress: "In progress"
-    case .attention: "Needs attention"
+    case .all: String(localized: "All")
+    case .drive: String(localized: "On the drive")
+    case .mac: String(localized: "On this Mac")
+    case .progress: String(localized: "In progress")
+    case .attention: String(localized: "Needs attention")
     }
   }
 }

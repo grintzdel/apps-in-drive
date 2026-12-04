@@ -11,12 +11,310 @@
         }
       }
     },
+    "\"%@\" is already used on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est déjà utilisé sur le disque"
+          }
+        }
+      }
+    },
+    "\"%@\" is not an S3 remote: its settings stay in rclone" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas un remote S3 : ses réglages restent dans rclone"
+          }
+        }
+      }
+    },
+    "%@ GB" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Go"
+          }
+        }
+      }
+    },
+    "%@ MB/s" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Mo/s"
+          }
+        }
+      }
+    },
+    "%@ and %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ et %2$@"
+          }
+        }
+      }
+    },
+    "%@ billed at least × %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ billed at least × %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ facturés au minimum × %2$@"
+          }
+        }
+      }
+    },
+    "%@ cannot be moved: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ cannot be moved: %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de transférer %1$@ : %2$@."
+          }
+        }
+      }
+    },
+    "%@ changed %@ on this Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ changed %2$@ on this Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a modifié %2$@ sur ce Mac"
+          }
+        }
+      }
+    },
+    "%@ changed %@ on this Mac, maybe an update. Other Macs do not have these changes until they are on the drive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ changed %2$@ on this Mac, maybe an update. Other Macs do not have these changes until they are on the drive."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a modifié %2$@ sur ce Mac, peut-être une mise à jour. Les autres Mac n’ont pas ces modifications tant qu’elles ne sont pas sur le disque."
+          }
+        }
+      }
+    },
+    "%@ changed here, such as an update its launcher installed. Every Mac gets them." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ modifiés ici, par exemple par une mise à jour installée par son lanceur. Chaque Mac les reçoit."
+          }
+        }
+      }
+    },
+    "%@ could not be moved to the Trash: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ could not be moved to the Trash: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de placer %1$@ dans la Corbeille : %2$@"
+          }
+        }
+      }
+    },
+    "%@ could not be moved, so the drive is not removed. Its other apps that moved stay where they are now." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas pu être transférée, le disque n’est donc pas supprimé. Ses autres apps déjà transférées restent là où elles sont."
+          }
+        }
+      }
+    },
+    "%@ could not be reached. Check that it exists in rclone config and that its server answers, then test again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre %@. Vérifiez qu’il existe dans rclone config et que son serveur répond, puis testez à nouveau."
+          }
+        }
+      }
+    },
+    "%@ could not be reached. Check the address, the bucket and the keys, then test again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre %@. Vérifiez l’adresse, le compartiment et les clés, puis testez à nouveau."
+          }
+        }
+      }
+    },
+    "%@ does not answer · %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ does not answer · %2$@ · %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ne répond pas · %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "%@ does not answer, so %@ cannot open. Your other drives work." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ does not answer, so %2$@ cannot open. Your other drives work."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ne répond pas : impossible d’ouvrir %2$@. Vos autres disques fonctionnent."
+          }
+        }
+      }
+    },
+    "%@ does not answer. The address may have a typo, or the network blocks it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne répond pas. L’adresse contient peut-être une faute de frappe, ou le réseau la bloque."
+          }
+        }
+      }
+    },
+    "%@ does not answer. Your other drives work." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne répond pas. Vos autres disques fonctionnent."
+          }
+        }
+      }
+    },
+    "%@ downloaded" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ téléchargés"
+          }
+        }
+      }
+    },
     "%@ downloaded from iCloud Drive" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ téléchargés depuis iCloud Drive"
+          }
+        }
+      }
+    },
+    "%@ downloaded in all" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ téléchargés au total"
+          }
+        }
+      }
+    },
+    "%@ free on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ disponibles sur ce Mac"
+          }
+        }
+      }
+    },
+    "%@ freed on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ libérés sur ce Mac."
+          }
+        }
+      }
+    },
+    "%@ freed on this Mac. The app is still on the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ libérés sur ce Mac. L’app est toujours sur le disque."
+          }
+        }
+      }
+    },
+    "%@ freed on this Mac. The apps are still on the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ libérés sur ce Mac. Les apps sont toujours sur le disque."
+          }
+        }
+      }
+    },
+    "%@ freed once the Trash is emptied" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ libérés une fois la Corbeille vidée"
           }
         }
       }
@@ -63,6 +361,394 @@
         }
       }
     },
+    "%@ is added and tested. Its apps show in the library, and Move to Drive can use it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est ajouté et testé. Ses apps s’affichent dans la bibliothèque, et « Placer sur le disque » peut l’utiliser."
+          }
+        }
+      }
+    },
+    "%@ is already on the drive as \"%@\"." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is already on the drive as \"%2$@\"."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est déjà sur le disque sous le nom « %2$@ »."
+          }
+        }
+      }
+    },
+    "%@ is back to its previous version" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est revenue à sa version précédente"
+          }
+        }
+      }
+    },
+    "%@ is back to its previous version. Rolling it back again returns to the version it replaced." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est revenue à sa version précédente. Revenir en arrière à nouveau ramène à la version qu’elle a remplacée."
+          }
+        }
+      }
+    },
+    "%@ is checked" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est vérifiée"
+          }
+        }
+      }
+    },
+    "%@ is ejected" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est éjectée"
+          }
+        }
+      }
+    },
+    "%@ is in the Trash, but the link could not be created: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is in the Trash, but the link could not be created: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est dans la Corbeille, mais le lien n’a pas pu être créé : %2$@"
+          }
+        }
+      }
+    },
+    "%@ is kept whole on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est conservée en entier sur ce Mac"
+          }
+        }
+      }
+    },
+    "%@ is no longer on the drive, for every Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est plus sur le disque, pour tous les Mac."
+          }
+        }
+      }
+    },
+    "%@ is not installed on this Mac: to use it again, install it and move it to the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas installée sur ce Mac : pour l’utiliser à nouveau, installez-la et placez-la sur le disque."
+          }
+        }
+      }
+    },
+    "%@ is on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is on %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est sur %2$@"
+          }
+        }
+      }
+    },
+    "%@ is on %@ and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is on %2$@ and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est sur %2$@ et son image a été vérifiée. Vous pouvez la désinstaller du Mac dans « Sur ce Mac »."
+          }
+        }
+      }
+    },
+    "%@ is on %@, and its copy on %@ is removed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is on %2$@, and its copy on %3$@ is removed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est sur %2$@, et sa copie sur %3$@ est supprimée."
+          }
+        }
+      }
+    },
+    "%@ is on %@. What it needs on this Mac is downloaded again at the next launch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is on %2$@. What it needs on this Mac is downloaded again at the next launch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est sur %2$@. Ce dont elle a besoin sur ce Mac sera téléchargé à nouveau au prochain lancement."
+          }
+        }
+      }
+    },
+    "%@ is open" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est ouverte"
+          }
+        }
+      }
+    },
+    "%@ is open on this Mac. Free up, Put changes on the drive, Update and Roll back wait until %@ and %@ quit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is open on this Mac. Free up, Put changes on the drive, Update and Roll back wait until %2$@ and %3$@ quit."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est ouverte sur ce Mac. Libérer, Placer les modifications sur le disque, Mettre à jour et Revenir en arrière attendent la fermeture de %2$@ et de %3$@."
+          }
+        }
+      }
+    },
+    "%@ is open on this Mac. Free up, Put changes on the drive, Update and Roll back wait until %@ quits." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is open on this Mac. Free up, Put changes on the drive, Update and Roll back wait until %2$@ quits."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est ouverte sur ce Mac. Libérer, Placer les modifications sur le disque, Mettre à jour et Revenir en arrière attendent la fermeture de %2$@."
+          }
+        }
+      }
+    },
+    "%@ is removed from the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est supprimée du disque"
+          }
+        }
+      }
+    },
+    "%@ is removed from this Mac, and its apps are deleted from it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est supprimé de ce Mac, et ses apps en sont effacées."
+          }
+        }
+      }
+    },
+    "%@ is removed from this Mac. What is stored on it was not touched." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est supprimé de ce Mac. Ce qui y est stocké n’a pas été modifié."
+          }
+        }
+      }
+    },
+    "%@ is set up on this Mac. The first launch of each app here downloads what macOS checks, so it takes longer than the next ones." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est configuré sur ce Mac. Le premier lancement de chaque app ici télécharge ce que macOS vérifie, il est donc plus long que les suivants."
+          }
+        }
+      }
+    },
+    "%@ is set up. %@ is moving to it. You can close this window: the move goes on, and Activity shows it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is set up. %2$@ is moving to it. You can close this window: the move goes on, and Activity shows it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est configuré. %2$@ y est en cours de transfert. Vous pouvez fermer cette fenêtre : le transfert continue, et Activité le montre."
+          }
+        }
+      }
+    },
+    "%@ is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash to get back %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash to get back %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est désinstallée du Mac et peut toujours être ouverte depuis Apps in Drive. Videz la Corbeille pour récupérer %2$@."
+          }
+        }
+      }
+    },
+    "%@ is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est désinstallée du Mac et peut toujours être ouverte depuis Apps in Drive. Videz la Corbeille."
+          }
+        }
+      }
+    },
+    "%@ is updated on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est mise à jour sur le disque"
+          }
+        }
+      }
+    },
+    "%@ is updating %@, since %@. You can still launch it here. Update, Roll back, Check now and Put changes on the drive wait until %@ is done." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is updating %2$@, since %3$@. You can still launch it here. Update, Roll back, Check now and Put changes on the drive wait until %4$@ is done."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ met à jour %2$@ depuis %3$@. Vous pouvez toujours l’ouvrir ici. Mettre à jour, Revenir en arrière, Vérifier maintenant et Placer les modifications sur le disque attendent que %4$@ ait terminé."
+          }
+        }
+      }
+    },
+    "%@ is writing it. This waits until it is done." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est en train de l’écrire. Cette action attend qu’il ait terminé."
+          }
+        }
+      }
+    },
+    "%@ itself" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ elle-même"
+          }
+        }
+      }
+    },
+    "%@ keeps only what it reads" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne garde que ce qu’elle lit"
+          }
+        }
+      }
+    },
+    "%@ left %@ locked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ left %2$@ locked"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a laissé %2$@ verrouillée"
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur %2$@"
+          }
+        }
+      }
+    },
     "%@ of %@ · %@" : {
       "localizations" : {
         "en" : {
@@ -79,12 +765,116 @@
         }
       }
     },
+    "%@ of changes made here" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de modifications faites ici"
+          }
+        }
+      }
+    },
     "%@ of it is kept for Roll back" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ conservés pour revenir en arrière"
+          }
+        }
+      }
+    },
+    "%@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ on %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur %2$@"
+          }
+        }
+      }
+    },
+    "%@ on %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ on %2$@ · %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "%@ on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sur le disque"
+          }
+        }
+      }
+    },
+    "%@ on the drive and %@ for the previous version are deleted, with what this Mac keeps of it and the changes made here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ on the drive and %2$@ for the previous version are deleted, with what this Mac keeps of it and the changes made here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur le disque et %2$@ pour la version précédente sont supprimés, ainsi que ce que ce Mac en garde et les modifications faites ici."
+          }
+        }
+      }
+    },
+    "%@ on the drive and %@ for the previous version are deleted, with what this Mac keeps of it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ on the drive and %2$@ for the previous version are deleted, with what this Mac keeps of it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur le disque et %2$@ pour la version précédente sont supprimés, ainsi que ce que ce Mac en garde."
+          }
+        }
+      }
+    },
+    "%@ on the drive are deleted, with what this Mac keeps of it and the changes made here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sur le disque sont supprimés, ainsi que ce que ce Mac en garde et les modifications faites ici."
+          }
+        }
+      }
+    },
+    "%@ on the drive are deleted, with what this Mac keeps of it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sur le disque sont supprimés, ainsi que ce que ce Mac en garde."
           }
         }
       }
@@ -101,6 +891,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ sur le disque · %2$@"
+          }
+        }
+      }
+    },
+    "%@ on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sur ce Mac"
+          }
+        }
+      }
+    },
+    "%@ opened for the first time" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s’est ouverte pour la première fois"
+          }
+        }
+      }
+    },
+    "%@ opens so it can update itself." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s’ouvre pour se mettre à jour."
+          }
+        }
+      }
+    },
+    "%@ opens with %@ so it can update itself." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ opens with %2$@ so it can update itself."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ s’ouvre avec %2$@ pour se mettre à jour."
+          }
+        }
+      }
+    },
+    "%@ per GB" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ par Go"
+          }
+        }
+      }
+    },
+    "%@ refused the Access Key ID. It may have a typo, or the token was deleted. Copy both keys again from the page where the token was made, or make a new token." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a refusé l’Access Key ID. Il contient peut-être une faute de frappe, ou le jeton a été supprimé. Copiez à nouveau les deux clés depuis la page où le jeton a été créé, ou créez un nouveau jeton."
+          }
+        }
+      }
+    },
+    "%@ s" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        }
+      }
+    },
+    "%@ started writing %@ at %@ and has given no sign of life for 15 minutes or more. If that Mac is off or crashed, remove its lock. If it is still updating, removing the lock can damage the app on the drive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ started writing %2$@ at %3$@ and has given no sign of life for 15 minutes or more. If that Mac is off or crashed, remove its lock. If it is still updating, removing the lock can damage the app on the drive."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a commencé à écrire %2$@ à %3$@ et ne donne plus signe de vie depuis 15 minutes ou plus. Si ce Mac est éteint ou a planté, retirez son verrou. S’il est encore en train de la mettre à jour, retirer le verrou peut endommager l’app sur le disque."
+          }
+        }
+      }
+    },
+    "%@ starts %@ from the drive. The session lasts while either one runs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ starts %2$@ from the drive. The session lasts while either one runs."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ lance %2$@ depuis le disque. La session dure tant que l’une ou l’autre est ouverte."
+          }
+        }
+      }
+    },
+    "%@ stays installed on this Mac, in Applications." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reste installée sur ce Mac, dans Applications."
           }
         }
       }
@@ -137,6 +1045,78 @@
         }
       }
     },
+    "%@ stays on %@ and opens from there as before." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ stays on %2$@ and opens from there as before."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ reste sur %2$@ et s’ouvre depuis là comme avant."
+          }
+        }
+      }
+    },
+    "%@ stays on the drive and in the library. Its next launch is slower: it downloads again the parts it reads at startup." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reste sur le disque et dans la bibliothèque. Son prochain lancement est plus lent : elle télécharge à nouveau les parties qu’elle lit au démarrage."
+          }
+        }
+      }
+    },
+    "%@ stays on the drive and in the library. Its next launch is slower: it downloads again what it reads at startup." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reste sur le disque et dans la bibliothèque. Son prochain lancement est plus lent : elle télécharge à nouveau ce qu’elle lit au démarrage."
+          }
+        }
+      }
+    },
+    "%@ stays on the drive and in the library. iCloud removes the download from this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reste sur le disque et dans la bibliothèque. iCloud supprime le téléchargement de ce Mac."
+          }
+        }
+      }
+    },
+    "%@ to upload" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ à envoyer"
+          }
+        }
+      }
+    },
+    "%@ works from this Mac. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ works from this Mac. %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ fonctionne depuis ce Mac. %2$@"
+          }
+        }
+      }
+    },
     "%@ · %lld%% of the app" : {
       "localizations" : {
         "en" : {
@@ -169,6 +1149,22 @@
         }
       }
     },
+    "%@, %@ on the drive" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@ on the drive"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ sur le disque"
+          }
+        }
+      }
+    },
     "%@, since %@" : {
       "localizations" : {
         "en" : {
@@ -181,6 +1177,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, depuis %2$@"
+          }
+        }
+      }
+    },
+    "%@: %@, %@, %@ used, %@ on this Mac, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@, %3$@, %4$@ used, %5$@ on this Mac, %6$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ : %2$@, %3$@, %4$@ utilisés, %5$@ sur ce Mac, %6$@"
+          }
+        }
+      }
+    },
+    "%@: image checked." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ : image vérifiée."
+          }
+        }
+      }
+    },
+    "%@: its changes are on the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ : ses modifications sont sur le disque."
           }
         }
       }
@@ -201,6 +1233,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Go"
+          }
+        }
+      }
+    },
+    "%lld MB" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mo"
+          }
+        }
+      }
+    },
+    "%lld TB" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld To"
           }
         }
       }
@@ -241,6 +1293,90 @@
         }
       }
     },
+    "%lld folders with no app in them: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld folders with no app in them: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld dossiers sans app : %2$@"
+          }
+        }
+      }
+    },
+    "%lld h" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h"
+          }
+        }
+      }
+    },
+    "%lld h %@ min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld h %2$@ min"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$@ min"
+          }
+        }
+      }
+    },
+    "%lld h %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld h %2$lld min"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "%lld min" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld min %lld s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld min %2$lld s"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld min %2$lld s"
+          }
+        }
+      }
+    },
     "%lld percent, %@" : {
       "localizations" : {
         "en" : {
@@ -253,6 +1389,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld pour cent, %2$@"
+          }
+        }
+      }
+    },
+    "%lld s" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
+          }
+        }
+      }
+    },
+    "%lld session(s) on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld session(s) sur ce Mac"
           }
         }
       }
@@ -293,6 +1449,22 @@
         }
       }
     },
+    "(%@ − %@ free) × %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "(%1$@ − %2$@ free) × %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(%1$@ − %2$@ gratuits) × %3$@"
+          }
+        }
+      }
+    },
     "**%lld GB** free on this Mac" : {
       "localizations" : {
         "fr" : {
@@ -309,6 +1481,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 app"
+          }
+        }
+      }
+    },
+    "1 folder with no app in it: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 dossier sans app : %@"
           }
         }
       }
@@ -375,12 +1557,124 @@
         }
       }
     },
+    "A %lld GB library needs %lld GB free in your iCloud plan. Apps in Drive cannot read how much is left: see System Settings, then your name, then iCloud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A %1$lld GB library needs %2$lld GB free in your iCloud plan. Apps in Drive cannot read how much is left: see System Settings, then your name, then iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une bibliothèque de %1$lld Go nécessite %2$lld Go disponibles dans votre forfait iCloud. Apps in Drive ne peut pas lire l’espace restant : ouvrez Réglages Système, puis votre nom, puis iCloud."
+          }
+        }
+      }
+    },
+    "A NAS over SFTP or SMB, Google Drive, Dropbox: set it up with rclone config, then give it as remote:folder." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un NAS en SFTP ou SMB, Google Drive, Dropbox : configurez-le avec rclone config, puis indiquez-le sous la forme remote:dossier."
+          }
+        }
+      }
+    },
     "A check writes a small test file on each drive, reads it back and deletes it. Space used is the sum of the apps' images." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une vérification écrit un petit fichier de test sur chaque disque, le relit puis le supprime. L’espace utilisé est la somme des images des apps."
+          }
+        }
+      }
+    },
+    "A place for your apps" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un emplacement pour vos apps"
+          }
+        }
+      }
+    },
+    "About %lld hours %lld minutes left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %1$lld hours %2$lld minutes left"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ %1$lld heures et %2$lld minutes restantes"
+          }
+        }
+      }
+    },
+    "About %lld hours left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ %lld heures restantes"
+          }
+        }
+      }
+    },
+    "About %lld minutes left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ %lld minutes restantes"
+          }
+        }
+      }
+    },
+    "About 1 hour %lld minutes left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ 1 heure et %lld minutes restantes"
+          }
+        }
+      }
+    },
+    "About 1 hour left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ 1 heure restante"
+          }
+        }
+      }
+    },
+    "About 1 minute left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ 1 minute restante"
+          }
+        }
+      }
+    },
+    "Accepted. Saved in the keychain once the test passes." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceptées. Enregistrées dans le trousseau une fois le test réussi."
           }
         }
       }
@@ -395,12 +1689,32 @@
         }
       }
     },
+    "Access Keys, then Create New Access Key. Limit it to the bucket with a policy when the account is shared." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clés d’accès, puis Créer une clé d’accès. Limitez-la au compartiment avec une stratégie si le compte est partagé."
+          }
+        }
+      }
+    },
     "Access keys" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clés d’accès"
+          }
+        }
+      }
+    },
+    "Actions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions"
           }
         }
       }
@@ -455,6 +1769,16 @@
         }
       }
     },
+    "Add the keys of the drive in Settings first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez d’abord les clés du disque dans Réglages."
+          }
+        }
+      }
+    },
     "Address" : {
       "localizations" : {
         "fr" : {
@@ -495,6 +1819,26 @@
         }
       }
     },
+    "All" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes"
+          }
+        }
+      }
+    },
+    "All %@ are on this Mac and it is open." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les %@ sont tous sur ce Mac et l’app est ouverte."
+          }
+        }
+      }
+    },
     "All Apps" : {
       "localizations" : {
         "fr" : {
@@ -511,6 +1855,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tous les disques"
+          }
+        }
+      }
+    },
+    "An account with a storage service, Cloudflare R2 for example, or iCloud Drive. Setting up R2 takes about 10 minutes." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un compte chez un service de stockage, Cloudflare R2 par exemple, ou iCloud Drive. Configurer R2 prend environ 10 minutes."
+          }
+        }
+      }
+    },
+    "Another S3 storage (Scaleway, MinIO…) or a remote set up with rclone config: a NAS, Google Drive…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre stockage S3 (Scaleway, MinIO…) ou un remote configuré avec rclone config : un NAS, Google Drive…"
+          }
+        }
+      }
+    },
+    "Answered" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A répondu"
+          }
+        }
+      }
+    },
+    "Answered in %lld ms" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A répondu en %lld ms"
           }
         }
       }
@@ -545,6 +1929,46 @@
         }
       }
     },
+    "App to open instead of %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App à ouvrir à la place de %@"
+          }
+        }
+      }
+    },
+    "Application Keys, then Add a New Application Key. Allow access to apps-in-drive only, Read and Write." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Application Keys, puis Add a New Application Key. Autorisez l’accès à apps-in-drive uniquement, en Read and Write."
+          }
+        }
+      }
+    },
+    "Applies again once it keeps only what it reads." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’applique à nouveau dès qu’elle ne garde que ce qu’elle lit."
+          }
+        }
+      }
+    },
+    "Apps are in the apps-in-drive folder of iCloud Drive. macOS manages the cache: throughput and freed space are unpredictable." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps sont dans le dossier apps-in-drive d’iCloud Drive. macOS gère le cache : le débit et l’espace libéré sont imprévisibles."
+          }
+        }
+      }
+    },
     "Apps in Drive" : {
       "localizations" : {
         "fr" : {
@@ -565,12 +1989,68 @@
         }
       }
     },
+    "Apps in Drive can write, read back and delete a test file" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive peut écrire, relire et supprimer un fichier de test"
+          }
+        }
+      }
+    },
+    "Apps in Drive checks %@ with the values you typed, before it saves them." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive vérifie %@ avec les valeurs saisies, avant de les enregistrer."
+          }
+        }
+      }
+    },
+    "Apps in Drive copies %@ to the new drive, checks the copy, switches the app to it, then removes it from %@. Until the check passes, the copy on %@ is untouched and the app opens from there as before." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apps in Drive copies %1$@ to the new drive, checks the copy, switches the app to it, then removes it from %2$@. Until the check passes, the copy on %3$@ is untouched and the app opens from there as before."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive copie %1$@ sur le nouveau disque, vérifie la copie, y bascule l’app, puis la supprime de %2$@. Tant que la vérification n’a pas réussi, la copie sur %3$@ reste intacte et l’app s’ouvre depuis là comme avant."
+          }
+        }
+      }
+    },
     "Apps in Drive copies the app into an image, checks the copy, uploads it to the drive, then checks the uploaded image. The app stays installed on the Mac: you can uninstall it afterwards. It temporarily needs as much free space as the size of the app." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps in Drive copie l’app dans une image, vérifie la copie, l’envoie sur le disque, puis vérifie l’image envoyée. L’app reste installée sur le Mac : vous pouvez la désinstaller ensuite. Il faut temporairement autant d’espace disponible que la taille de l’app."
+          }
+        }
+      }
+    },
+    "Apps in Drive keeps apps such as games on a storage service you choose. Only what an app reads comes to this Mac, so a 40 GB game can take 6 GB here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive garde les apps, comme les jeux, sur le service de stockage de votre choix. Seul ce qu’une app lit arrive sur ce Mac : un jeu de 40 Go peut n’y occuper que 6 Go."
+          }
+        }
+      }
+    },
+    "Apps in Drive knows the prices of R2, B2, Wasabi and Amazon S3 only." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive ne connaît que les tarifs de R2, B2, Wasabi et Amazon S3."
           }
         }
       }
@@ -585,12 +2065,52 @@
         }
       }
     },
+    "Apps in Drive needs a bucket of its own and a key that can read and write it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive a besoin de son propre compartiment et d’une clé qui peut y lire et y écrire."
+          }
+        }
+      }
+    },
+    "Apps in Drive needs a folder of its own on the remote, which it can read and write." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive a besoin de son propre dossier sur le remote, où il peut lire et écrire."
+          }
+        }
+      }
+    },
+    "Apps in Drive tests them before it saves anything." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive les teste avant d’enregistrer quoi que ce soit."
+          }
+        }
+      }
+    },
     "Apps in Drive, something needs attention" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps in Drive, quelque chose requiert votre attention"
+          }
+        }
+      }
+    },
+    "Apps kept whole need %@, more than the limit." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps conservées en entier occupent %@, plus que la limite."
           }
         }
       }
@@ -605,12 +2125,32 @@
         }
       }
     },
+    "Apps stay installed here until you uninstall them yourself, once their copy on the drive is checked." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps restent installées ici jusqu’à ce que vous les désinstalliez vous-même, une fois leur copie sur le disque vérifiée."
+          }
+        }
+      }
+    },
     "At most" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Au plus"
+          }
+        }
+      }
+    },
+    "Available once the list of apps on the drive is read." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible une fois la liste des apps du disque lue."
           }
         }
       }
@@ -635,12 +2175,72 @@
         }
       }
     },
+    "Bands read stay on the Mac up to this size. Beyond it, the oldest are removed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les bandes lues restent sur le Mac jusqu’à cette taille. Au-delà, les plus anciennes sont supprimées."
+          }
+        }
+      }
+    },
+    "Before you choose iCloud Drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant de choisir iCloud Drive"
+          }
+        }
+      }
+    },
+    "Billed for at least 1 TB, and each file for at least 90 days." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facturé pour au moins 1 To, et chaque fichier pour au moins 90 jours."
+          }
+        }
+      }
+    },
     "Bucket" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Compartiment"
+          }
+        }
+      }
+    },
+    "Bucket not found" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartiment introuvable"
+          }
+        }
+      }
+    },
+    "Buckets, then Create a Bucket, name \"apps-in-drive\", files Private. Its page shows the endpoint, and the region is in it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buckets, puis Create a Bucket, nom « apps-in-drive », fichiers Private. Sa page affiche l’endpoint, qui contient la région."
+          }
+        }
+      }
+    },
+    "Cache" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache"
           }
         }
       }
@@ -661,6 +2261,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limite du cache"
+          }
+        }
+      }
+    },
+    "Cache on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache sur ce Mac"
+          }
+        }
+      }
+    },
+    "Calculating size" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calcul de la taille"
           }
         }
       }
@@ -695,6 +2315,36 @@
         }
       }
     },
+    "Changes made here" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifications faites ici"
+          }
+        }
+      }
+    },
+    "Changing the cache limit of %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le changement de la limite du cache de %@ s’est arrêté"
+          }
+        }
+      }
+    },
+    "Changing what %@ keeps stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le changement de ce que %@ garde s’est arrêté"
+          }
+        }
+      }
+    },
     "Check again" : {
       "localizations" : {
         "fr" : {
@@ -715,6 +2365,16 @@
         }
       }
     },
+    "Check failed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de la vérification"
+          }
+        }
+      }
+    },
     "Check now" : {
       "localizations" : {
         "fr" : {
@@ -725,12 +2385,42 @@
         }
       }
     },
+    "Check of %@ failed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de la vérification de %@"
+          }
+        }
+      }
+    },
+    "Check the Image" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier l’image"
+          }
+        }
+      }
+    },
     "Check the copy" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vérifier la copie"
+          }
+        }
+      }
+    },
+    "Check the copy on the drive first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez d’abord la copie sur le disque."
           }
         }
       }
@@ -765,12 +2455,92 @@
         }
       }
     },
+    "Check the whole image of %@?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier toute l’image de %@ ?"
+          }
+        }
+      }
+    },
+    "Checked" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiée"
+          }
+        }
+      }
+    },
     "Checked %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vérification : %@"
+          }
+        }
+      }
+    },
+    "Checked on %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiée le %@"
+          }
+        }
+      }
+    },
+    "Checking %@ on the drive…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification de %@ sur le disque…"
+          }
+        }
+      }
+    },
+    "Checking %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vérification de %@ s’est arrêtée"
+          }
+        }
+      }
+    },
+    "Checking the copy" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification de la copie"
+          }
+        }
+      }
+    },
+    "Checking the copy on %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification de la copie sur %@"
+          }
+        }
+      }
+    },
+    "Checking the image on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification de l’image sur le disque"
           }
         }
       }
@@ -785,6 +2555,16 @@
         }
       }
     },
+    "Choose a drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un disque."
+          }
+        }
+      }
+    },
     "Choose another place" : {
       "localizations" : {
         "fr" : {
@@ -795,12 +2575,62 @@
         }
       }
     },
+    "Choose the App That Opens It…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir l’app qui l’ouvre…"
+          }
+        }
+      }
+    },
+    "Choose the app to move to the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez l’app à placer sur le disque"
+          }
+        }
+      }
+    },
+    "Choose the app to open instead of %@ (e.g. Riot Client)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez l’app à ouvrir à la place de %@ (par ex. Riot Client)"
+          }
+        }
+      }
+    },
+    "Choose the first app to move" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez la première app à transférer"
+          }
+        }
+      }
+    },
     "Choose to see what to do" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisissez pour voir quoi faire"
+          }
+        }
+      }
+    },
+    "Choose what happens to its apps." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez ce qu’il advient de ses apps."
           }
         }
       }
@@ -855,6 +2685,46 @@
         }
       }
     },
+    "Compares each file of the image with its checksum." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare chaque fichier de l’image à sa somme de contrôle."
+          }
+        }
+      }
+    },
+    "Connected: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté : %@"
+          }
+        }
+      }
+    },
+    "Connection OK" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion réussie"
+          }
+        }
+      }
+    },
+    "Connection test" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test de connexion"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "fr" : {
@@ -895,6 +2765,16 @@
         }
       }
     },
+    "Copy it again with the Access Key ID." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez-la à nouveau avec l’Access Key ID."
+          }
+        }
+      }
+    },
     "Copy not checked yet. Check it before removing the original." : {
       "localizations" : {
         "fr" : {
@@ -915,12 +2795,62 @@
         }
       }
     },
+    "Copying the app into an image" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie de l’app dans une image"
+          }
+        }
+      }
+    },
+    "Copying to %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie vers %@"
+          }
+        }
+      }
+    },
+    "Correct the bucket name, or create the bucket, then continue: the test runs again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrigez le nom du compartiment ou créez le compartiment, puis continuez : le test est relancé."
+          }
+        }
+      }
+    },
     "Cost" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coût"
+          }
+        }
+      }
+    },
+    "Could not save" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement impossible"
+          }
+        }
+      }
+    },
+    "Could not start Homebrew." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lancer Homebrew."
           }
         }
       }
@@ -935,12 +2865,204 @@
         }
       }
     },
+    "Create Bucket, name \"apps-in-drive\", in the region nearest to you." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Bucket, nom « apps-in-drive », dans la région la plus proche de vous."
+          }
+        }
+      }
+    },
+    "Create a Cloudflare account" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un compte Cloudflare"
+          }
+        }
+      }
+    },
+    "Create a private bucket" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un compartiment privé"
+          }
+        }
+      }
+    },
+    "Create a user and a key" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un utilisateur et une clé"
+          }
+        }
+      }
+    },
+    "Create an API token" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un jeton d’API"
+          }
+        }
+      }
+    },
+    "Create an access key" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une clé d’accès"
+          }
+        }
+      }
+    },
+    "Create an application key" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une clé d’application"
+          }
+        }
+      }
+    },
+    "Create bucket → name \"apps-in-drive\", location Automatic, class Standard." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create bucket → nom « apps-in-drive », emplacement Automatic, classe Standard."
+          }
+        }
+      }
+    },
+    "Create bucket, name \"apps-in-drive\", location Automatic, class Standard." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create bucket, nom « apps-in-drive », emplacement Automatic, classe Standard."
+          }
+        }
+      }
+    },
+    "Create the bucket" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer le compartiment"
+          }
+        }
+      }
+    },
+    "Decided by macOS" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décidée par macOS"
+          }
+        }
+      }
+    },
+    "Delete %lld Apps and Remove" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer %lld apps et le disque"
+          }
+        }
+      }
+    },
+    "Delete 1 App and Remove" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer 1 app et le disque"
+          }
+        }
+      }
+    },
+    "Delete them from the bucket" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les supprimer du compartiment"
+          }
+        }
+      }
+    },
+    "Deletes it from %@ for every Mac, %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Deletes it from %1$@ for every Mac, %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La supprime de %1$@ pour tous les Mac, %2$@."
+          }
+        }
+      }
+    },
+    "Depends on the service" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépend du service"
+          }
+        }
+      }
+    },
     "Details" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Détails"
+          }
+        }
+      }
+    },
+    "Do this only if %@ is off or crashed. If it is still updating %@, the image on the drive can be damaged, on every Mac." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Do this only if %1$@ is off or crashed. If it is still updating %2$@, the image on the drive can be damaged, on every Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne faites cela que si %1$@ est éteint ou a planté. S’il met encore à jour %2$@, l’image sur le disque peut être endommagée, sur tous les Mac."
+          }
+        }
+      }
+    },
+    "Do this only if that Mac is off or crashed. If it is still updating %@, the image on the drive can be damaged, on every Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne faites cela que si l’autre Mac est éteint ou a planté. S’il met encore à jour %@, l’image sur le disque peut être endommagée, sur tous les Mac."
           }
         }
       }
@@ -965,12 +3087,104 @@
         }
       }
     },
+    "Download" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement"
+          }
+        }
+      }
+    },
+    "Download %@ · upload %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download %1$@ · upload %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement %1$@ · envoi %2$@"
+          }
+        }
+      }
+    },
+    "Download %@ · upload %@. Moving apps and first launches will be slow on this network." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download %1$@ · upload %2$@. Moving apps and first launches will be slow on this network."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement %1$@ · envoi %2$@. Le transfert des apps et les premiers lancements seront lents sur ce réseau."
+          }
+        }
+      }
+    },
     "Downloaded" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Téléchargé"
+          }
+        }
+      }
+    },
+    "Downloading the whole app" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement de l’app entière"
+          }
+        }
+      }
+    },
+    "Downloading what the app reads before it opens" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement de ce que l’app lit avant de s’ouvrir"
+          }
+        }
+      }
+    },
+    "Downloads are billed too, at every first launch on a Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les téléchargements sont aussi facturés, à chaque premier lancement sur un Mac."
+          }
+        }
+      }
+    },
+    "Downloads are free. Needs a Cloudflare account and a payment method." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les téléchargements sont gratuits. Nécessite un compte Cloudflare et un moyen de paiement."
+          }
+        }
+      }
+    },
+    "Downloads what it reads at startup first" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharge d’abord ce qu’elle lit au démarrage"
           }
         }
       }
@@ -1015,6 +3229,16 @@
         }
       }
     },
+    "Each app is copied, checked and switched to the drive you choose. The drive is removed once they are all there." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque app est copiée, vérifiée et basculée vers le disque que vous choisissez. Le disque est supprimé une fois qu’elles y sont toutes."
+          }
+        }
+      }
+    },
     "Each app lives on one drive. Move to Drive uses the main drive." : {
       "localizations" : {
         "fr" : {
@@ -1055,12 +3279,118 @@
         }
       }
     },
+    "Eject" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éjecter"
+          }
+        }
+      }
+    },
+    "Ejecting %@ after it quit stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’éjection de %@ après sa fermeture s’est arrêtée"
+          }
+        }
+      }
+    },
+    "Ejecting %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’éjection de %@ s’est arrêtée"
+          }
+        }
+      }
+    },
+    "Empty, ready for a first app" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vide, prêt pour une première app"
+          }
+        }
+      }
+    },
+    "Enable R2" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer R2"
+          }
+        }
+      }
+    },
+    "Enough for the startup parts of one large game. Other apps download more at each launch." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suffisant pour les données de démarrage d’un gros jeu. Les autres apps téléchargent davantage à chaque lancement."
+          }
+        }
+      }
+    },
+    "Enter a name" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un nom"
+          }
+        }
+      }
+    },
+    "Enter keys that work for the bucket %@, then continue: the test runs again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez des clés valides pour le compartiment %@, puis continuez : le test est relancé."
+          }
+        }
+      }
+    },
     "Estimated cost for %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coût estimé pour %@"
+          }
+        }
+      }
+    },
+    "Estimating…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimation…"
+          }
+        }
+      }
+    },
+    "Every Mac gets the %@ of files %@ added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it. Other Macs download the app again at their next launch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Every Mac gets the %1$@ of files %2$@ added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it. Other Macs download the app again at their next launch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque Mac reçoit les %1$@ de fichiers que %2$@ a ajoutés, modifiés ou supprimés ici, comme une mise à jour installée par son lanceur. La version actuellement sur le disque est conservée, donc Revenir en arrière y ramène. Les autres Mac téléchargent à nouveau l’app à leur prochain lancement."
           }
         }
       }
@@ -1105,6 +3435,56 @@
         }
       }
     },
+    "Finished" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminé"
+          }
+        }
+      }
+    },
+    "First app" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Première app"
+          }
+        }
+      }
+    },
+    "First launch" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premier lancement"
+          }
+        }
+      }
+    },
+    "First launch of %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premier lancement de %@"
+          }
+        }
+      }
+    },
+    "First launch: downloads the app for the macOS check" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premier lancement : télécharge l’app pour la vérification de macOS"
+          }
+        }
+      }
+    },
     "Fix the failed check to continue." : {
       "localizations" : {
         "fr" : {
@@ -1121,6 +3501,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour un remote S3 ou R2 : ses clés quittent rclone.conf."
+          }
+        }
+      }
+    },
+    "For every Mac that uses %@. This cannot be undone." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour tous les Mac qui utilisent %@. Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "For several games, or to keep one large game whole for playing offline." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour plusieurs jeux, ou pour garder un gros jeu entier afin d’y jouer hors ligne."
+          }
+        }
+      }
+    },
+    "Free (first 10 GB)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratuit (jusqu’à 10 Go)"
+          }
+        }
+      }
+    },
+    "Free Up Space (Quit %@ First)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libérer de l’espace (quittez d’abord %@)"
+          }
+        }
+      }
+    },
+    "Free Up Space on This Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libérer de l’espace sur ce Mac"
+          }
+        }
+      }
+    },
+    "Free on the Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible sur le Mac"
+          }
+        }
+      }
+    },
+    "Free space not read yet" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace disponible pas encore lu"
           }
         }
       }
@@ -1181,12 +3631,32 @@
         }
       }
     },
+    "Free up apps not used for %lld days?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libérer les apps inutilisées depuis %lld jours ?"
+          }
+        }
+      }
+    },
     "Free up apps not used for %lld days…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Libérer les apps inutilisées depuis %lld jours…"
+          }
+        }
+      }
+    },
+    "Free up space on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libérer de l’espace sur ce Mac"
           }
         }
       }
@@ -1201,6 +3671,56 @@
         }
       }
     },
+    "Freeing up space for %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La libération d’espace pour %@ s’est arrêtée"
+          }
+        }
+      }
+    },
+    "Freeing up space for %@…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libération d’espace pour %@…"
+          }
+        }
+      }
+    },
+    "Full Check…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification complète…"
+          }
+        }
+      }
+    },
+    "Full Check… (Quit %@ First)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification complète… (quittez d’abord %@)"
+          }
+        }
+      }
+    },
+    "Full check of %@ (reads the whole app)…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification complète de %@ (lit toute l’app)…"
+          }
+        }
+      }
+    },
     "Full check…" : {
       "localizations" : {
         "fr" : {
@@ -1211,12 +3731,72 @@
         }
       }
     },
+    "Full is normal: the cache makes room by removing what was read longest ago." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plein, c’est normal : le cache fait de la place en supprimant ce qui a été lu il y a le plus longtemps."
+          }
+        }
+      }
+    },
     "Hide details" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquer les détails"
+          }
+        }
+      }
+    },
+    "Holds %lld apps, moved from another Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contient %lld apps, placées depuis un autre Mac"
+          }
+        }
+      }
+    },
+    "Holds 1 app, moved from another Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contient 1 app, placée depuis un autre Mac"
+          }
+        }
+      }
+    },
+    "Homebrew is not on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew n’est pas installé sur ce Mac."
+          }
+        }
+      }
+    },
+    "Homebrew stopped." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew s’est arrêté."
+          }
+        }
+      }
+    },
+    "How much space may Apps in Drive use on this Mac?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combien d’espace Apps in Drive peut-il utiliser sur ce Mac ?"
           }
         }
       }
@@ -1237,6 +3817,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus tard"
+          }
+        }
+      }
+    },
+    "IAM, then a user with a policy that allows read and write on this bucket only. Security credentials, then Create access key." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IAM, puis un utilisateur avec une stratégie qui autorise la lecture et l’écriture sur ce compartiment uniquement. Security credentials, puis Create access key."
+          }
+        }
+      }
+    },
+    "Image and versions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image et versions"
+          }
+        }
+      }
+    },
+    "Image on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image sur le disque"
           }
         }
       }
@@ -1271,12 +3881,72 @@
         }
       }
     },
+    "In progress" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cours"
+          }
+        }
+      }
+    },
+    "In the region nearest to you, with Block all public access on." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la région la plus proche de vous, avec Block all public access activé."
+          }
+        }
+      }
+    },
+    "In use" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cours d’utilisation"
+          }
+        }
+      }
+    },
+    "In your iCloud+ plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inclus dans votre forfait iCloud+"
+          }
+        }
+      }
+    },
+    "Incomplete settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages incomplets"
+          }
+        }
+      }
+    },
     "Install rclone" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installer rclone"
+          }
+        }
+      }
+    },
+    "Installed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installée"
           }
         }
       }
@@ -1311,6 +3981,26 @@
         }
       }
     },
+    "Its copy on %@ is removed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sa copie sur %@ est supprimée."
+          }
+        }
+      }
+    },
+    "Its image is checked. You can uninstall it from this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son image est vérifiée. Vous pouvez la désinstaller de ce Mac."
+          }
+        }
+      }
+    },
     "Its keys are deleted from the keychain of this Mac. Nothing stored on the drive changes, and adding it again brings it back." : {
       "localizations" : {
         "fr" : {
@@ -1321,12 +4011,118 @@
         }
       }
     },
+    "Its keys are deleted from the keychain of this Mac. What happens to the apps on it?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses clés sont supprimées du trousseau de ce Mac. Que deviennent les apps qu’il contient ?"
+          }
+        }
+      }
+    },
+    "Its keys, kept in the keychain" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses clés, conservées dans le trousseau"
+          }
+        }
+      }
+    },
+    "Its old copy on %@ could not be removed. Nothing is lost." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son ancienne copie sur %@ n’a pas pu être supprimée. Rien n’est perdu."
+          }
+        }
+      }
+    },
     "Keep on this Mac" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Garder sur ce Mac"
+          }
+        }
+      }
+    },
+    "Keep the Whole App on This Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder toute l’app sur ce Mac"
+          }
+        }
+      }
+    },
+    "Keep them in the bucket" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les garder dans le compartiment"
+          }
+        }
+      }
+    },
+    "Keeping %@ whole on this Mac…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservation de %@ en entier sur ce Mac…"
+          }
+        }
+      }
+    },
+    "Keeping at most %@ of %@ on this Mac…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Keeping at most %1$@ of %2$@ on this Mac…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservation d’au plus %1$@ de %2$@ sur ce Mac…"
+          }
+        }
+      }
+    },
+    "Keeping only what %@ reads…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservation uniquement de ce que %@ lit…"
+          }
+        }
+      }
+    },
+    "Keeps most of a 60 GB library on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garde l’essentiel d’une bibliothèque de 60 Go sur ce Mac."
+          }
+        }
+      }
+    },
+    "Kept apps do not fit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps conservées ne tiennent pas"
           }
         }
       }
@@ -1351,6 +4147,46 @@
         }
       }
     },
+    "Keys" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clés"
+          }
+        }
+      }
+    },
+    "Keys for %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clés pour %@"
+          }
+        }
+      }
+    },
+    "Keys found, click \"Save and test\" to keep them in the keychain" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clés trouvées, cliquez sur « Enregistrer et tester » pour les garder dans le trousseau"
+          }
+        }
+      }
+    },
+    "Keys refused" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clés refusées"
+          }
+        }
+      }
+    },
     "Kind" : {
       "localizations" : {
         "fr" : {
@@ -1367,6 +4203,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dernière erreur"
+          }
+        }
+      }
+    },
+    "Last launch: ready in %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernier lancement : prête en %@"
           }
         }
       }
@@ -1411,12 +4257,32 @@
         }
       }
     },
+    "Launch %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir %@"
+          }
+        }
+      }
+    },
     "League of Legends alone is about 40 GB." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "League of Legends pèse à lui seul environ 40 Go."
+          }
+        }
+      }
+    },
+    "League of Legends reads about 6 GB at each launch. 20 GB keeps that, and the startup parts of two or three more apps." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "League of Legends lit environ 6 Go à chaque lancement. 20 Go permettent de garder cela, ainsi que les données de démarrage de deux ou trois autres apps."
           }
         }
       }
@@ -1431,12 +4297,42 @@
         }
       }
     },
+    "Leaves less than %lld GB free on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisse moins de %lld Go disponibles sur ce Mac."
+          }
+        }
+      }
+    },
+    "Left menu, Storage & databases → R2 Object Storage. Cloudflare asks for a payment method; up to 10 GB stored it is free, then about $0.015 per GB per month. Downloads are free." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu de gauche, Storage & databases → R2 Object Storage. Cloudflare demande un moyen de paiement ; jusqu’à 10 Go stockés, c’est gratuit, puis environ 0,015 $ par Go et par mois. Les téléchargements sont gratuits."
+          }
+        }
+      }
+    },
     "Leftovers" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Résidus"
+          }
+        }
+      }
+    },
+    "Less than a minute left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moins d’une minute restante"
           }
         }
       }
@@ -1481,12 +4377,42 @@
         }
       }
     },
+    "Link" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lien"
+          }
+        }
+      }
+    },
     "Location" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Emplacement"
+          }
+        }
+      }
+    },
+    "Main" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal"
+          }
+        }
+      }
+    },
+    "Manage API tokens, then Create API token. Permission \"Object Read & Write\", only the apps-in-drive bucket, TTL Forever." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage API tokens, puis Create API token. Autorisation « Object Read & Write », uniquement le compartiment apps-in-drive, TTL Forever."
           }
         }
       }
@@ -1531,12 +4457,32 @@
         }
       }
     },
+    "More than 10 hours left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus de 10 heures restantes"
+          }
+        }
+      }
+    },
     "Most of %@ kept on this Mac" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’essentiel de %@ conservé sur ce Mac"
+          }
+        }
+      }
+    },
+    "Most this Mac keeps of all the apps on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le maximum que ce Mac garde de toutes les apps du disque"
           }
         }
       }
@@ -1557,6 +4503,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transférer %@"
+          }
+        }
+      }
+    },
+    "Move %@ to another drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transférer %@ vers un autre disque"
+          }
+        }
+      }
+    },
+    "Move %@ to the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placer %@ sur le disque"
+          }
+        }
+      }
+    },
+    "Move %lld Apps and Remove" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transférer %lld apps et supprimer"
+          }
+        }
+      }
+    },
+    "Move 1 App and Remove" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transférer 1 app et supprimer"
           }
         }
       }
@@ -1611,12 +4597,32 @@
         }
       }
     },
+    "Move them to another drive first" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les transférer d’abord vers un autre disque"
+          }
+        }
+      }
+    },
     "Move to" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transférer vers"
+          }
+        }
+      }
+    },
+    "Move to Another Drive…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transférer vers un autre disque…"
           }
         }
       }
@@ -1631,12 +4637,84 @@
         }
       }
     },
+    "Moved to a drive in testing, not launched from it yet. Same setup as League of Legends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placée sur un disque pendant les tests, pas encore ouverte depuis celui-ci. Même configuration que League of Legends."
+          }
+        }
+      }
+    },
+    "Moves %@ in Applications to the Trash once its copy on the drive is checked." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplace %@ d’Applications vers la Corbeille une fois sa copie sur le disque vérifiée."
+          }
+        }
+      }
+    },
     "Moves, checks and downloads show here while they run." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les transferts, vérifications et téléchargements s’affichent ici pendant qu’ils tournent."
+          }
+        }
+      }
+    },
+    "Moving %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le transfert de %@ s’est arrêté"
+          }
+        }
+      }
+    },
+    "Moving %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moving %1$@ to %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfert de %1$@ vers %2$@"
+          }
+        }
+      }
+    },
+    "Moving %@ to the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfert de %@ vers le disque"
+          }
+        }
+      }
+    },
+    "Moving %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moving %1$@: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfert de %1$@ : %2$@"
           }
         }
       }
@@ -1671,12 +4749,48 @@
         }
       }
     },
+    "Needs %@ free while it moves. %@ free on this Mac." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Needs %1$@ free while it moves. %2$@ free on this Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessite %1$@ disponibles pendant le transfert. %2$@ disponibles sur ce Mac."
+          }
+        }
+      }
+    },
     "Needs Attention" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attention requise"
+          }
+        }
+      }
+    },
+    "Needs attention" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attention requise"
+          }
+        }
+      }
+    },
+    "No \"%@\" S3 remote in rclone" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun remote S3 « %@ » dans rclone"
           }
         }
       }
@@ -1697,6 +4811,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun Mac ne l’écrit"
+          }
+        }
+      }
+    },
+    "No answer after %lld seconds" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune réponse après %lld secondes"
           }
         }
       }
@@ -1751,6 +4875,26 @@
         }
       }
     },
+    "No bucket with this name. Create it, or correct the name." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun compartiment de ce nom. Créez-le ou corrigez le nom."
+          }
+        }
+      }
+    },
+    "No checksums yet: the first check reads the whole app." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore de sommes de contrôle : la première vérification lit toute l’app."
+          }
+        }
+      }
+    },
     "No drive set up yet" : {
       "localizations" : {
         "fr" : {
@@ -1771,12 +4915,82 @@
         }
       }
     },
+    "No drive yet" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun disque pour l’instant"
+          }
+        }
+      }
+    },
+    "No keys on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune clé sur ce Mac"
+          }
+        }
+      }
+    },
+    "No keys were given. Enter the Access Key ID and the Secret Access Key." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune clé n’a été fournie. Saisissez l’Access Key ID et la Secret Access Key."
+          }
+        }
+      }
+    },
+    "No keys, nothing to install. Its speed varies a lot during a day." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de clés, rien à installer. Sa vitesse varie beaucoup au cours de la journée."
+          }
+        }
+      }
+    },
     "No limit" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune limite"
+          }
+        }
+      }
+    },
+    "No other drive answers." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun autre disque ne répond."
+          }
+        }
+      }
+    },
+    "No previous version is kept on the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune version précédente n’est conservée sur le disque."
+          }
+        }
+      }
+    },
+    "No price known for this service" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun tarif connu pour ce service"
           }
         }
       }
@@ -1791,6 +5005,16 @@
         }
       }
     },
+    "No sign of life for 15 minutes or more" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun signe de vie depuis au moins 15 minutes"
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "fr" : {
@@ -1801,12 +5025,52 @@
         }
       }
     },
+    "None found" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun trouvé"
+          }
+        }
+      }
+    },
+    "Not checked" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non vérifié"
+          }
+        }
+      }
+    },
     "Not checked yet" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore vérifié"
+          }
+        }
+      }
+    },
+    "Not enough free space: %@ is needed while the image is prepared." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace disponible insuffisant : %@ sont nécessaires pendant la préparation de l’image."
+          }
+        }
+      }
+    },
+    "Not measured" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non mesuré"
           }
         }
       }
@@ -1837,6 +5101,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas lancé"
+          }
+        }
+      }
+    },
+    "Not tested yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore testé."
+          }
+        }
+      }
+    },
+    "Nothing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien"
+          }
+        }
+      }
+    },
+    "Nothing changed on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a changé sur ce Mac."
           }
         }
       }
@@ -1901,12 +5195,42 @@
         }
       }
     },
+    "Nothing of it is on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune partie de l’app n’est sur ce Mac."
+          }
+        }
+      }
+    },
     "Nothing on the drive yet" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien sur le disque pour l’instant"
+          }
+        }
+      }
+    },
+    "Nothing removed from this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’est supprimé de ce Mac"
+          }
+        }
+      }
+    },
+    "Nothing to install, no keys" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à installer, pas de clés"
           }
         }
       }
@@ -1957,12 +5281,78 @@
         }
       }
     },
+    "On both" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur les deux"
+          }
+        }
+      }
+    },
+    "On the R2 page: Manage API tokens → Create API token. Permission \"Object Read & Write\", limited to the \"apps-in-drive\" bucket, TTL Forever." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur la page R2 : Manage API tokens → Create API token. Autorisation « Object Read & Write », limitée au compartiment « apps-in-drive », TTL Forever."
+          }
+        }
+      }
+    },
+    "On the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur le disque"
+          }
+        }
+      }
+    },
     "On this Mac" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sur ce Mac"
+          }
+        }
+      }
+    },
+    "Only %@ of %@ fit in the cache. The startup parts come first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only %1$@ of %2$@ fit in the cache. The startup parts come first."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuls %1$@ sur %2$@ tiennent dans le cache. Les données de démarrage passent en premier."
+          }
+        }
+      }
+    },
+    "Only a whole bucket can be used without rclone, not a folder inside it" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans rclone, seul un compartiment entier peut être utilisé, pas un dossier à l’intérieur"
+          }
+        }
+      }
+    },
+    "Only on this Mac, not on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement sur ce Mac, pas sur le disque"
           }
         }
       }
@@ -1997,12 +5387,42 @@
         }
       }
     },
+    "Open It Directly" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ouvrir directement"
+          }
+        }
+      }
+    },
+    "Open R2" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir R2"
+          }
+        }
+      }
+    },
     "Open System Settings" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir Réglages Système"
+          }
+        }
+      }
+    },
+    "Open dash.cloudflare.com" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dash.cloudflare.com"
           }
         }
       }
@@ -2027,6 +5447,16 @@
         }
       }
     },
+    "Open on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouverte sur ce Mac"
+          }
+        }
+      }
+    },
     "Open the library" : {
       "localizations" : {
         "fr" : {
@@ -2047,12 +5477,58 @@
         }
       }
     },
+    "Opening %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouverture de %@"
+          }
+        }
+      }
+    },
+    "Opening %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ouverture de %@ s’est arrêtée"
+          }
+        }
+      }
+    },
     "Opening…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouverture…"
+          }
+        }
+      }
+    },
+    "Opens %@ so it can update itself, and writes the update into its image on the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre %@ pour qu’elle se mette à jour, puis écrit la mise à jour dans son image sur le disque."
+          }
+        }
+      }
+    },
+    "Opens %@ with %@ so it can update itself, and writes the update into its image on the drive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Opens %1$@ with %2$@ so it can update itself, and writes the update into its image on the drive."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre %1$@ avec %2$@ pour qu’elle se mette à jour, puis écrit la mise à jour dans son image sur le disque."
           }
         }
       }
@@ -2077,12 +5553,162 @@
         }
       }
     },
+    "Or the Account ID alone. The bucket is read from the address." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou l’Account ID seul. Le compartiment est lu depuis l’adresse."
+          }
+        }
+      }
+    },
+    "Other S3 storage" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre stockage S3"
+          }
+        }
+      }
+    },
+    "Other services" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres services"
+          }
+        }
+      }
+    },
+    "Part of your iCloud+ plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compris dans votre forfait iCloud+"
+          }
+        }
+      }
+    },
+    "Parts not read lately leave first, startup parts last." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les données non lues récemment partent en premier, celles de démarrage en dernier."
+          }
+        }
+      }
+    },
+    "Paste the S3 address of the bucket, or the Account ID alone." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez l’adresse S3 du compartiment, ou l’Account ID seul."
+          }
+        }
+      }
+    },
+    "Paste the values here" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez les valeurs ici"
+          }
+        }
+      }
+    },
+    "Per month" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par mois"
+          }
+        }
+      }
+    },
+    "Pick the service that stores the apps. Each one shows what your library would cost per month to store there." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez le service qui stocke les apps. Chacun indique ce que coûterait par mois le stockage de votre bibliothèque."
+          }
+        }
+      }
+    },
+    "Previous version" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version précédente"
+          }
+        }
+      }
+    },
+    "Put This Mac's Changes on the Drive…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placer les modifications de ce Mac sur le disque…"
+          }
+        }
+      }
+    },
+    "Put changes on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placer les modifications sur le disque"
+          }
+        }
+      }
+    },
     "Put on the drive…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Placer sur le disque…"
+          }
+        }
+      }
+    },
+    "Put the changes %@ made on this Mac on the drive first, or roll them back." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placez d’abord sur le disque les modifications faites par %@ sur ce Mac, ou revenez en arrière."
+          }
+        }
+      }
+    },
+    "Put the changes %@ made on this Mac on the drive?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placer sur le disque les modifications faites par %@ sur ce Mac ?"
+          }
+        }
+      }
+    },
+    "Put the changes made on this Mac on the drive?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placer sur le disque les modifications faites sur ce Mac ?"
           }
         }
       }
@@ -2103,6 +5729,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les placer sur le disque…"
+          }
+        }
+      }
+    },
+    "Put this Mac's changes on the drive first, or roll them back." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placez d’abord les modifications de ce Mac sur le disque, ou revenez en arrière."
+          }
+        }
+      }
+    },
+    "Putting the changes %@ made on this Mac on the drive…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placement sur le disque des modifications faites par %@ sur ce Mac…"
+          }
+        }
+      }
+    },
+    "Putting the changes of %@ on the drive stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le placement des modifications de %@ sur le disque s’est arrêté"
+          }
+        }
+      }
+    },
+    "Quit %@ and %@ first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit %1$@ and %2$@ first."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez d’abord %1$@ et %2$@."
+          }
+        }
+      }
+    },
+    "Quit %@ first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez d’abord %@."
           }
         }
       }
@@ -2137,12 +5819,82 @@
         }
       }
     },
+    "Quit the apps open from the drive to change it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez les apps ouvertes depuis le disque pour le modifier."
+          }
+        }
+      }
+    },
     "Raise the limit to 50 GB" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monter la limite à 50 Go"
+          }
+        }
+      }
+    },
+    "Reachable" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessible"
+          }
+        }
+      }
+    },
+    "Read and write" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture et écriture"
+          }
+        }
+      }
+    },
+    "Read and write allowed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture et écriture autorisées"
+          }
+        }
+      }
+    },
+    "Read only" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture seule"
+          }
+        }
+      }
+    },
+    "Read only: the keys cannot write" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture seule : les clés ne permettent pas d’écrire"
+          }
+        }
+      }
+    },
+    "Reading the cache…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture du cache…"
           }
         }
       }
@@ -2187,6 +5939,16 @@
         }
       }
     },
+    "Refused by %@. Copy it again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refusé par %@. Copiez à nouveau la valeur."
+          }
+        }
+      }
+    },
     "Region" : {
       "localizations" : {
         "fr" : {
@@ -2227,12 +5989,42 @@
         }
       }
     },
+    "Remove %@ from Apps in Drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer %@ d’Apps in Drive"
+          }
+        }
+      }
+    },
     "Remove %@ from Apps in Drive?" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer %@ d’Apps in Drive ?"
+          }
+        }
+      }
+    },
+    "Remove %@ from the drive?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer %@ du disque ?"
+          }
+        }
+      }
+    },
+    "Remove Drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le disque"
           }
         }
       }
@@ -2257,6 +6049,26 @@
         }
       }
     },
+    "Remove from the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer du disque"
+          }
+        }
+      }
+    },
+    "Remove the copy on %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer la copie sur %@"
+          }
+        }
+      }
+    },
     "Remove the lock" : {
       "localizations" : {
         "fr" : {
@@ -2277,12 +6089,62 @@
         }
       }
     },
+    "Remove the old copy" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l’ancienne copie"
+          }
+        }
+      }
+    },
+    "Remove the original" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l’original"
+          }
+        }
+      }
+    },
     "Remove the original…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer l’original…"
+          }
+        }
+      }
+    },
+    "Remove the write lock of %@?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer le verrou d’écriture de %@ ?"
+          }
+        }
+      }
+    },
+    "Removes the %@ kept here. It stays on the drive, and the changes made here stay too." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprime les %@ conservés ici. Elle reste sur le disque, ainsi que les modifications faites ici."
+          }
+        }
+      }
+    },
+    "Removes the %@ kept here. It stays on the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprime les %@ conservés ici. Elle reste sur le disque."
           }
         }
       }
@@ -2297,12 +6159,92 @@
         }
       }
     },
+    "Removing %@ from the drive stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suppression de %@ du disque s’est arrêtée"
+          }
+        }
+      }
+    },
+    "Removing %@ from the drive…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppression de %@ du disque…"
+          }
+        }
+      }
+    },
+    "Removing the cache limit of %@…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppression de la limite de cache de %@…"
+          }
+        }
+      }
+    },
+    "Removing the copy on %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppression de la copie sur %@"
+          }
+        }
+      }
+    },
+    "Removing the write lock of %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le retrait du verrou d’écriture de %@ s’est arrêté"
+          }
+        }
+      }
+    },
+    "Removing the write lock of %@…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrait du verrou d’écriture de %@…"
+          }
+        }
+      }
+    },
     "Report a Problem…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Signaler un problème…"
+          }
+        }
+      }
+    },
+    "Roll %@ back to its previous version?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à la version précédente de %@ ?"
+          }
+        }
+      }
+    },
+    "Roll Back to Previous Version…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à la version précédente…"
           }
         }
       }
@@ -2323,6 +6265,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revenir en arrière…"
+          }
+        }
+      }
+    },
+    "Rolling %@ back stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le retour en arrière de %@ s’est arrêté"
+          }
+        }
+      }
+    },
+    "Rolling %@ back to its previous version…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retour de %@ à sa version précédente…"
+          }
+        }
+      }
+    },
+    "Run big apps from a drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lancez de grosses apps depuis un disque"
           }
         }
       }
@@ -2383,6 +6355,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrées dans le trousseau macOS une fois le test réussi, jamais dans un fichier."
+          }
+        }
+      }
+    },
+    "Scaleway, MinIO and others: the address (endpoint), the region, the bucket and a key with read and write on it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scaleway, MinIO et autres : l’adresse (endpoint), la région, le compartiment et une clé avec accès en lecture et en écriture."
           }
         }
       }
@@ -2457,6 +6439,16 @@
         }
       }
     },
+    "Set up the drive first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurez d’abord le disque."
+          }
+        }
+      }
+    },
     "Set up the drive…" : {
       "localizations" : {
         "fr" : {
@@ -2467,12 +6459,62 @@
         }
       }
     },
+    "Set up with rclone config. Google Drive, Dropbox and OneDrive limit requests and are not tested." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À configurer avec rclone config. Google Drive, Dropbox et OneDrive limitent les requêtes et ne sont pas testés."
+          }
+        }
+      }
+    },
+    "Setting the launcher of %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La configuration du lanceur de %@ s’est arrêtée"
+          }
+        }
+      }
+    },
+    "Setting the launcher…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuration du lanceur…"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réglages"
+          }
+        }
+      }
+    },
+    "Settings imported, click \"Save and test\"" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages importés, cliquez sur « Enregistrer et tester »"
+          }
+        }
+      }
+    },
+    "Settings…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages…"
           }
         }
       }
@@ -2497,12 +6539,32 @@
         }
       }
     },
+    "Show Info" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les infos"
+          }
+        }
+      }
+    },
     "Show all %lld" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout afficher (%lld)"
+          }
+        }
+      }
+    },
+    "Show in Finder" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher dans le Finder"
           }
         }
       }
@@ -2547,6 +6609,46 @@
         }
       }
     },
+    "Shrinks once %@ is quit." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diminuera quand vous quitterez %@."
+          }
+        }
+      }
+    },
+    "Shrinks once the other apps are closed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diminuera quand les autres apps seront fermées."
+          }
+        }
+      }
+    },
+    "Sign up with an email and a password. Skip adding a site or a domain." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inscrivez-vous avec une adresse e-mail et un mot de passe. Passez l’ajout d’un site ou d’un domaine."
+          }
+        }
+      }
+    },
+    "Signed in, iCloud Drive turned on" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session ouverte, iCloud Drive activé"
+          }
+        }
+      }
+    },
     "Size on this Mac" : {
       "localizations" : {
         "fr" : {
@@ -2557,12 +6659,102 @@
         }
       }
     },
+    "Skip adding a site or a domain." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passez l’ajout d’un site ou d’un domaine."
+          }
+        }
+      }
+    },
+    "Something else" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre chose"
+          }
+        }
+      }
+    },
     "Sort by" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trier par"
+          }
+        }
+      }
+    },
+    "Space" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace"
+          }
+        }
+      }
+    },
+    "Space freed for %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace libéré pour %@"
+          }
+        }
+      }
+    },
+    "Space in your iCloud plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace dans votre forfait iCloud"
+          }
+        }
+      }
+    },
+    "Space on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace sur ce Mac"
+          }
+        }
+      }
+    },
+    "Space used" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace utilisé"
+          }
+        }
+      }
+    },
+    "Speed from this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse depuis ce Mac"
+          }
+        }
+      }
+    },
+    "Speed varies a lot" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse très variable"
           }
         }
       }
@@ -2603,6 +6795,22 @@
         }
       }
     },
+    "Step %lld of %lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$lld of %2$lld · %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étape %1$lld sur %2$lld · %3$@"
+          }
+        }
+      }
+    },
     "Step %lld of 2 · %@" : {
       "localizations" : {
         "en" : {
@@ -2619,6 +6827,42 @@
         }
       }
     },
+    "Still giving signs of life" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donne encore signe de vie"
+          }
+        }
+      }
+    },
+    "Stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêté"
+          }
+        }
+      }
+    },
+    "Stopped at step %lld of %lld. %@ is unchanged on this Mac." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stopped at step %1$lld of %2$lld. %3$@ is unchanged on this Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêté à l’étape %1$lld sur %2$lld. %3$@ est inchangée sur ce Mac."
+          }
+        }
+      }
+    },
     "Storage" : {
       "localizations" : {
         "fr" : {
@@ -2629,12 +6873,52 @@
         }
       }
     },
+    "Storage & databases, then R2 Object Storage. Cloudflare asks for a payment method. Up to 10 GB stored is free." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Storage & databases, puis R2 Object Storage. Cloudflare demande un moyen de paiement. Le stockage est gratuit jusqu’à 10 Go."
+          }
+        }
+      }
+    },
+    "Storage cost" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coût du stockage"
+          }
+        }
+      }
+    },
     "Storage only, at December 2026 list prices. Requests, taxes and downloads are not counted. Check the service's own pricing page." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stockage seul, aux tarifs publics de décembre 2026. Les requêtes, taxes et téléchargements ne sont pas comptés. Consultez la page de tarifs du service."
+          }
+        }
+      }
+    },
+    "Storage only, at the service's list price. Downloads and requests may be billed too, and are not counted." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockage seul, au tarif public du service. Les téléchargements et les requêtes peuvent aussi être facturés, et ne sont pas comptés."
+          }
+        }
+      }
+    },
+    "Storage only. R2 does not bill downloads; requests are not counted." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockage seul. R2 ne facture pas les téléchargements ; les requêtes ne sont pas comptées."
           }
         }
       }
@@ -2659,6 +6943,22 @@
         }
       }
     },
+    "Switching %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Switching %1$@ to %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passage de %1$@ à %2$@"
+          }
+        }
+      }
+    },
     "Test again" : {
       "localizations" : {
         "fr" : {
@@ -2679,12 +6979,62 @@
         }
       }
     },
+    "Tested on Cloudflare R2: works. Opens through the Riot Client." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testé sur Cloudflare R2 : fonctionne. S’ouvre via le Riot Client."
+          }
+        }
+      }
+    },
+    "Tested on R2 and iCloud Drive: works. First launch on a Mac about 5 min, then about 25 s." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testé sur R2 et iCloud Drive : fonctionne. Premier lancement sur un Mac en 5 min environ, puis en 25 s environ."
+          }
+        }
+      }
+    },
     "Testing…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Test en cours…"
+          }
+        }
+      }
+    },
+    "The %@ of changes it made on this Mac stay here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les %@ de modifications qu’elle a faites sur ce Mac restent ici."
+          }
+        }
+      }
+    },
+    "The %@ of changes made on this Mac are dropped first: if they are an update, put them on the drive instead." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les %@ de modifications faites sur ce Mac sont d’abord abandonnés : s’il s’agit d’une mise à jour, placez-les plutôt sur le disque."
+          }
+        }
+      }
+    },
+    "The %@ of changes made on this Mac stay here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les %@ de modifications faites sur ce Mac restent ici."
           }
         }
       }
@@ -2699,12 +7049,82 @@
         }
       }
     },
+    "The S3 address (https://….r2.cloudflarestorage.com), then the Access Key ID and the Secret Access Key. The secret is shown only once: do not close the Cloudflare page before saving." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’adresse S3 (https://….r2.cloudflarestorage.com), puis l’Access Key ID et la Secret Access Key. Le secret n’est affiché qu’une seule fois : ne fermez pas la page Cloudflare avant d’enregistrer."
+          }
+        }
+      }
+    },
+    "The S3 address, then the Access Key ID and the Secret Access Key. The secret is shown once: keep the Cloudflare page open until the test passes." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’adresse S3, puis l’Access Key ID et la Secret Access Key. Le secret n’est affiché qu’une fois : gardez la page Cloudflare ouverte jusqu’à ce que le test réussisse."
+          }
+        }
+      }
+    },
     "The app goes to the Trash and can still be launched from Apps in Drive." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’app va dans la Corbeille et peut toujours être ouverte depuis Apps in Drive."
+          }
+        }
+      }
+    },
+    "The apps go in the apps-in-drive folder of iCloud Drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps vont dans le dossier apps-in-drive d’iCloud Drive."
+          }
+        }
+      }
+    },
+    "The apps-in-drive folder could not be made in iCloud Drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le dossier apps-in-drive dans iCloud Drive."
+          }
+        }
+      }
+    },
+    "The apps-in-drive folder is ready" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier apps-in-drive est prêt"
+          }
+        }
+      }
+    },
+    "The bucket %@ exists" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compartiment %@ existe"
+          }
+        }
+      }
+    },
+    "The cache can now hold %@ on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cache peut désormais contenir %@ sur ce Mac."
           }
         }
       }
@@ -2719,12 +7139,136 @@
         }
       }
     },
+    "The cache is nearly full: %@ of %@. When it is full, the parts read longest ago leave it, and the apps they belong to download them again at their next launch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The cache is nearly full: %1$@ of %2$@. When it is full, the parts read longest ago leave it, and the apps they belong to download them again at their next launch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cache est presque plein : %1$@ sur %2$@. Une fois plein, les données lues il y a le plus longtemps en sortent, et les apps auxquelles elles appartiennent les téléchargent à nouveau à leur prochain lancement."
+          }
+        }
+      }
+    },
+    "The cache limit of %@ changed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La limite du cache de %@ a changé"
+          }
+        }
+      }
+    },
+    "The changes of %@ are on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications de %@ sont sur le disque"
+          }
+        }
+      }
+    },
+    "The check on %@ found %lld file(s) of the %@ image missing or different on the drive. Check it again before you rely on it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The check on %1$@ found %2$lld file(s) of the %3$@ image missing or different on the drive. Check it again before you rely on it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vérification de %1$@ a trouvé %2$lld fichier(s) de l’image %3$@ manquant(s) ou différent(s) sur le disque. Vérifiez-la à nouveau avant de vous y fier."
+          }
+        }
+      }
+    },
+    "The check on %@ found %lld file(s) of the image missing or different on %@. %@ may not open, or may open damaged." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The check on %1$@ found %2$lld file(s) of the image missing or different on %3$@. %4$@ may not open, or may open damaged."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vérification de %1$@ a trouvé %2$lld fichier(s) de l’image manquant(s) ou différent(s) sur %3$@. %4$@ risque de ne pas s’ouvrir, ou de s’ouvrir endommagée."
+          }
+        }
+      }
+    },
+    "The copy of %@ on %@ is removed. %@ stays on %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The copy of %1$@ on %2$@ is removed. %3$@ stays on %4$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie de %1$@ sur %2$@ est supprimée. %3$@ reste sur %4$@."
+          }
+        }
+      }
+    },
+    "The copy on %@ is checked. Try again to finish the move." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie sur %@ est vérifiée. Réessayez pour terminer le transfert."
+          }
+        }
+      }
+    },
+    "The data passes through this Mac, both ways. What %@ keeps on this Mac is downloaded again from the new drive at the next launch." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les données passent par ce Mac, dans les deux sens. Ce que %@ garde sur ce Mac est téléchargé à nouveau depuis le nouveau disque au prochain lancement."
+          }
+        }
+      }
+    },
     "The drive does not answer" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le disque ne répond pas"
+          }
+        }
+      }
+    },
+    "The folder %@ exists" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier %@ existe"
+          }
+        }
+      }
+    },
+    "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes %@ made on this Mac since are dropped, and the parts kept here leave the cache." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’image sur le disque revient, sur tous les Mac, à la version qu’elle avait avant la dernière mise à jour ou le dernier retour en arrière. La version qu’elle remplace reste sur le disque, donc revenir en arrière à nouveau y ramène. Les modifications faites depuis par %@ sur ce Mac sont abandonnées, et les données conservées ici quittent le cache."
           }
         }
       }
@@ -2739,12 +7283,172 @@
         }
       }
     },
+    "The image on the drive has not been checked yet. Check it before you uninstall %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’image sur le disque n’a pas encore été vérifiée. Vérifiez-la avant de désinstaller %@."
+          }
+        }
+      }
+    },
+    "The image on the drive is checked." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’image sur le disque est vérifiée."
+          }
+        }
+      }
+    },
+    "The key can read the bucket but not write to it. Moving apps and saving updates need writing. Make a token with the Object Read & Write permission and enter its keys." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé peut lire le compartiment mais pas y écrire. Le transfert des apps et l’enregistrement des mises à jour nécessitent l’écriture. Créez un jeton avec la permission Object Read & Write et saisissez ses clés."
+          }
+        }
+      }
+    },
+    "The keys are accepted" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les clés sont acceptées"
+          }
+        }
+      }
+    },
     "The keys are now in the keychain. Remove the \"%@\" remote from rclone.conf?" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les clés sont maintenant dans le trousseau. Retirer le remote « %@ » de rclone.conf ?"
+          }
+        }
+      }
+    },
+    "The largest apps on this Mac, with what is known about running them from a drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les plus grosses apps de ce Mac, avec ce que l’on sait de leur fonctionnement depuis un disque."
+          }
+        }
+      }
+    },
+    "The launcher of %@ is set" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lanceur de %@ est configuré"
+          }
+        }
+      }
+    },
+    "The list of apps on the drive is not loaded yet: try again in a moment." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liste des apps sur le disque n’est pas encore chargée : réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "The lowest price per GB here. Uses an application key limited to the bucket." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le prix par Go le plus bas ici. Utilise une clé d’application limitée au compartiment."
+          }
+        }
+      }
+    },
+    "The main drive cannot be removed. Set up another one in its place instead." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque principal ne peut pas être supprimé. Configurez plutôt un autre disque à sa place."
+          }
+        }
+      }
+    },
+    "The next update that changes the app keeps one." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prochaine mise à jour qui modifie l’app en conservera une."
+          }
+        }
+      }
+    },
+    "The parts an app reads stay on this Mac so it opens fast next time. Apps in Drive never keeps more than this. When it is full, the parts read longest ago leave first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les données qu’une app lit restent sur ce Mac pour qu’elle s’ouvre vite la fois suivante. Apps in Drive n’en garde jamais plus que cette limite. Une fois la limite atteinte, les données lues il y a le plus longtemps partent en premier."
+          }
+        }
+      }
+    },
+    "The region, the bucket, then both keys." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La région, le compartiment, puis les deux clés."
+          }
+        }
+      }
+    },
+    "The region, then both keys. The secret is shown once." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La région, puis les deux clés. Le secret n’est affiché qu’une fois."
+          }
+        }
+      }
+    },
+    "The settings are saved, and the keys are in the keychain." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réglages sont enregistrés, et les clés sont dans le trousseau."
+          }
+        }
+      }
+    },
+    "The settings are saved." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réglages sont enregistrés."
+          }
+        }
+      }
+    },
+    "The test stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le test s’est arrêté"
           }
         }
       }
@@ -2759,6 +7463,194 @@
         }
       }
     },
+    "The whole app stays in the cache on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app entière reste dans le cache de ce Mac"
+          }
+        }
+      }
+    },
+    "The write lock of %@ is removed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le verrou d’écriture de %@ est retiré"
+          }
+        }
+      }
+    },
+    "The write lock on %@ is removed. It can be updated from this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le verrou d’écriture de %@ est retiré. Elle peut être mise à jour depuis ce Mac."
+          }
+        }
+      }
+    },
+    "There are no checksums for %@ yet, so the check reads the whole image from %@, %@. It records checksums, so later checks are quick." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There are no checksums for %1$@ yet, so the check reads the whole image from %2$@, %3$@. It records checksums, so later checks are quick."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’existe pas encore de sommes de contrôle pour %1$@, donc la vérification lit toute l’image depuis %2$@, %3$@. Elle enregistre les sommes de contrôle, pour que les vérifications suivantes soient rapides."
+          }
+        }
+      }
+    },
+    "There is no bucket named %@ in this %@ account. Create it, or correct the name." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There is no bucket named %1$@ in this %2$@ account. Create it, or correct the name."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun compartiment nommé %1$@ dans ce compte %2$@. Créez-le, ou corrigez le nom."
+          }
+        }
+      }
+    },
+    "There is no folder %@. Create it on the remote, or correct the path." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier %@ n’existe pas. Créez-le sur le remote, ou corrigez le chemin."
+          }
+        }
+      }
+    },
+    "There is no limit to set: macOS keeps or removes downloaded parts on its own, and freed space shows up when it chooses." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune limite à définir : macOS garde ou supprime de lui-même les données téléchargées, et l’espace libéré apparaît quand il le décide."
+          }
+        }
+      }
+    },
+    "They are deleted from the drive, for every Mac. This cannot be undone." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles sont supprimées du disque, pour tous les Mac. Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "They stay on the drive and in the library. Each one downloads its startup parts again at its next launch." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles restent sur le disque et dans la bibliothèque. Chacune télécharge à nouveau ses données de démarrage à son prochain lancement."
+          }
+        }
+      }
+    },
+    "They were moved from another Mac. They open here from the library. The first launch on this Mac downloads what macOS checks, up to the %lld GB set on the last screen." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles ont été transférées depuis un autre Mac. Elles s’ouvrent ici depuis la bibliothèque. Le premier lancement sur ce Mac télécharge ce que macOS vérifie, dans la limite des %lld Go définis à l’écran précédent."
+          }
+        }
+      }
+    },
+    "They were moved from another Mac. They open here from the library. The first launch on this Mac downloads what macOS checks." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles ont été transférées depuis un autre Mac. Elles s’ouvrent ici depuis la bibliothèque. Le premier lancement sur ce Mac télécharge ce que macOS vérifie."
+          }
+        }
+      }
+    },
+    "This Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac"
+          }
+        }
+      }
+    },
+    "This Mac forgets them, and they stay on the drive. Adding the drive again brings them back." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac les oublie, et elles restent sur le disque. Ajouter le disque à nouveau les fait revenir."
+          }
+        }
+      }
+    },
+    "This Mac has %@ free: the copy needs %@. Free some space, or choose a smaller app." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This Mac has %1$@ free: the copy needs %2$@. Free some space, or choose a smaller app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac dispose de %1$@ disponibles : la copie nécessite %2$@. Libérez de l’espace, ou choisissez une app plus petite."
+          }
+        }
+      }
+    },
+    "This Mac is not connected to the internet, so %@ could not be reached. Connect to a network, then test again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac n’est pas connecté à Internet, donc %@ est injoignable. Connectez-vous à un réseau, puis testez à nouveau."
+          }
+        }
+      }
+    },
+    "This Mac is offline" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac est hors ligne"
+          }
+        }
+      }
+    },
+    "This Mac reaches %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac accède à %@"
+          }
+        }
+      }
+    },
     "This Mac, since %@" : {
       "localizations" : {
         "fr" : {
@@ -2769,12 +7661,52 @@
         }
       }
     },
+    "This app and its previous version, at list price" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette app et sa version précédente, au tarif public"
+          }
+        }
+      }
+    },
     "This app is no longer on the drive" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette app n’est plus sur le disque"
+          }
+        }
+      }
+    },
+    "This key cannot write. Enter the keys of a token with Object Read & Write." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette clé ne peut pas écrire. Saisissez les clés d’un jeton avec Object Read & Write."
+          }
+        }
+      }
+    },
+    "This storage is already the drive %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce stockage est déjà le disque %@."
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aujourd’hui"
           }
         }
       }
@@ -2799,12 +7731,72 @@
         }
       }
     },
+    "Turn on R2" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer R2"
+          }
+        }
+      }
+    },
     "Uninstall" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désinstaller"
+          }
+        }
+      }
+    },
+    "Uninstall %@ from this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désinstaller %@ de ce Mac"
+          }
+        }
+      }
+    },
+    "Uninstall from This Mac…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désinstaller de ce Mac…"
+          }
+        }
+      }
+    },
+    "Unmounting %@…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démontage de %@…"
+          }
+        }
+      }
+    },
+    "Update" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour"
+          }
+        }
+      }
+    },
+    "Update %@ on the drive?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour %@ sur le disque ?"
           }
         }
       }
@@ -2819,12 +7811,52 @@
         }
       }
     },
+    "Updating %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La mise à jour de %@ s’est arrêtée"
+          }
+        }
+      }
+    },
+    "Updating %@: launch it, let it update, then quit it" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour de %@ : ouvrez-la, laissez-la se mettre à jour, puis quittez-la"
+          }
+        }
+      }
+    },
+    "Uploading to the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoi vers le disque"
+          }
+        }
+      }
+    },
     "Use iCloud Drive" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser iCloud Drive"
+          }
+        }
+      }
+    },
+    "Use lowercase letters, digits and dashes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez des minuscules, des chiffres et des tirets"
           }
         }
       }
@@ -2839,12 +7871,52 @@
         }
       }
     },
+    "Uses %@ of your iCloud plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilise %@ de votre forfait iCloud"
+          }
+        }
+      }
+    },
     "Using Apps in Drive on another Mac already? Choose the same place and keys: its apps show up after the test." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous utilisez déjà Apps in Drive sur un autre Mac ? Choisissez le même emplacement et les mêmes clés : ses apps s’affichent après le test."
+          }
+        }
+      }
+    },
+    "Version" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        }
+      }
+    },
+    "Wait for the task in progress to end." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attendez la fin de la tâche en cours."
+          }
+        }
+      }
+    },
+    "Welcome" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenue"
           }
         }
       }
@@ -2869,6 +7941,16 @@
         }
       }
     },
+    "What it needs on this Mac is downloaded again from %@ at the next launch." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dont elle a besoin sur ce Mac est téléchargé à nouveau depuis %@ au prochain lancement."
+          }
+        }
+      }
+    },
     "What it reads" : {
       "localizations" : {
         "fr" : {
@@ -2879,12 +7961,112 @@
         }
       }
     },
+    "What it reads first is on this Mac (%@)." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qu’elle lit en premier est sur ce Mac (%@)."
+          }
+        }
+      }
+    },
+    "What it writes goes into its image on %@. Quit it once the update is done. The version on the drive now is kept, so Roll back returns to it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qu’elle écrit va dans son image sur %@. Quittez-la une fois la mise à jour terminée. La version actuellement sur le disque est conservée, donc Revenir en arrière y ramène."
+          }
+        }
+      }
+    },
+    "What the last update changed, kept on the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que la dernière mise à jour a modifié, conservé sur le disque."
+          }
+        }
+      }
+    },
     "Where" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Emplacement"
+          }
+        }
+      }
+    },
+    "Where apps live" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où vivent les apps"
+          }
+        }
+      }
+    },
+    "Where other software looks for the app" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Là où d’autres logiciels cherchent l’app"
+          }
+        }
+      }
+    },
+    "Where should your apps live?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où vos apps doivent-elles vivre ?"
+          }
+        }
+      }
+    },
+    "Where to find them on AWS" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où les trouver sur AWS"
+          }
+        }
+      }
+    },
+    "Where to find them on Backblaze" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où les trouver sur Backblaze"
+          }
+        }
+      }
+    },
+    "Where to find them on Cloudflare (about 10 min)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où les trouver sur Cloudflare (environ 10 min)"
+          }
+        }
+      }
+    },
+    "Where to find them on Wasabi" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où les trouver sur Wasabi"
           }
         }
       }
@@ -2919,12 +8101,194 @@
         }
       }
     },
+    "Writing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écriture"
+          }
+        }
+      }
+    },
+    "Written by %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrite par %@"
+          }
+        }
+      }
+    },
+    "Yesterday" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier"
+          }
+        }
+      }
+    },
+    "You can close this window: the move goes on, and the Activity window follows it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez fermer cette fenêtre : le transfert continue, et la fenêtre Activité le suit."
+          }
+        }
+      }
+    },
+    "Your S3 storage" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre stockage S3"
+          }
+        }
+      }
+    },
+    "Your drive already holds apps" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre disque contient déjà des apps"
+          }
+        }
+      }
+    },
+    "Your rclone remote" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre remote rclone"
+          }
+        }
+      }
+    },
+    "about %@ per month" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "environ %@ par mois"
+          }
+        }
+      }
+    },
+    "about %lld h" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "environ %lld h"
+          }
+        }
+      }
+    },
+    "about %lld h %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "about %1$lld h %2$lld min"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "environ %1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "about %lld h %lld min left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "about %1$lld h %2$lld min left"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il reste environ %1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "about %lld h left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il reste environ %lld h"
+          }
+        }
+      }
+    },
+    "about %lld min" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "environ %lld min"
+          }
+        }
+      }
+    },
+    "about %lld min left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il reste environ %lld min"
+          }
+        }
+      }
+    },
+    "after %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "après %@"
+          }
+        }
+      }
+    },
     "already saved" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "déjà enregistrée"
+          }
+        }
+      }
+    },
+    "and %@ for the previous version" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "et %@ pour la version précédente"
+          }
+        }
+      }
+    },
+    "answered in %lld ms" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "réponse en %lld ms"
           }
         }
       }
@@ -2949,6 +8313,56 @@
         }
       }
     },
+    "average launch %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lancement en %@ en moyenne"
+          }
+        }
+      }
+    },
+    "current step" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "étape en cours"
+          }
+        }
+      }
+    },
+    "done" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "terminé"
+          }
+        }
+      }
+    },
+    "estimating time left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "estimation du temps restant"
+          }
+        }
+      }
+    },
+    "estimating…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "estimation…"
+          }
+        }
+      }
+    },
     "eu-central-003" : {
       "localizations" : {
         "fr" : {
@@ -2959,12 +8373,48 @@
         }
       }
     },
+    "failed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "échec"
+          }
+        }
+      }
+    },
     "fr-par" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "fr-par"
+          }
+        }
+      }
+    },
+    "free on %@ (first %lld GB)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "free on %1$@ (first %2$lld GB)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gratuit sur %1$@ (premiers %2$lld Go)"
+          }
+        }
+      }
+    },
+    "free, under the first %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gratuit, sous les premiers %@"
           }
         }
       }
@@ -3029,6 +8479,56 @@
         }
       }
     },
+    "iCloud Drive is not billed per app." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive n’est pas facturé par app."
+          }
+        }
+      }
+    },
+    "iCloud Drive is off on this Mac. Turn it on in System Settings, then your name, then iCloud." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive est désactivé sur ce Mac. Activez-le dans Réglages Système, puis votre nom, puis iCloud."
+          }
+        }
+      }
+    },
+    "iCloud Drive is on for this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive est activé sur ce Mac"
+          }
+        }
+      }
+    },
+    "iCloud Drive works from this Mac. The setting is saved." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive fonctionne depuis ce Mac. Le réglage est enregistré."
+          }
+        }
+      }
+    },
+    "iCloud Drive works with no account to create. It suits apps you open now and then. For games opened every day, Cloudflare R2 is faster and more predictable." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive fonctionne sans compte à créer. Il convient aux apps que vous ouvrez de temps en temps. Pour les jeux ouverts tous les jours, Cloudflare R2 est plus rapide et plus prévisible."
+          }
+        }
+      }
+    },
     "iCloud decides what stays downloaded" : {
       "localizations" : {
         "fr" : {
@@ -3049,6 +8549,26 @@
         }
       }
     },
+    "iCloud sends the parts of an app one at a time. In testing, a 2.4 GB launch took 33 s one morning and 18 min the afternoon of the same day." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud envoie les parties d’une app une par une. En test, un lancement de 2,4 Go a pris 33 s un matin et 18 min l’après-midi du même jour."
+          }
+        }
+      }
+    },
+    "in progress" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en cours"
+          }
+        }
+      }
+    },
     "keyID" : {
       "localizations" : {
         "fr" : {
@@ -3059,12 +8579,98 @@
         }
       }
     },
+    "keyID is the Access Key ID, applicationKey the Secret Access Key. The applicationKey is shown once." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keyID est l’Access Key ID, applicationKey la Secret Access Key. L’applicationKey n’est affichée qu’une fois."
+          }
+        }
+      }
+    },
+    "last launch %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "last launch %1$@, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dernier lancement %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "less than a minute" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "moins d’une minute"
+          }
+        }
+      }
+    },
+    "less than a minute left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il reste moins d’une minute"
+          }
+        }
+      }
+    },
+    "macOS checks the app and opens it" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS vérifie l’app et l’ouvre"
+          }
+        }
+      }
+    },
+    "macOS decides what stays on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS décide de ce qui reste sur ce Mac"
+          }
+        }
+      }
+    },
     "macOS reads every part of an app the first time it opens on a Mac, so all of it downloads before it opens. Later launches download only what the app reads." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS lit toutes les parties d’une app la première fois qu’elle s’ouvre sur un Mac, donc tout est téléchargé avant l’ouverture. Les lancements suivants ne téléchargent que ce que l’app lit."
+          }
+        }
+      }
+    },
+    "more than 10 h" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "plus de 10 h"
+          }
+        }
+      }
+    },
+    "more than 10 h left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il reste plus de 10 h"
           }
         }
       }
@@ -3089,6 +8695,86 @@
         }
       }
     },
+    "no apps yet" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucune app pour l’instant"
+          }
+        }
+      }
+    },
+    "not needed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inutile"
+          }
+        }
+      }
+    },
+    "not run" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pas lancé"
+          }
+        }
+      }
+    },
+    "not started" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pas commencé"
+          }
+        }
+      }
+    },
+    "nothing downloaded" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rien de téléchargé"
+          }
+        }
+      }
+    },
+    "passed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "réussi"
+          }
+        }
+      }
+    },
+    "rclone is not on this Mac. Apps in Drive uses it to reach %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rclone n’est pas installé sur ce Mac. Apps in Drive l’utilise pour accéder à %@."
+          }
+        }
+      }
+    },
+    "rclone is ready" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rclone est prêt"
+          }
+        }
+      }
+    },
     "rclone remote" : {
       "localizations" : {
         "fr" : {
@@ -3099,12 +8785,224 @@
         }
       }
     },
+    "read and write" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lecture et écriture"
+          }
+        }
+      }
+    },
     "shown" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "affichés"
+          }
+        }
+      }
+    },
+    "stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "arrêté"
+          }
+        }
+      }
+    },
+    "the Backblaze console" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la console Backblaze"
+          }
+        }
+      }
+    },
+    "the S3 console" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la console S3"
+          }
+        }
+      }
+    },
+    "the S3 storage" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le stockage S3"
+          }
+        }
+      }
+    },
+    "the Wasabi console" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la console Wasabi"
+          }
+        }
+      }
+    },
+    "the app itself" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’app elle-même"
+          }
+        }
+      }
+    },
+    "the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le disque"
+          }
+        }
+      }
+    },
+    "the other Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’autre Mac"
+          }
+        }
+      }
+    },
+    "the remote" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le remote"
+          }
+        }
+      }
+    },
+    "the remote %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le remote %@"
+          }
+        }
+      }
+    },
+    "took %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a pris %@"
+          }
+        }
+      }
+    },
+    "under %@ per month" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "moins de %@ par mois"
+          }
+        }
+      }
+    },
+    "under %@/month" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "moins de %@/mois"
+          }
+        }
+      }
+    },
+    "under %@/month on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "under %1$@/month on %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "moins de %1$@/mois sur %2$@"
+          }
+        }
+      }
+    },
+    "under %@/month plus downloads" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "moins de %@/mois plus les téléchargements"
+          }
+        }
+      }
+    },
+    "under 1 min" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "moins de 1 min"
+          }
+        }
+      }
+    },
+    "≈ %@/month" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@/mois"
+          }
+        }
+      }
+    },
+    "≈ %@/month on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "≈ %1$@/month on %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %1$@/mois sur %2$@"
+          }
+        }
+      }
+    },
+    "≈ %@/month plus downloads" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@/mois plus les téléchargements"
           }
         }
       }

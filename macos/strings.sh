@@ -6,7 +6,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 CATALOG="$HERE/Sources/AppsInDrive/Resources/Localizable.xcstrings"
 cd "$HERE"
 
-swift build --product AppsInDrive >/dev/null
+BUILD=(swift build --product AppsInDrive)
+if swift build --help 2>/dev/null | /usr/bin/grep -q swiftbuild; then BUILD+=(--build-system swiftbuild); fi
+"${BUILD[@]}" >/dev/null
 LIST=$(mktemp)
 WORK=$(mktemp -d)
 trap 'rm -rf "$LIST" "$WORK"' EXIT
@@ -23,6 +25,7 @@ for path in sys.argv[2:]:
 
 if [ ! -s "$LIST" ]; then
   echo "This Swift toolchain writes no .stringsdata files: the catalog cannot be checked here." >&2
+  [ -z "${CI:-}" ] || exit 1
   exit 0
 fi
 

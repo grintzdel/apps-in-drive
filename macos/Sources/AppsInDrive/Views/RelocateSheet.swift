@@ -21,18 +21,18 @@ struct RelocateSheet: View {
 
   var body: some View {
     ConfirmationSheet(
-      icon: drive.icon(for: app), title: "Move \(app.displayName) to another drive",
-      subtitle: "\(Bytes.text(kb: app.driveKB)) on \(from)"
+      icon: drive.icon(for: app), title: String(localized: "Move \(app.displayName) to another drive"),
+      subtitle: String(localized: "\(Bytes.text(kb: app.driveKB)) on \(from)")
     ) {
       if let progress {
         StepProgress(StepProgressModel(move: progress), style: .expanded)
-        note("You can close this window: the move goes on, and the Activity window follows it.")
+        note(String(localized: "You can close this window: the move goes on, and the Activity window follows it."))
       } else if let stalled {
         StepProgress(StepProgressModel(move: stalled.progress, stopped: true), style: .expanded)
         Banner(.failed, message: "\(stalled.failure.title). \(stalled.failure.text)")
       } else if let finishedOn {
-        Banner(.checked, message: "\(app.displayName) is on \(finishedOn), and its copy on \(from) is removed.")
-        note("What it needs on this Mac is downloaded again from \(finishedOn) at the next launch.")
+        Banner(.checked, message: String(localized: "\(app.displayName) is on \(finishedOn), and its copy on \(from) is removed."))
+        note(String(localized: "What it needs on this Mac is downloaded again from \(finishedOn) at the next launch."))
       } else {
         choices
       }
@@ -62,10 +62,10 @@ struct RelocateSheet: View {
       }
       .formStyle(.grouped)
       note(
-        "Apps in Drive copies \(app.displayName) to the new drive, checks the copy, switches the app to it, then removes it from \(from). Until the check passes, the copy on \(from) is untouched and the app opens from there as before."
+        String(localized: "Apps in Drive copies \(app.displayName) to the new drive, checks the copy, switches the app to it, then removes it from \(from). Until the check passes, the copy on \(from) is untouched and the app opens from there as before.")
       )
       note(
-        "The data passes through this Mac, both ways. What \(app.displayName) keeps on this Mac is downloaded again from the new drive at the next launch."
+        String(localized: "The data passes through this Mac, both ways. What \(app.displayName) keeps on this Mac is downloaded again from the new drive at the next launch.")
       )
     }
   }

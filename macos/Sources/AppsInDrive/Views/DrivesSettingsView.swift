@@ -33,7 +33,7 @@ struct DrivesListSection: View {
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: Spacing.s) {
           Text(item.displayName).fontWeight(.semibold)
-          if item.id == DriveInfo.mainID { StatusBadge(word: "Main", symbol: "star.fill", tone: .drive) }
+          if item.id == DriveInfo.mainID { StatusBadge(word: String(localized: "Main"), symbol: "star.fill", tone: .drive) }
         }
         Text(Provider(rawValue: item.provider)?.label ?? item.provider)
           .font(.callout).foregroundStyle(Palette.inkMuted)
@@ -77,7 +77,7 @@ struct OtherDriveSettings: View {
         LabeledContent("Location") {
           Text(info.location).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
         }
-        LabeledContent("Max size on this Mac", value: info.provider == "icloud" ? "Decided by macOS" : CacheSize.label(info.cacheMax))
+        LabeledContent("Max size on this Mac", value: info.provider == "icloud" ? String(localized: "Decided by macOS") : CacheSize.label(info.cacheMax))
       }
       Section {
         HStack {

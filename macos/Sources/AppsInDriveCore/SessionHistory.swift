@@ -6,10 +6,10 @@ public struct AppSession: Equatable, Sendable {
 
     public var title: String {
       switch self {
-      case .first: "First launch"
-      case .normal: "Launch"
-      case .writable: "Update"
-      case .prefetch: "Download"
+      case .first: String(localized: "First launch")
+      case .normal: String(localized: "Launch")
+      case .writable: String(localized: "Update")
+      case .prefetch: String(localized: "Download")
       }
     }
   }
@@ -51,9 +51,9 @@ public enum SessionHistory {
 public enum SessionTime {
   public static func text(seconds: Double) -> String {
     let whole = Int(seconds.rounded())
-    if whole < 60 { return "\(whole) s" }
-    if whole < 3600 { return "\(whole / 60) min \(whole % 60) s" }
-    return "\(whole / 3600) h \(String(format: "%02d", whole % 3600 / 60)) min"
+    if whole < 60 { return String(localized: "\(whole) s") }
+    if whole < 3600 { return String(localized: "\(whole / 60) min \(whole % 60) s") }
+    return String(localized: "\(whole / 3600) h \(String(format: "%02d", whole % 3600 / 60)) min")
   }
 }
 
@@ -61,21 +61,22 @@ public enum DetailAction: CaseIterable, Sendable {
   case freeUp, keepChanges, update, rollback, remove, check, chooseLauncher
 
   public func blocker(_ app: DriveApp) -> String? {
-    let quit = "Quit \(app.displayName)\(app.launcher.map { " and \(Self.appName($0))" } ?? "") first."
+    let quit = app.launcher.map { String(localized: "Quit \(app.displayName) and \(Self.appName($0)) first.") }
+      ?? String(localized: "Quit \(app.displayName) first.")
     let locked = app.writeLock.flatMap { lock in
-      lock.state == .thisMac ? nil : "\(lock.holder) is writing it. This waits until it is done."
+      lock.state == .thisMac ? nil : String(localized: "\(lock.holder) is writing it. This waits until it is done.")
     }
     switch self {
     case .freeUp:
       if app.isMounted { return quit }
-      return app.localKB <= 0 ? "Nothing of it is on this Mac." : nil
+      return app.localKB <= 0 ? String(localized: "Nothing of it is on this Mac.") : nil
     case .keepChanges:
-      if app.shadowKB <= 0 { return "Nothing changed on this Mac." }
+      if app.shadowKB <= 0 { return String(localized: "Nothing changed on this Mac.") }
       return app.isMounted ? quit : locked
     case .update, .remove:
       return app.isMounted ? quit : locked
     case .rollback:
-      if !app.hasPreviousVersion { return "No previous version is kept on the drive." }
+      if !app.hasPreviousVersion { return String(localized: "No previous version is kept on the drive.") }
       return app.isMounted ? quit : locked
     case .check, .chooseLauncher:
       return locked

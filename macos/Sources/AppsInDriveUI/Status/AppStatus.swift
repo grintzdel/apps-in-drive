@@ -31,14 +31,14 @@ public enum AppStatus: Int, Comparable, CaseIterable, Sendable {
 
   public var word: String {
     switch self {
-    case .onMac: "On this Mac"
-    case .keptOnMac: "Kept on this Mac"
-    case .onDrive: "On the drive"
-    case .checked: "Checked"
-    case .notChecked: "Not checked"
-    case .checkFailed: "Check failed"
-    case .stopped: "Stopped"
-    case .inUse: "In use"
+    case .onMac: String(localized: "On this Mac")
+    case .keptOnMac: String(localized: "Kept on this Mac")
+    case .onDrive: String(localized: "On the drive")
+    case .checked: String(localized: "Checked")
+    case .notChecked: String(localized: "Not checked")
+    case .checkFailed: String(localized: "Check failed")
+    case .stopped: String(localized: "Stopped")
+    case .inUse: String(localized: "In use")
     }
   }
 

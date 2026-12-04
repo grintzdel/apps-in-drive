@@ -76,13 +76,13 @@ struct AppActions {
 
   func moveBlocker(_ app: InstalledApp) -> String? {
     if !drive.isConfigured {
-      return drive.hasNoDrive ? "Set up the drive first." : "Add the keys of the drive in Settings first."
+      return drive.hasNoDrive ? String(localized: "Set up the drive first.") : String(localized: "Add the keys of the drive in Settings first.")
     }
-    if !drive.listLoaded { return "Available once the list of apps on the drive is read." }
+    if !drive.listLoaded { return String(localized: "Available once the list of apps on the drive is read.") }
     guard let size = macApps.sizes[app.url], let free = drive.summary.map({ $0.freeKB * 1024 }) else { return nil }
     let needed = size + 1_000_000_000
     guard needed > free else { return nil }
-    return "Needs \(Bytes.text(needed)) free while it moves. \(Bytes.text(free)) free on this Mac."
+    return String(localized: "Needs \(Bytes.text(needed)) free while it moves. \(Bytes.text(free)) free on this Mac.")
   }
 
   func perform(_ action: AppAction, on item: LibraryApp) {
@@ -104,7 +104,7 @@ struct AppActions {
     case (.freeUpSpace, let app?): drive.evict(app)
     case (.keepWhole, let app?): drive.setKeepsWholeApp(!app.keepsWholeApp, for: app)
     case (.chooseLauncher, let app?):
-      if let url = chooseApp(message: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)") {
+      if let url = chooseApp(message: String(localized: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)")) {
         drive.setLauncher(url, for: app)
       }
     case (.openDirectly, let app?): drive.setLauncher(nil, for: app)
@@ -123,7 +123,7 @@ struct AppActions {
       nav.moving = installed
       return
     }
-    guard let url = chooseApp(message: "Choose the app to move to the drive"), let app = InstalledApps.read(url) else {
+    guard let url = chooseApp(message: String(localized: "Choose the app to move to the drive")), let app = InstalledApps.read(url) else {
       return
     }
     await macApps.add(app)

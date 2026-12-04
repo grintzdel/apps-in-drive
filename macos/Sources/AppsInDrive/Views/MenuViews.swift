@@ -61,7 +61,7 @@ struct AppsInDriveCommands: Commands {
 
   var body: some Commands {
     CommandGroup(replacing: .appSettings) {
-      MainWindowButton("Settings…", shortcut: KeyboardShortcut(",")) { nav.show(.settings) }
+      MainWindowButton(String(localized: "Settings…"), shortcut: KeyboardShortcut(",")) { nav.show(.settings) }
     }
     CommandGroup(replacing: .newItem) {
       MoveCommand(actions: AppActions(drive: drive, macApps: macApps, nav: nav))
@@ -70,9 +70,9 @@ struct AppsInDriveCommands: Commands {
       AppCommandMenu(actions: AppActions(drive: drive, macApps: macApps, nav: nav))
     }
     CommandGroup(before: .sidebar) {
-      MainWindowButton("Library", shortcut: KeyboardShortcut("1")) { nav.show(.library) }
-      MainWindowButton("Storage", shortcut: KeyboardShortcut("2")) { nav.show(.storage) }
-      MainWindowButton("Settings", shortcut: KeyboardShortcut("3")) { nav.show(.settings) }
+      MainWindowButton(String(localized: "Library"), shortcut: KeyboardShortcut("1")) { nav.show(.library) }
+      MainWindowButton(String(localized: "Storage"), shortcut: KeyboardShortcut("2")) { nav.show(.storage) }
+      MainWindowButton(String(localized: "Settings"), shortcut: KeyboardShortcut("3")) { nav.show(.settings) }
       Divider()
       Button("Refresh") {
         Task {
@@ -86,7 +86,7 @@ struct AppsInDriveCommands: Commands {
     }
     CommandGroup(before: .windowList) {
       MainWindowButton("Apps in Drive", shortcut: KeyboardShortcut("0")) {}
-      MainWindowButton("Activity", shortcut: KeyboardShortcut("a", modifiers: [.command, .option])) {
+      MainWindowButton(String(localized: "Activity"), shortcut: KeyboardShortcut("a", modifiers: [.command, .option])) {
         drive.showsActivity = true
       }
       Divider()

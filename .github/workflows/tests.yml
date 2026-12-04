@@ -41,7 +41,11 @@ jobs:
         run: swift test
 
       - name: The string catalog matches the code
-        run: macos/strings.sh --check
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$xcode" ]; then export DEVELOPER_DIR="$xcode/Contents/Developer"; fi
+          swift --version
+          macos/strings.sh --check
 
       - name: Build the app
         run: macos/build.sh

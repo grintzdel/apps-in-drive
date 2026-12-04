@@ -11,17 +11,17 @@ struct SummaryBar: View {
 
   var body: some View {
     HStack(spacing: Spacing.xxl) {
-      stat("Drive", providerLabel, detail: summary?.remote)
-      stat("On the drive", Bytes.text(kb: driveKB), detail: driveDetail)
+      stat(String(localized: "Drive"), providerLabel, detail: summary?.remote)
+      stat(String(localized: "On the drive"), Bytes.text(kb: driveKB), detail: driveDetail)
       if let summary, summary.kind != "icloud" {
         StorageGauge(
-          title: "Cache on this Mac",
+          title: String(localized: "Cache on this Mac"),
           model: StorageGaugeModel(
             usedBytes: summary.cacheKB * 1024, limitBytes: CacheSize.bytes(summary.cacheMax), keptBytes: keptKB * 1024)
         )
         .frame(width: 240)
       }
-      stat("Free on the Mac", summary.map { Bytes.text(kb: $0.freeKB) } ?? "—", detail: nil)
+      stat(String(localized: "Free on the Mac"), summary.map { Bytes.text(kb: $0.freeKB) } ?? "—", detail: nil)
       Spacer()
     }
     .padding(.horizontal, Spacing.xl)
@@ -29,7 +29,7 @@ struct SummaryBar: View {
   }
 
   private var driveDetail: String {
-    let apps = appCount == 1 ? "1 app" : "\(appCount) apps"
+    let apps = appCount == 1 ? String(localized: "1 app") : String(localized: "\(appCount) apps")
     guard let cost = StorageCost.text(storage: summary?.storage, kb: driveKB) else { return apps }
     return "\(apps) · \(cost)"
   }
@@ -54,6 +54,10 @@ enum CacheSize {
 
   static func label(_ value: String) -> String {
     guard let unit = value.last, "MGT".contains(unit), let n = Int(value.dropLast()) else { return value }
-    return "\(n) \(["M": "MB", "G": "GB", "T": "TB"][unit] ?? "")"
+    return switch unit {
+    case "M": String(localized: "\(n) MB")
+    case "T": String(localized: "\(n) TB")
+    default: String(localized: "\(n) GB")
+    }
   }
 }

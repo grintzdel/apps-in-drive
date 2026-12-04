@@ -16,8 +16,8 @@ struct MoveSheet: View {
 
   var body: some View {
     ConfirmationSheet(
-      icon: NSWorkspace.shared.icon(forFile: app.url.path), title: "Move \(app.name) to the drive",
-      subtitle: sizeBytes.map { "\(Bytes.text($0)) to upload" } ?? "Calculating size"
+      icon: NSWorkspace.shared.icon(forFile: app.url.path), title: String(localized: "Move \(app.name) to the drive"),
+      subtitle: sizeBytes.map { String(localized: "\(Bytes.text($0)) to upload") } ?? String(localized: "Calculating size")
     ) {
       Form {
         if targets.count > 1 {
@@ -39,8 +39,8 @@ struct MoveSheet: View {
         }
         LabeledContent("Open with") {
           HStack {
-            Text(launcher?.deletingPathExtension().lastPathComponent ?? "the app itself")
-            Button("Choose…") { launcher = chooseApp(message: "App to open instead of \(app.name)") }
+            Text(launcher?.deletingPathExtension().lastPathComponent ?? String(localized: "the app itself"))
+            Button("Choose…") { launcher = chooseApp(message: String(localized: "App to open instead of \(app.name)")) }
             if launcher != nil { Button("Remove") { launcher = nil } }
           }
         }
@@ -77,15 +77,15 @@ struct UninstallSheet: View {
 
   var body: some View {
     ConfirmationSheet(
-      icon: NSWorkspace.shared.icon(forFile: app.url.path), title: "Uninstall \(app.name) from this Mac",
-      subtitle: sizeBytes.map { "\(Bytes.text($0)) freed once the Trash is emptied" } ?? "Calculating size"
+      icon: NSWorkspace.shared.icon(forFile: app.url.path), title: String(localized: "Uninstall \(app.name) from this Mac"),
+      subtitle: sizeBytes.map { String(localized: "\(Bytes.text($0)) freed once the Trash is emptied") } ?? String(localized: "Calculating size")
     ) {
       if copy.lastCheck == nil {
-        Banner(.attention, message: "The image on the drive has not been checked yet. Check it before you uninstall \(app.name).") {
+        Banner(.attention, message: String(localized: "The image on the drive has not been checked yet. Check it before you uninstall \(app.name).")) {
           Button("Check the image", action: onVerify)
         }
       } else {
-        Banner(.checked, message: "The image on the drive is checked.")
+        Banner(.checked, message: String(localized: "The image on the drive is checked."))
       }
       Form {
         Toggle(isOn: $keepLink) {
