@@ -14,12 +14,14 @@ struct AppsInDriveApp: App {
         .frame(minWidth: 900, minHeight: 560)
     }
     .defaultSize(width: 1180, height: 760)
-    MenuBarExtra("Apps in Drive", systemImage: "externaldrive") {
+    MenuBarExtra {
       MenuBarContent(
         apps: drive.apps,
         busy: Set(drive.activities.keys),
         onLaunch: drive.launch,
         onRefresh: { Task { await drive.refresh() } })
+    } label: {
+      Image(nsImage: MenuBarGlyph.image(drive.apps.contains(where: \.isMounted) ? .inUse : .idle))
     }
   }
 }

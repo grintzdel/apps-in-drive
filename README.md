@@ -382,6 +382,12 @@ extended attributes, content), the isolation of writes in the shadow file, updat
 checks, and on rclone the upload, the cache and its shrinking. It runs in a temporary folder, without iCloud or a real
 bucket. The same tests run on GitHub Actions for every change. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## App icon
+
+`macos/icon/AppIcon.icns` is built from the two drawings in `macos/icon/draw.mjs`: the 1024 master, and a simplified
+master for 16 and 32 px. After changing a drawing, run `macos/icon/render.sh`, which needs Node and Google Chrome (it
+renders headless) and writes a new `AppIcon.icns`. `build.sh` only copies that file, so building needs neither.
+
 ## Roadmap
 
 See [ROADMAP.md](ROADMAP.md) and the [issues](https://github.com/grintzdel/apps-in-drive/issues).
