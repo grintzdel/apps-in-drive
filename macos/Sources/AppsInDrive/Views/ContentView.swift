@@ -56,6 +56,26 @@ struct ContentView: View {
         }
         .tag(Pane.storage)
         Label("Settings", systemImage: "gearshape").tag(Pane.settings)
+        if drive.hasSeveralDrives {
+          Section("Drives") {
+            ForEach(drive.drives) { item in
+              Label {
+                HStack {
+                  Text(item.displayName)
+                  Spacer()
+                  if drive.unreachable[item.id] != nil {
+                    Image(systemName: "externaldrive.trianglebadge.exclamationmark").foregroundStyle(Palette.error)
+                      .accessibilityLabel("Does not answer")
+                  }
+                  Text("\(drive.apps(on: item.id).count)").foregroundStyle(Palette.inkMuted).monospacedDigit()
+                }
+              } icon: {
+                Image(systemName: item.symbol)
+              }
+              .tag(Pane.drive(item.id))
+            }
+          }
+        }
       }
       .navigationSplitViewColumnWidth(210)
     } detail: {
@@ -171,7 +191,7 @@ struct ContentView: View {
 
   @ViewBuilder private var detail: some View {
     switch nav.pane ?? .library {
-    case .library:
+    case .library, .drive:
       LibraryView(
         drive: drive, macApps: macApps, nav: nav,
         onOpenSettings: { if drive.hasNoDrive { nav.showsSetup = true } else { nav.show(.settings) } })

@@ -11,7 +11,9 @@ public struct StorageKeys: Equatable, Sendable {
 }
 
 public enum EngineEnvironment {
-  public static func make(base: [String: String], keys: StorageKeys?) -> [String: String] {
+  public static func make(
+    base: [String: String], keys: StorageKeys?, driveKeys: [String: StorageKeys] = [:]
+  ) -> [String: String] {
     var env = base
     env["APPS_IN_DRIVE_REMOTE"] = nil
     env["APPS_IN_DRIVE_ROOT"] = nil
@@ -20,6 +22,11 @@ public enum EngineEnvironment {
     if let keys {
       env["APPS_IN_DRIVE_ACCESS_KEY_ID"] = keys.accessKeyID
       env["APPS_IN_DRIVE_SECRET_ACCESS_KEY"] = keys.secretAccessKey
+    }
+    for (drive, keys) in driveKeys {
+      let prefix = DriveKeys.variablePrefix(for: drive)
+      env["\(prefix)_ACCESS_KEY_ID"] = keys.accessKeyID
+      env["\(prefix)_SECRET_ACCESS_KEY"] = keys.secretAccessKey
     }
     return env
   }

@@ -44,8 +44,9 @@ struct AppDetailView: View {
     }
   }
 
-  private var isICloud: Bool { drive.summary?.kind == "icloud" }
-  private var driveLabel: String { drive.settings.provider.label }
+  private var current: DriveApp? { drive.apps.first { $0.name == name } }
+  private var isICloud: Bool { (current.flatMap(drive.drive(of:))?.provider ?? drive.summary?.kind) == "icloud" }
+  private var driveLabel: String { current.flatMap(drive.driveName(of:)) ?? drive.settings.provider.label }
 
   private func pane(_ app: DriveApp) -> some View {
     let activity = drive.activities[app.name]

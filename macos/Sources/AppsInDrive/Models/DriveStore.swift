@@ -13,6 +13,8 @@ enum Activity: Equatable {
 final class DriveStore {
   private(set) var apps: [DriveApp] = []
   private(set) var summary: DriveSummary?
+  private(set) var drives: [DriveInfo] = []
+  private(set) var unreachable: [String: String] = [:]
   private(set) var settings: DriveSettings = .empty
   private(set) var hasKeys = false
   private(set) var activities: [String: Activity] = [:]
@@ -33,7 +35,9 @@ final class DriveStore {
     self.log = ActivityLog.load(from: home.appendingPathComponent("activity.json"), now: Date())
     Keychain.migrate()
     self.engine = AppsInDriveEngine(script: script) {
-      EngineEnvironment.make(base: ProcessInfo.processInfo.environment, keys: Keychain.storageKeys())
+      EngineEnvironment.make(
+        base: ProcessInfo.processInfo.environment, keys: Keychain.storageKeys(),
+        driveKeys: Keychain.otherDriveKeys(home: home))
     }
     loadSettings()
     notifier.onShow = { [weak self] in self?.showsActivity = true }
@@ -65,14 +69,52 @@ final class DriveStore {
     hasKeys = Keychain.storageKeys() != nil
   }
 
+  var hasSeveralDrives: Bool { drives.count > 1 }
+
+  func drive(of app: DriveApp) -> DriveInfo? { drives.first { $0.id == app.drive } }
+
+  func driveName(of app: DriveApp) -> String? {
+    hasSeveralDrives ? drive(of: app)?.displayName ?? app.drive : nil
+  }
+
+  func isUnreachable(_ app: DriveApp) -> Bool { unreachable[app.drive] != nil }
+
+  func apps(on drive: String) -> [DriveApp] { apps.filter { $0.drive == drive } }
+
   func refresh() async {
     let ticket = list.ticket
     do {
+      let newDrives = Porcelain.drives(try await engine.output(["drives", "--porcelain"]))
       let newSummary = Porcelain.drive(try await engine.output(["drive", "--porcelain"]))
-      let newApps = Porcelain.apps(try await engine.output(["list", "--porcelain"]))
-      if list.loaded(ticket: ticket) {
+      if ticket == list.ticket {
         summary = newSummary
-        apps = newApps
+        drives = newDrives
+        apps = DriveScan.keep(apps, drives: newDrives.map(\.id))
+        unreachable = unreachable.filter { entry in newDrives.contains { $0.id == entry.key } }
+      }
+      let engine = engine
+      await withTaskGroup(of: Listing.self) { group in
+        for drive in newDrives {
+          let arguments =
+            drive.id == DriveInfo.mainID ? ["list", "--porcelain"] : ["--drive", drive.id, "list", "--porcelain"]
+          group.addTask {
+            do {
+              let output = try await TimeLimit.run(seconds: 60) { try await engine.output(arguments) }
+              return Listing(drive: drive.id, apps: Porcelain.apps(output), message: nil)
+            } catch {
+              return Listing(drive: drive.id, apps: nil, message: error.localizedDescription)
+            }
+          }
+        }
+        for await listing in group {
+          if newDrives.count == 1, let message = listing.message {
+            list.failed(ticket: ticket)
+            self.error = message
+          } else if list.loaded(ticket: ticket) {
+            apps = DriveScan.merge(apps, drive: listing.drive, listed: listing.apps)
+            unreachable[listing.drive] = listing.message
+          }
+        }
       }
     } catch {
       list.failed(ticket: ticket)
@@ -80,6 +122,12 @@ final class DriveStore {
     }
     if !hasLoaded { loadSettings() }
     hasLoaded = true
+  }
+
+  private struct Listing: Sendable {
+    let drive: String
+    let apps: [DriveApp]?
+    let message: String?
   }
 
   func launch(_ app: DriveApp) {

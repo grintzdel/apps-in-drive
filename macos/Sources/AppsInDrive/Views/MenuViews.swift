@@ -198,7 +198,8 @@ extension DriveStore {
     return MenuBarMenu.make(
       apps: apps, tasks: tasks,
       unseenFailure: log.hasUnseenFailure ? log.finished.first { $0.outcome == .failed } : nil,
-      hasNoDrive: hasNoDrive, isUnreachable: hasLoaded && isConfigured && !listLoaded)
+      hasNoDrive: hasNoDrive, isUnreachable: hasLoaded && isConfigured && !listLoaded,
+      unreachableDrives: Set(unreachable.keys))
   }
 }
 

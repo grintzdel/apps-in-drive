@@ -13,6 +13,24 @@ public enum Keychain {
     return StorageKeys(accessKeyID: key, secretAccessKey: secret)
   }
 
+  public static func storageKeys(drive: String, service: String = service) -> StorageKeys? {
+    let prefix = DriveKeys.accountPrefix(for: drive)
+    guard let key = read(prefix + accessKeyAccount, service: service),
+      let secret = read(prefix + secretAccount, service: service)
+    else { return nil }
+    return StorageKeys(accessKeyID: key, secretAccessKey: secret)
+  }
+
+  public static func otherDriveKeys(home: URL, service: String = service) -> [String: StorageKeys] {
+    let folder = home.appendingPathComponent("drives")
+    let ids = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+    var keys: [String: StorageKeys] = [:]
+    for id in ids where FileManager.default.fileExists(atPath: folder.appendingPathComponent("\(id)/drive.conf").path) {
+      keys[id] = storageKeys(drive: id, service: service)
+    }
+    return keys
+  }
+
   public static func save(_ keys: StorageKeys, service: String = service) throws {
     try write(keys.accessKeyID, account: accessKeyAccount, service: service)
     try write(keys.secretAccessKey, account: secretAccount, service: service)

@@ -165,6 +165,14 @@ func installedApp(_ name: String) -> InstalledApp {
     #expect(menu.launch.map(\.displayName) == ["Final Cut Pro"])
   }
 
+  @Test func appsOnADriveThatDoesNotAnswerCannotLaunchFromTheMenuBar() {
+    let apps = [menuApp("GoLand"), menuApp("Steam").on("nas")]
+    let menu = MenuBarMenu.make(
+      apps: apps, tasks: [], unseenFailure: nil, hasNoDrive: false, isUnreachable: false, unreachableDrives: ["nas"])
+    #expect(menu.launch.map(\.displayName) == ["GoLand"])
+    #expect(menu.state == .apps)
+  }
+
   @Test func showsEightAppsThenAllOfThemInASubmenu() {
     let apps = (1...10).map { menuApp("App \($0)") }
     let menu = make(apps)

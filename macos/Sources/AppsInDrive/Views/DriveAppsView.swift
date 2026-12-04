@@ -10,6 +10,8 @@ struct DriveAppRow: View {
   let icon: NSImage?
   let menu: [[AppMenuItem]]
   let cacheLimit: CacheLimitChoice?
+  var drive: DriveInfo?
+  var isUnreachable = false
   let onAction: (AppAction) -> Void
 
   private var checkAction: AppAction { app.hasFingerprint ? .check : .fullCheck }
@@ -47,8 +49,14 @@ struct DriveAppRow: View {
           }
           if openState == nil && app.isMounted { StatusBadge(.inUse) }
         }
-        Text("\(Bytes.text(kb: app.driveKB)) on the drive · \(Bytes.text(kb: app.localKB)) on this Mac\(lastLaunch)")
-          .font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
+        HStack(spacing: Spacing.xs) {
+          if let drive {
+            Image(systemName: isUnreachable ? "externaldrive.trianglebadge.exclamationmark" : drive.symbol)
+              .accessibilityHidden(true)
+          }
+          Text(SizesLine.text(for: app, driveName: drive?.displayName, isUnreachable: isUnreachable) + lastLaunch)
+        }
+        .font(.callout).foregroundStyle(isUnreachable ? Palette.error : Palette.inkMuted).monospacedDigit()
         if original != nil, app.failedCheck == nil {
           if let checked = app.lastCheck {
             Label {

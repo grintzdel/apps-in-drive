@@ -77,11 +77,13 @@ public enum Library {
   }
 
   public static func visible(
-    _ items: [LibraryApp], filter: LibraryFilter, query: String, sort: LibrarySort, busy: Set<String>
+    _ items: [LibraryApp], filter: LibraryFilter, query: String, sort: LibrarySort, busy: Set<String>,
+    drive: String? = nil
   ) -> [LibraryApp] {
     let query = query.trimmingCharacters(in: .whitespaces)
     let shown = items.filter {
       matches($0, filter, busy: busy) && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query))
+        && (drive == nil || $0.drive?.drive == drive)
     }
     switch sort {
     case .name:
