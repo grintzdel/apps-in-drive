@@ -21,6 +21,19 @@ public enum Keychain {
     return StorageKeys(accessKeyID: key, secretAccessKey: secret)
   }
 
+  public static func save(_ keys: StorageKeys, drive: String, service: String = service) throws {
+    let prefix = DriveKeys.accountPrefix(for: drive)
+    try write(keys.accessKeyID, account: prefix + accessKeyAccount, service: service)
+    try write(keys.secretAccessKey, account: prefix + secretAccount, service: service)
+  }
+
+  public static func deleteStorageKeys(drive: String, service: String = service) {
+    let prefix = DriveKeys.accountPrefix(for: drive)
+    for account in [accessKeyAccount, secretAccount] {
+      SecItemDelete(query(prefix + account, service: service) as CFDictionary)
+    }
+  }
+
   public static func otherDriveKeys(home: URL, service: String = service) -> [String: StorageKeys] {
     let folder = home.appendingPathComponent("drives")
     let ids = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []

@@ -85,13 +85,13 @@ final class DriveStore {
     let ticket = list.ticket
     do {
       let newDrives = Porcelain.drives(try await engine.output(["drives", "--porcelain"]))
-      let newSummary = Porcelain.drive(try await engine.output(["drive", "--porcelain"]))
       if ticket == list.ticket {
-        summary = newSummary
         drives = newDrives
         apps = DriveScan.keep(apps, drives: newDrives.map(\.id))
         unreachable = unreachable.filter { entry in newDrives.contains { $0.id == entry.key } }
       }
+      let newSummary = Porcelain.drive(try await engine.output(["drive", "--porcelain"]))
+      if ticket == list.ticket { summary = newSummary }
       let engine = engine
       await withTaskGroup(of: Listing.self) { group in
         for drive in newDrives {
@@ -393,6 +393,72 @@ final class DriveStore {
       await refresh()
       return false
     }
+  }
+
+  private func confURL(_ id: String) -> URL {
+    id == DriveInfo.mainID
+      ? home.appendingPathComponent("drive.conf")
+      : home.appendingPathComponent("drives/\(id)/drive.conf")
+  }
+
+  func settings(of id: String) -> DriveSettings? {
+    (try? String(contentsOf: confURL(id), encoding: .utf8)).map(DriveSettings.parse)
+  }
+
+  func saveDrive(id: String?, name: String, settings: DriveSettings, keys: StorageKeys?) async -> String? {
+    var taken = Set(drives.map(\.id))
+    if let folders = try? FileManager.default.contentsOfDirectory(atPath: home.appendingPathComponent("drives").path) {
+      taken.formUnion(folders)
+    }
+    let id = id ?? DriveID.make(name: name, taken: taken)
+    var named = settings
+    named.name = name
+    do {
+      if let keys { try Keychain.save(keys, drive: id) }
+      let url = confURL(id)
+      try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try named.serialized.write(to: url, atomically: true, encoding: .utf8)
+    } catch {
+      self.error = error.localizedDescription
+      return nil
+    }
+    await refresh()
+    return id
+  }
+
+  func rename(_ id: String, to name: String) async {
+    guard var settings = settings(of: id) else { return }
+    let clean = name.trimmingCharacters(in: .whitespaces)
+    settings.name = clean.isEmpty ? nil : clean
+    do {
+      try settings.serialized.write(to: confURL(id), atomically: true, encoding: .utf8)
+    } catch {
+      self.error = error.localizedDescription
+    }
+    if id == DriveInfo.mainID { loadSettings() }
+    await refresh()
+  }
+
+  func check(_ id: String) async -> CheckReport {
+    let arguments = id == DriveInfo.mainID ? ["check", "--porcelain"] : ["--drive", id, "check", "--porcelain"]
+    do {
+      let output = try await TimeLimit.run(seconds: 60) { [engine] in try await engine.output(arguments) }
+      return CheckReport.parse(output) ?? CheckReport(kind: "error", detail: output)
+    } catch {
+      return CheckReport(kind: "error", detail: error.localizedDescription)
+    }
+  }
+
+  func removeDrive(_ id: String) async {
+    let name = drives.first { $0.id == id }?.displayName ?? id
+    do {
+      _ = try await engine.output(["drives", "remove", id])
+      Keychain.deleteStorageKeys(drive: id)
+      notice = "\(name) is removed from this Mac. What is stored on it was not touched."
+    } catch {
+      self.error = error.localizedDescription
+    }
+    await refresh()
   }
 
   func checkConnection() async -> Result<String, Error> {

@@ -8,8 +8,11 @@ struct SetupView: View {
   let macApps: MacAppsStore
   let onLater: () -> Void
   let onDone: (String) -> Void
+  var addsDrive = false
 
   @State private var step: SetupStep = .welcome
+  @State private var driveName = ""
+  @State private var addedID: String?
   @State private var draft = SetupDraft()
   @State private var libraryGB = 60
   @State private var report: CheckReport?
@@ -39,6 +42,7 @@ struct SetupView: View {
     .onChange(of: draft) { _, _ in
       if !saved { report = nil }
     }
+    .onAppear { if addsDrive && step == .welcome { step = .place } }
   }
 
   private var testPassed: Bool { report?.kind == "ok" }
@@ -49,9 +53,10 @@ struct SetupView: View {
 
   private var stepColumn: some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text("Set up Apps in Drive").font(.caption.weight(.semibold)).foregroundStyle(Palette.inkMuted)
+      Text(addsDrive ? "Add a drive" : "Set up Apps in Drive").font(.caption.weight(.semibold))
+        .foregroundStyle(Palette.inkMuted)
         .padding(.horizontal, Spacing.s).padding(.bottom, Spacing.s)
-      ForEach(SetupStep.allCases.filter { $0 != .welcome }, id: \.self) { item in
+      ForEach(SetupStep.allCases.filter { $0 != .welcome && !(addsDrive && $0 == .firstApp) }, id: \.self) { item in
         stepRow(item)
       }
       Spacer()
@@ -173,7 +178,7 @@ struct SetupView: View {
         Text("League of Legends alone is about 40 GB.").font(.callout).foregroundStyle(Palette.inkMuted)
       }
       LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.s), GridItem(.flexible())], spacing: Spacing.s) {
-        ForEach(SetupPlace.allCases) { tile($0) }
+        ForEach(addsDrive ? SetupPlace.newDriveChoices : SetupPlace.allCases) { tile($0) }
       }
       Text("Storage only, at December 2026 list prices. Requests, taxes and downloads are not counted. Check the service's own pricing page.")
         .font(.caption).foregroundStyle(Palette.inkMuted)
@@ -227,6 +232,11 @@ struct SetupView: View {
       }
       SetupHelp(place: draft.place)
       Form {
+        if addsDrive {
+          Section("Name") {
+            TextField("Name", text: $driveName, prompt: Text("Work R2"))
+          }
+        }
         Section("Where") { whereFields }
         if draft.needsKeys {
           Section {
@@ -700,13 +710,13 @@ struct SetupView: View {
 
   private var footer: some View {
     HStack(spacing: Spacing.s) {
-      Button("I'll do it later") { onLater() }.buttonStyle(.link)
+      Button(addsDrive ? (addedID == nil ? "Cancel" : "Close") : "I'll do it later") { onLater() }.buttonStyle(.link)
       Spacer()
       if step == .test && failedCheck != nil {
         Text("Fix the failed check to continue.").font(.callout).foregroundStyle(Palette.inkMuted)
       }
       if let number = step.number {
-        Text("Step \(number) of 5").font(.caption).foregroundStyle(Palette.inkMuted)
+        Text("Step \(number) of \(addsDrive ? 4 : 5)").font(.caption).foregroundStyle(Palette.inkMuted)
       }
       if let previous = step.previous(place: draft.place) {
         Button("Back") { step = previous }
@@ -724,7 +734,7 @@ struct SetupView: View {
     case .keys:
       Button(draft.place == .icloud ? "Use iCloud Drive" : "Continue") { goToTest() }
         .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
-        .disabled(!draft.isComplete)
+        .disabled(!draft.isComplete || (addsDrive && driveName.trimmingCharacters(in: .whitespaces).isEmpty))
     case .test:
       Button("Continue") { advance() }
         .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
@@ -739,6 +749,8 @@ struct SetupView: View {
           .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
           .disabled(chosen == nil || chosen.flatMap(moveProblem) != nil)
       }
+    case .space where addsDrive:
+      Button("Done") { finishAdding() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
     default:
       Button("Continue") { advance() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
     }
@@ -757,6 +769,17 @@ struct SetupView: View {
     step = next
   }
 
+  private func finishAdding() {
+    let name = driveName.trimmingCharacters(in: .whitespaces)
+    Task {
+      if let id = addedID, var settings = drive.settings(of: id), settings.cacheMax != draft.cacheMax {
+        settings.cacheMax = draft.cacheMax
+        _ = await drive.saveDrive(id: id, name: name, settings: settings, keys: nil)
+      }
+      onDone("\(name) is added and tested. Its apps show in the library, and Move to Drive can use it.")
+    }
+  }
+
   private func goToTest() {
     flagged = nil
     report = nil
@@ -773,10 +796,23 @@ struct SetupView: View {
     testing = true
     report = nil
     saved = false
+    if addsDrive, let settings = draft.driveSettings,
+      let twin = drive.drives.first(where: { $0.id != addedID && drive.settings(of: $0.id)?.sameStorage(as: settings) == true })
+    {
+      report = CheckReport(kind: "error", detail: "This storage is already the drive \(twin.displayName).")
+      testing = false
+      return
+    }
     let result = await drive.testDrive(draft)
     if result.kind == "ok", let settings = draft.driveSettings {
-      saved = await drive.save(settings, keys: draft.keys)
-      drive.setupPostponed = false
+      if addsDrive {
+        addedID = await drive.saveDrive(
+          id: addedID, name: driveName.trimmingCharacters(in: .whitespaces), settings: settings, keys: draft.keys)
+        saved = addedID != nil
+      } else {
+        saved = await drive.save(settings, keys: draft.keys)
+        drive.setupPostponed = false
+      }
     }
     report = result
     testing = false

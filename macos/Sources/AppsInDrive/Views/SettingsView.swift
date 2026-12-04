@@ -9,6 +9,7 @@ struct SettingsView: View {
   let onCheck: () async -> Result<String, Error>
   let onImport: (String) async -> ImportedS3Remote?
   let onDeleteRemote: (String) async -> Void
+  var drivesList: DrivesListSection?
 
   @State private var draft = DriveSettings.empty
   @State private var r2Address = ""
@@ -21,6 +22,7 @@ struct SettingsView: View {
 
   var body: some View {
     Form {
+      if let drivesList { drivesList }
       Section {
         Picker("App storage", selection: $draft.provider) {
           ForEach(Provider.allCases) { Text($0.label).tag($0) }

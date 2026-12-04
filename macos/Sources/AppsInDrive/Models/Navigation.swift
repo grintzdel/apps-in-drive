@@ -31,6 +31,8 @@ final class Navigation {
   var selection: String?
   var detail: String?
   var showsSetup = false
+  var addsDrive = false
+  var settingsDrive = DriveInfo.mainID
   var moving: InstalledApp?
   var uninstalling: Uninstall?
   var confirming: AppConfirmation?
