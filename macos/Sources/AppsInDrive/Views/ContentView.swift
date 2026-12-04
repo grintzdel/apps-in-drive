@@ -1,5 +1,6 @@
 import AppsInDriveCore
 import AppKit
+import AppsInDriveUI
 import SwiftUI
 
 enum Pane: Hashable {
@@ -16,7 +17,7 @@ struct ContentView: View {
   var body: some View {
     NavigationSplitView {
       List(selection: $pane) {
-        Label("On the drive", systemImage: "externaldrive.badge.icloud").tag(Pane.drive)
+        Label("On the drive", systemImage: "externaldrive").tag(Pane.drive)
         Label("On this Mac", systemImage: "laptopcomputer").tag(Pane.mac)
         Label("Drive settings", systemImage: "gearshape").tag(Pane.settings)
       }
@@ -30,7 +31,9 @@ struct ContentView: View {
           appCount: drive.apps.count)
         Divider()
         if let notice = drive.notice {
-          NoticeBar(text: notice) { drive.notice = nil }
+          Banner(.done, message: notice, onClose: { drive.notice = nil })
+            .padding(.horizontal, Spacing.xl)
+            .padding(.top, Spacing.m)
         }
         detail
       }
@@ -147,18 +150,3 @@ struct Uninstall: Identifiable {
   return panel.runModal() == .OK ? panel.url : nil
 }
 
-struct NoticeBar: View {
-  let text: String
-  let onClose: () -> Void
-
-  var body: some View {
-    HStack {
-      Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-      Text(text)
-      Spacer()
-      Button("Close", action: onClose).buttonStyle(.borderless)
-    }
-    .padding(10)
-    .background(.green.opacity(0.08))
-  }
-}

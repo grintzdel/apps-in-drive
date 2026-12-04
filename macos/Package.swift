@@ -6,8 +6,11 @@ let package = Package(
   platforms: [.macOS(.v15)],
   targets: [
     .target(name: "AppsInDriveCore", path: "Sources/AppsInDriveCore"),
-    .executableTarget(name: "AppsInDrive", dependencies: ["AppsInDriveCore"], path: "Sources/AppsInDrive"),
+    .target(name: "AppsInDriveUI", path: "Sources/AppsInDriveUI"),
+    .executableTarget(
+      name: "AppsInDrive", dependencies: ["AppsInDriveCore", "AppsInDriveUI"], path: "Sources/AppsInDrive"),
     .testTarget(name: "AppsInDriveCoreTests", dependencies: ["AppsInDriveCore"], path: "Tests/AppsInDriveCoreTests"),
+    .testTarget(name: "AppsInDriveUITests", dependencies: ["AppsInDriveUI"], path: "Tests/AppsInDriveUITests"),
   ],
   swiftLanguageModes: [.v5]
 )

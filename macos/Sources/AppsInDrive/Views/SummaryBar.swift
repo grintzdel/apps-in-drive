@@ -1,4 +1,5 @@
 import AppsInDriveCore
+import AppsInDriveUI
 import SwiftUI
 
 struct SummaryBar: View {
@@ -8,12 +9,12 @@ struct SummaryBar: View {
   let appCount: Int
 
   var body: some View {
-    HStack(spacing: 28) {
+    HStack(spacing: Spacing.xxl) {
       stat("Drive", providerLabel, detail: summary?.remote)
       stat("On the drive", Bytes.text(kb: driveKB), detail: driveDetail)
       if let summary, summary.kind != "icloud" {
-        VStack(alignment: .leading, spacing: 4) {
-          Text("Cache on the Mac").font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+          Text("Cache on the Mac").font(.caption).foregroundStyle(Palette.inkMuted)
           Text("\(Bytes.text(kb: summary.cacheKB)) of \(CacheSize.label(summary.cacheMax)) max").font(.headline).fixedSize()
           ProgressView(value: min(Double(summary.cacheKB * 1024), Double(CacheSize.bytes(summary.cacheMax))),
             total: Double(max(CacheSize.bytes(summary.cacheMax), 1)))
@@ -23,8 +24,8 @@ struct SummaryBar: View {
       stat("Free on the Mac", summary.map { Bytes.text(kb: $0.freeKB) } ?? "—", detail: nil)
       Spacer()
     }
-    .padding(.horizontal, 20)
-    .padding(.vertical, 12)
+    .padding(.horizontal, Spacing.xl)
+    .padding(.vertical, Spacing.m)
   }
 
   private var driveDetail: String {
@@ -34,10 +35,10 @@ struct SummaryBar: View {
   }
 
   private func stat(_ title: String, _ value: String, detail: String?) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(title).font(.caption).foregroundStyle(.secondary)
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      Text(title).font(.caption).foregroundStyle(Palette.inkMuted)
       Text(value).font(.headline)
-      if let detail { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+      if let detail { Text(detail).font(.caption).foregroundStyle(Palette.inkMuted).lineLimit(1) }
     }
   }
 }

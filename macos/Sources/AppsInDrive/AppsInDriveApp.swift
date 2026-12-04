@@ -1,5 +1,6 @@
 import AppsInDriveCore
 import AppKit
+import AppsInDriveUI
 import SwiftUI
 
 @main
@@ -13,7 +14,7 @@ struct AppsInDriveApp: App {
         .frame(minWidth: 900, minHeight: 560)
     }
     .defaultSize(width: 1180, height: 760)
-    MenuBarExtra("Apps in Drive", systemImage: "externaldrive.badge.icloud") {
+    MenuBarExtra("Apps in Drive", systemImage: "externaldrive") {
       MenuBarContent(
         apps: drive.apps,
         busy: Set(drive.activities.keys),
