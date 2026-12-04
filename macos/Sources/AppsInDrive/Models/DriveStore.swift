@@ -114,6 +114,41 @@ final class DriveStore {
     perform(app.name, label: "Freeing up space for \(app.displayName)…", ["evict", app.name])
   }
 
+  func evict(_ apps: [DriveApp]) {
+    Task {
+      var freedKB: Int64 = 0
+      var freed = 0
+      for app in apps where activities[app.name] == nil {
+        let label = "Freeing up space for \(app.displayName)…"
+        activities[app.name] = .working(label: label, detail: nil)
+        do {
+          for try await line in engine.lines(["evict", app.name]) where !line.hasPrefix("@") {
+            activities[app.name] = .working(label: label, detail: Self.readable(line))
+          }
+          freedKB += app.localKB
+          freed += 1
+          activities[app.name] = nil
+        } catch {
+          self.error = error.localizedDescription
+          activities[app.name] = nil
+          break
+        }
+      }
+      if freed > 0 {
+        notice = "\(Bytes.text(kb: freedKB)) freed on this Mac. \(freed == 1 ? "The app is" : "The apps are") still on the drive."
+      }
+      await refresh()
+    }
+  }
+
+  func setCacheMax(_ value: String) async {
+    var changed = settings
+    changed.cacheMax = value
+    if await save(changed, keys: nil) {
+      notice = "The cache can now hold \(CacheSize.label(value)) on this Mac."
+    }
+  }
+
   func setKeepsWholeApp(_ keep: Bool, for app: DriveApp) {
     let label = keep ? "Keeping \(app.displayName) whole on this Mac…" : "Keeping only what \(app.displayName) reads…"
     perform(app.name, label: label, ["set", app.name, "cache", keep ? "all" : "read"])
@@ -303,8 +338,8 @@ final class DriveStore {
 }
 
 enum AppsInDriveHome {
-  static let url = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Application Support/apps-in-drive")
+  static let url = HomeFolder.url(
+    environment: ProcessInfo.processInfo.environment, userHome: FileManager.default.homeDirectoryForCurrentUser)
 
   static var script: URL {
     if let override = ProcessInfo.processInfo.environment["APPS_IN_DRIVE_BIN"] { return URL(fileURLWithPath: override) }

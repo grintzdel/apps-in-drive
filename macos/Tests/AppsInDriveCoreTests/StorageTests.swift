@@ -66,3 +66,17 @@ import Testing
     #expect(StorageLimit(app("A", localKB: 0, daysAgo: nil)) == .none)
   }
 }
+
+@Suite struct HomeFolderTests {
+  let user = URL(fileURLWithPath: "/Users/someone")
+
+  @Test func usesTheFolderTheEngineIsToldToUse() {
+    let url = HomeFolder.url(environment: ["APPS_IN_DRIVE_HOME": "/tmp/scratch/home"], userHome: user)
+    #expect(url.path == "/tmp/scratch/home")
+  }
+
+  @Test func defaultsToApplicationSupport() {
+    #expect(HomeFolder.url(environment: [:], userHome: user).path == "/Users/someone/Library/Application Support/apps-in-drive")
+    #expect(HomeFolder.url(environment: ["APPS_IN_DRIVE_HOME": ""], userHome: user).path.hasSuffix("Application Support/apps-in-drive"))
+  }
+}
