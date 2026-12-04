@@ -249,7 +249,7 @@ speed of the connection. Uploading the image with `pack` took 127 s.
 
 ```bash
 bin/apps-in-drive use r2:apps-in-drive             # an rclone remote as the drive ("use icloud" to go back)
-bin/apps-in-drive check                            # checks that the drive can be read and written
+bin/apps-in-drive check                            # checks that the drive can be read and written, and says why not
 bin/apps-in-drive pack ~/Applications/GoLand.app   # creates the image on the drive (the original is not touched)
 bin/apps-in-drive run goland                       # mounts the image and launches the app
 bin/apps-in-drive run goland --wait                # same, then unmounts once the app and its launcher quit
@@ -300,6 +300,9 @@ Other commands:
 - `unlock <name>` removes a write lock left by a Mac that is off or crashed, once it has not been refreshed for 15 min.
   A lock is never removed on its own.
 - `evict <name> --no-release` (iCloud) removes the bands from the Mac without restarting the iCloud Drive processes.
+- `check --porcelain` prints one line for the app: the kind (`ok`, `readonly`, `keys` refused, `nokeys` on this Mac,
+  `nobucket`, `unreachable`, `offline`, `error`), the time the listing took in ms, the number of app folders, and
+  rclone's last error line.
 - `stop` unmounts the rclone drives.
 - Several drives: `--drive <drive> use <remote:path>` adds a drive next to the main one, and `--drive <drive>` before
   any command runs it on that drive. A command on an app finds the app's drive on its own, so only `pack`, `list`,

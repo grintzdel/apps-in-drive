@@ -82,6 +82,7 @@ load_drive() {
   if [ "$DRIVE_ID" = main ] && [ -n "$ENV_CACHE_MAX" ]; then APPS_IN_DRIVE_CACHE_MAX=$ENV_CACHE_MAX; fi
   APPS_IN_DRIVE_CACHE_MAX=${APPS_IN_DRIVE_CACHE_MAX:-20G}
   RCLONE_READY=""
+  DRIVE_KEYS=""
 }
 
 APPS_IN_DRIVE_PARALLEL="${APPS_IN_DRIVE_PARALLEL:-16}"
@@ -128,7 +129,9 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive set <name> cache-limit <size | none>        keep at most this much of the app on this Mac (500M, 2G, 1.5G; rclone drives)
   apps-in-drive verify <name> [--deep [--against <App.app>]] checks the image against its checksums (--deep: app signature, or
                                                             every file against the installed copy when the signature is invalid)
-  apps-in-drive check                                       checks access to the drive
+  apps-in-drive check [--porcelain]                         checks access to the drive (--porcelain: kind, time in ms,
+                                                            apps, details; kinds: ok readonly keys nokeys nobucket
+                                                            unreachable offline error)
   apps-in-drive unlock <name>                               removes a write lock left by a Mac that is off or crashed
   apps-in-drive migrate                                     finishes moving the data of an older version to the current names
   apps-in-drive stop                                        unmounts the rclone drive
@@ -593,6 +596,8 @@ require_rclone() {
   else
     export "${prefix}_PROVIDER=Other" "${prefix}_REGION=$(drive_conf_get region)"
   fi
+  DRIVE_KEYS=""
+  if [ -n "$key" ] && [ -n "$secret" ]; then DRIVE_KEYS=1; fi
   [ -z "$key" ] || export "${prefix}_ACCESS_KEY_ID=$key"
   [ -z "$secret" ] || export "${prefix}_SECRET_ACCESS_KEY=$secret"
 }
@@ -2418,24 +2423,86 @@ cmd_drives() {
   esac
 }
 
+now_ms() { perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000'; }
+
+failure_kind() {
+  case $1 in
+    *InvalidAccessKeyId* | *SignatureDoesNotMatch* | *AccessDenied* | *"StatusCode: 401"* | *"StatusCode: 403"*) echo keys ;;
+    *"access_key_id not found"* | *"secret_access_key not found"*) echo nokeys ;;
+    *NoSuchBucket* | *"directory not found"* | *"StatusCode: 404"*) echo nobucket ;;
+    *"dial tcp"* | *"no such host"* | *"connection refused"* | *timeout* | *"network is unreachable"* | *"no route to host"*)
+      if route -n get default >/dev/null 2>&1; then echo unreachable; else echo offline; fi
+      ;;
+    *) echo error ;;
+  esac
+}
+
+failure_text() {
+  case $1 in
+    keys) printf 'the keys were refused by %s: check the access key and the secret' "$(drive_label)" ;;
+    nokeys) printf 'no keys for %s on this Mac: add them in the app or in the keychain' "$(drive_label)" ;;
+    nobucket) printf 'the bucket or folder of %s was not found: check its name' "$(drive_label)" ;;
+    unreachable) printf '%s does not answer: check the address and the network' "$(drive_label)" ;;
+    offline) printf 'this Mac is offline' ;;
+    readonly) printf 'read-only or write refused on %s: the key needs the Object Read & Write permission' "$(drive_label)" ;;
+    *) printf 'drive unreachable (%s): check the address, the bucket and the keys' "$(drive_label)" ;;
+  esac
+}
+
+check_report() {
+  if [ -n "$CHECK_PORCELAIN" ]; then
+    printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$(printf '%s' "$4" | tr '\t\n' '  ')"
+  elif [ "$1" = ok ]; then
+    printf 'Connection OK: read and write, %s app(s) on the drive\n' "$3"
+  else
+    die "$(failure_text "$1")"
+  fi
+}
+
 cmd_check() {
+  CHECK_PORCELAIN=""
+  [ "${1:-}" != --porcelain ] || CHECK_PORCELAIN=1
   if ! uses_rclone; then
-    [ -d "$APPS_IN_DRIVE_ROOT" ] || mkdir -p "$APPS_IN_DRIVE_ROOT" || die "iCloud folder unreachable: $APPS_IN_DRIVE_ROOT"
-    printf 'iCloud Drive accessible\n'
+    if [ -d "$APPS_IN_DRIVE_ROOT" ] || mkdir -p "$APPS_IN_DRIVE_ROOT" 2>/dev/null; then
+      if [ -n "$CHECK_PORCELAIN" ]; then check_report ok "" "$(find "$APPS_IN_DRIVE_ROOT" -mindepth 1 -maxdepth 1 -type d | count_lines)" ""
+      else printf 'iCloud Drive accessible\n'; fi
+      return 0
+    fi
+    [ -n "$CHECK_PORCELAIN" ] || die "iCloud folder unreachable: $APPS_IN_DRIVE_ROOT"
+    check_report nobucket "" "" "iCloud folder unreachable: $APPS_IN_DRIVE_ROOT"
     return 0
   fi
   require_rclone
-  local probe count
+  case $PROVIDER in
+    r2 | s3) [ -n "$DRIVE_KEYS" ] || { check_report nokeys "" "" ""; return 0; } ;;
+  esac
+  local probe count err start ms rc=0
+  err=$(mktemp)
+  start=$(now_ms)
+  count=$(rclone lsf --dirs-only --max-depth 1 --contimeout 5s --timeout 10s --low-level-retries 1 --retries 1 \
+    "$APPS_IN_DRIVE_REMOTE" 2>"$err" | count_lines) || rc=$?
+  ms=$(($(now_ms) - start))
+  if [ "$rc" != 0 ]; then
+    local detail
+    detail=$(grep -v '^ *$' "$err" | tail -n 1)
+    rm -f "$err"
+    check_report "$(failure_kind "$detail")" "$ms" "" "$detail"
+    return 0
+  fi
   probe=$(mktemp)
   printf 'apps-in-drive\n' >"$probe"
-  count=$(rclone lsf --dirs-only --max-depth 1 "$APPS_IN_DRIVE_REMOTE" 2>/dev/null | count_lines) ||
-    die "drive unreachable ($APPS_IN_DRIVE_REMOTE): check the address, the bucket and the keys"
-  rclone copyto "$probe" "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>/dev/null &&
-    [ "$(rclone cat "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>/dev/null)" = apps-in-drive ] &&
-    rclone deletefile "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>/dev/null ||
-    { rm -f "$probe"; die "read-only or write refused on $APPS_IN_DRIVE_REMOTE: the key needs the Object Read & Write permission"; }
-  rm -f "$probe"
-  printf 'Connection OK: read and write, %s app(s) on the drive\n' "$count"
+  if rclone copyto "$probe" "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>"$err" &&
+    [ "$(rclone cat "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>>"$err")" = apps-in-drive ] &&
+    rclone deletefile "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>>"$err"; then
+    rm -f "$probe" "$err"
+    check_report ok "$ms" "$count" ""
+  else
+    rm -f "$probe"
+    local detail
+    detail=$(grep -v '^ *$' "$err" | tail -n 1)
+    rm -f "$err"
+    check_report readonly "$ms" "$count" "$detail"
+  fi
 }
 
 storage_from() {
@@ -2540,7 +2607,7 @@ main() {
     use) cmd_use "$@"; return 0 ;;
     drives) cmd_drives "$@"; return 0 ;;
     stop) cmd_stop; return 0 ;;
-    check) cmd_check; return 0 ;;
+    check) cmd_check "$@"; return 0 ;;
     drive) cmd_drive "$@"; return 0 ;;
     migrate) cmd_migrate; return 0 ;;
     stats) cmd_stats "$@"; return 0 ;;
