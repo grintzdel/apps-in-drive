@@ -2484,7 +2484,7 @@ cmd_check() {
   ms=$(($(now_ms) - start))
   if [ "$rc" != 0 ]; then
     local detail
-    detail=$(grep -v '^ *$' "$err" | tail -n 1)
+    detail=$(grep -v '^ *$' "$err" | tail -n 1 || true)
     rm -f "$err"
     check_report "$(failure_kind "$detail")" "$ms" "" "$detail"
     return 0
@@ -2499,7 +2499,7 @@ cmd_check() {
   else
     rm -f "$probe"
     local detail
-    detail=$(grep -v '^ *$' "$err" | tail -n 1)
+    detail=$(grep -v '^ *$' "$err" | tail -n 1 || true)
     rm -f "$err"
     check_report readonly "$ms" "$count" "$detail"
   fi
