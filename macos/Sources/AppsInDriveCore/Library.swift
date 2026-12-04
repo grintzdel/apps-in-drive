@@ -1,0 +1,103 @@
+import Foundation
+
+public struct LibraryApp: Identifiable, Equatable, Sendable {
+  public enum Place: Equatable, Sendable { case mac, drive, both, moving }
+
+  public let name: String
+  public let installed: InstalledApp?
+  public let drive: DriveApp?
+  public let place: Place
+
+  public var id: String { drive.map { "drive:\($0.name)" } ?? "mac:\(installed?.url.path ?? name)" }
+
+  public var version: String { installed?.version ?? drive?.version ?? "" }
+
+  public var needsAttention: Bool {
+    guard let drive else { return false }
+    return drive.failedCheck != nil || drive.writeLock?.state == .abandoned
+      || LocalChanges.looksLikeAnUpdate(shadowKB: drive.shadowKB, isMounted: drive.isMounted)
+  }
+
+  public func isBusy(_ busy: Set<String>) -> Bool {
+    place == .moving || drive.map { busy.contains($0.name) } == true
+  }
+}
+
+public enum LibraryFilter: String, CaseIterable, Hashable, Sendable {
+  case all, drive, mac, progress, attention
+
+  public var title: String {
+    switch self {
+    case .all: "All"
+    case .drive: "On the drive"
+    case .mac: "On this Mac"
+    case .progress: "In progress"
+    case .attention: "Needs attention"
+    }
+  }
+}
+
+public enum LibrarySort: Equatable, Sendable {
+  case name
+  case sizeHere([URL: Int64])
+}
+
+public enum Library {
+  public static func items(
+    installed: [InstalledApp], driveApps: [DriveApp], moving: Set<String>, ownBundleID: String? = nil
+  ) -> [LibraryApp] {
+    var items: [LibraryApp] = []
+    var matched = Set<String>()
+    for app in installed where ownBundleID == nil || app.bundleID != ownBundleID {
+      if let copy = InstalledApps.driveCopy(of: app, in: driveApps) {
+        matched.insert(copy.name)
+        items.append(LibraryApp(name: app.name, installed: app, drive: copy, place: .both))
+      } else {
+        items.append(LibraryApp(name: app.name, installed: app, drive: nil, place: moving.contains(app.name) ? .moving : .mac))
+      }
+    }
+    for copy in driveApps where !matched.contains(copy.name) {
+      items.append(LibraryApp(name: copy.displayName, installed: nil, drive: copy, place: .drive))
+    }
+    return items.sorted(by: byName)
+  }
+
+  public static func matches(_ item: LibraryApp, _ filter: LibraryFilter, busy: Set<String>) -> Bool {
+    switch filter {
+    case .all: true
+    case .drive: item.place == .drive || item.place == .both
+    case .mac: item.place != .drive
+    case .progress: item.isBusy(busy)
+    case .attention: item.needsAttention
+    }
+  }
+
+  public static func counts(_ items: [LibraryApp], busy: Set<String>) -> [LibraryFilter: Int] {
+    Dictionary(uniqueKeysWithValues: LibraryFilter.allCases.map { filter in
+      (filter, items.filter { matches($0, filter, busy: busy) }.count)
+    })
+  }
+
+  public static func visible(
+    _ items: [LibraryApp], filter: LibraryFilter, query: String, sort: LibrarySort, busy: Set<String>
+  ) -> [LibraryApp] {
+    let query = query.trimmingCharacters(in: .whitespaces)
+    let shown = items.filter {
+      matches($0, filter, busy: busy) && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query))
+    }
+    switch sort {
+    case .name:
+      return shown.sorted(by: byName)
+    case .sizeHere(let sizes):
+      func here(_ item: LibraryApp) -> Int64 {
+        if let url = item.installed?.url { return sizes[url] ?? 0 }
+        return (item.drive?.localKB ?? 0) * 1024
+      }
+      return shown.sorted { here($0) != here($1) ? here($0) > here($1) : byName($0, $1) }
+    }
+  }
+
+  private static func byName(_ a: LibraryApp, _ b: LibraryApp) -> Bool {
+    a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
+  }
+}
