@@ -127,7 +127,7 @@ struct LibraryView: View {
   }
 
   private func moveBlocker(_ app: InstalledApp) -> String? {
-    if !drive.isConfigured { return "Set up the drive in Settings first." }
+    if !drive.isConfigured { return drive.hasNoDrive ? "Set up the drive first." : "Add the keys of the drive in Settings first." }
     if !drive.listLoaded { return "Available once the list of apps on the drive is read." }
     guard let size = macApps.sizes[app.url], let free = drive.summary.map({ $0.freeKB * 1024 }) else { return nil }
     let needed = size + 1_000_000_000
