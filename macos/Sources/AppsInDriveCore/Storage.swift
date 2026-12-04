@@ -1,0 +1,87 @@
+import Foundation
+
+public enum StorageSort: String, CaseIterable, Sendable {
+  case sizeHere, lastUsed, name
+
+  public var title: String {
+    switch self {
+    case .sizeHere: "Size on this Mac"
+    case .lastUsed: "Last used"
+    case .name: "Name"
+    }
+  }
+}
+
+public enum StorageLimit: Hashable, Sendable {
+  case none, atMost(Int64), wholeApp
+
+  public init(_ app: DriveApp) {
+    if app.keepsWholeApp {
+      self = .wholeApp
+    } else if let kb = app.cacheLimitKB {
+      self = .atMost(kb)
+    } else {
+      self = .none
+    }
+  }
+}
+
+public enum Storage {
+  public static let idleDays = 30
+  public static let worthFreeingKB: Int64 = 1_048_576
+
+  public static func sorted(_ apps: [DriveApp], by sort: StorageSort) -> [DriveApp] {
+    switch sort {
+    case .sizeHere:
+      return apps.sorted { $0.localKB != $1.localKB ? $0.localKB > $1.localKB : byName($0, $1) }
+    case .lastUsed:
+      return apps.sorted {
+        switch ($0.lastUsed, $1.lastUsed) {
+        case let (a?, b?) where a != b: a > b
+        case (.some, nil): true
+        case (nil, .some): false
+        default: $0.localKB > $1.localKB
+        }
+      }
+    case .name:
+      return apps.sorted(by: byName)
+    }
+  }
+
+  public static func idle(_ apps: [DriveApp], now: Date) -> [DriveApp] {
+    let limit = now.addingTimeInterval(-Double(idleDays) * 86_400)
+    return apps.filter { app in
+      guard let used = app.lastUsed else { return false }
+      return used <= limit && app.localKB > 0 && !app.isMounted
+    }
+  }
+
+  public static func worthFreeing(_ idle: [DriveApp]) -> Bool {
+    idle.reduce(0) { $0 + $1.localKB } >= worthFreeingKB
+  }
+
+  public static func nearlyFull(usedBytes: Int64, limitBytes: Int64) -> Bool {
+    limitBytes > 0 && Double(usedBytes) >= Double(limitBytes) * 0.9
+  }
+
+  public static func lastUsedText(
+    _ date: Date?, now: Date, calendar: Calendar = .current, locale: Locale = .current
+  ) -> String {
+    guard let date else { return "Not on this Mac yet" }
+    if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+    if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
+      return "Yesterday"
+    }
+    let formatter = DateFormatter()
+    formatter.calendar = calendar
+    formatter.timeZone = calendar.timeZone
+    formatter.locale = locale
+    let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
+    formatter.setLocalizedDateFormatFromTemplate(sameYear ? "MMMMd" : "MMMMdyyyy")
+    return formatter.string(from: date)
+  }
+
+  private static func byName(_ a: DriveApp, _ b: DriveApp) -> Bool {
+    a.displayName.localizedStandardCompare(b.displayName) == .orderedAscending
+  }
+}
