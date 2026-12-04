@@ -4,7 +4,7 @@ import AppsInDriveUI
 import SwiftUI
 
 enum Pane: Hashable {
-  case library, settings
+  case library, storage, settings
 }
 
 struct ContentView: View {
@@ -19,6 +19,19 @@ struct ContentView: View {
       List(selection: $pane) {
         Label("Library", systemImage: "square.grid.2x2").tag(Pane.library)
           .badge(attentionCount)
+        Label {
+          HStack {
+            Text("Storage")
+            if cacheNearlyFull {
+              Spacer()
+              Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.warning)
+                .accessibilityLabel("The cache is nearly full")
+            }
+          }
+        } icon: {
+          Image(systemName: "chart.pie")
+        }
+        .tag(Pane.storage)
         Label("Settings", systemImage: "gearshape").tag(Pane.settings)
       }
       .navigationSplitViewColumnWidth(210)
@@ -85,6 +98,11 @@ struct ContentView: View {
       message: { Text(drive.error ?? "") })
   }
 
+  private var cacheNearlyFull: Bool {
+    guard let summary = drive.summary, summary.kind != "icloud" else { return false }
+    return Storage.nearlyFull(usedBytes: summary.cacheKB * 1024, limitBytes: CacheSize.bytes(summary.cacheMax))
+  }
+
   private var attentionCount: Int {
     Library.items(installed: macApps.apps, driveApps: drive.apps, moving: []).filter(\.needsAttention).count
   }
@@ -97,6 +115,8 @@ struct ContentView: View {
         onMove: { moving = $0 },
         onRemoveOriginal: { uninstalling = Uninstall(app: $0, copy: $1) },
         onOpenSettings: { pane = .settings })
+    case .storage:
+      StorageView(drive: drive)
     case .settings:
       SettingsView(
         settings: drive.settings,
