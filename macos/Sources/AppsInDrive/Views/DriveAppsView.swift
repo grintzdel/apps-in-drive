@@ -7,6 +7,7 @@ struct DriveAppRow: View {
   let app: DriveApp
   var original: InstalledApp?
   var onRemoveOriginal: () -> Void = {}
+  var onShowDetails: () -> Void = {}
   let activity: Activity?
   let icon: NSImage?
   let onLaunch: () -> Void
@@ -126,10 +127,11 @@ struct DriveAppRow: View {
         }
       }
       Menu {
+        Button("Show details", action: onShowDetails)
         if original != nil {
           Button("Open", action: onLaunch)
-          Divider()
         }
+        Divider()
         Button(app.hasFingerprint ? "Check the image on the drive" : "Full check (reads the whole app)…",
           action: onVerify)
           .disabled(app.isMounted)
@@ -166,6 +168,9 @@ struct DriveAppRow: View {
       .disabled(activity != nil)
     }
     .padding(.vertical, Spacing.s)
+    .contentShape(Rectangle())
+    .onTapGesture(perform: onShowDetails)
+    .accessibilityAction(named: "Show details", onShowDetails)
     .confirmationDialog(
       "Roll \(app.displayName) back to its previous version?", isPresented: $confirmingRollback, titleVisibility: .visible
     ) {

@@ -29,4 +29,12 @@ public enum StorageCost {
     if usd < 0.01 { return "under \(0.01.formatted(format))/month on \(rate.name)" }
     return "≈ \(usd.formatted(format))/month on \(rate.name)"
   }
+
+  public static func appText(storage: String?, kb: Int64, locale: Locale = .current) -> String? {
+    guard let storage, let rate = rates[storage] else { return nil }
+    let usd = Double(kb) * 1024 / 1_000_000_000 * rate.usdPerGBMonth
+    let format = FloatingPointFormatStyle<Double>.Currency(code: "USD", locale: locale).precision(.fractionLength(2))
+    if usd < 0.01 { return "under \(0.01.formatted(format))/month" }
+    return "≈ \(usd.formatted(format))/month"
+  }
 }

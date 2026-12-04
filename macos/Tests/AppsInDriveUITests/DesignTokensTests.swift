@@ -98,6 +98,8 @@ import Testing
     (.checked, "checkmark.seal.fill", .verified, .verifiedSoft),
     (.attention, "exclamationmark.triangle.fill", .warning, .warningSoft),
     (.failed, "xmark.octagon.fill", .error, .errorSoft),
+    (.inUse, "circle.inset.filled", .inkMuted, .surfaceAlt),
+    (.locked, "lock.fill", .inkMuted, .surfaceAlt),
   ])
   func pairsASymbolAndAGroundWithEachKind(kind: BannerKind, symbol: String, color: PaletteToken, ground: PaletteToken) {
     #expect(kind.symbol == symbol)

@@ -12,6 +12,8 @@ struct LibraryView: View {
   @AppStorage("libraryFilter") private var filter: LibraryFilter = .all
   @AppStorage("librarySortBySize") private var sortBySize = false
   @State private var query = ""
+  @State private var detail: String?
+  @State private var returnTo: String?
 
   private var moving: [String: (MoveProgress, String?)] {
     var found: [String: (MoveProgress, String?)] = [:]
@@ -27,6 +29,20 @@ struct LibraryView: View {
   }
 
   var body: some View {
+    if let name = detail {
+      AppDetailView(
+        drive: drive, name: name, original: items.first { $0.drive?.name == name }?.installed,
+        onBack: {
+          returnTo = "drive:\(name)"
+          detail = nil
+        },
+        onRemoveOriginal: onRemoveOriginal)
+    } else {
+      library
+    }
+  }
+
+  @ViewBuilder private var library: some View {
     let items = items
     let counts = Library.counts(items, busy: busy)
     let shown = Library.visible(
@@ -34,8 +50,15 @@ struct LibraryView: View {
     VStack(spacing: 0) {
       chips(counts)
       Divider()
-      List(shown) { item in row(item) }
-        .overlay { emptyState(shown.isEmpty, total: items.count) }
+      ScrollViewReader { proxy in
+        List(shown) { item in row(item) }
+          .overlay { emptyState(shown.isEmpty, total: items.count) }
+          .onAppear {
+            guard let id = returnTo else { return }
+            returnTo = nil
+            proxy.scrollTo(id, anchor: .center)
+          }
+      }
     }
     .navigationTitle("Library")
     .searchable(text: $query, placement: .toolbar, prompt: "Search apps")
@@ -116,6 +139,7 @@ struct LibraryView: View {
     DriveAppRow(
       app: app, original: original,
       onRemoveOriginal: { if let original { onRemoveOriginal(original, app) } },
+      onShowDetails: { detail = app.name },
       activity: drive.activities[app.name], icon: drive.icon(for: app),
       onLaunch: { drive.launch(app) }, onEject: { drive.eject(app) }, onEvict: { drive.evict(app) },
       onUpdate: { drive.update(app) },

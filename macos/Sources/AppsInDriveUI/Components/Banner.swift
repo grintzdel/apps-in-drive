@@ -1,7 +1,7 @@
 import SwiftUI
 
 public enum BannerKind: Sendable {
-  case done, checked, attention, failed
+  case done, checked, attention, failed, inUse, locked
 
   public var symbol: String {
     switch self {
@@ -9,12 +9,14 @@ public enum BannerKind: Sendable {
     case .checked: "checkmark.seal.fill"
     case .attention: "exclamationmark.triangle.fill"
     case .failed: "xmark.octagon.fill"
+    case .inUse: "circle.inset.filled"
+    case .locked: "lock.fill"
     }
   }
 
   public var tone: Tone {
     switch self {
-    case .done: .neutral
+    case .done, .inUse, .locked: .neutral
     case .checked: .verified
     case .attention: .warning
     case .failed: .error
