@@ -382,8 +382,8 @@ check "set refuses a negative cache limit" fails "$BIN" set hello-world cache-li
 check "the refusal of a cache limit says how to write one" \
   sh -c '"$0" set hello-world cache-limit lots 2>&1 | grep -qF "cache-limit <size | none>"' "$BIN"
 check "the usage of set names the cache limit" sh -c '"$0" set hello-world nothing 2>&1 | grep -qF "cache-limit"' "$BIN"
-check "porcelain list gives 22 fields, the cache limit in the 17th, empty by default" \
-  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "22|"
+check "porcelain list gives 24 fields, the cache limit in the 17th, empty by default" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "24|"
 check "porcelain list gives no previous version before any update" test -z "$(field 20)"
 check "status says nothing about a previous version before any update" \
   sh -c '! "$0" status hello-world | grep -q previous' "$BIN"
@@ -776,10 +776,12 @@ if [ "$BACKEND" = rclone ]; then
   "$BIN" mount second >/dev/null
   "$BIN" eject second >/dev/null
   check "the cache of an app shrinks later while another app is mounted" test -f "$APPS_IN_DRIVE_HOME/state/second.shrink"
+  check "porcelain list says a shrink waits for the app" test "$(field_of second 24)" = 1
   check "a pending shrink leaves the cache untouched meanwhile" test "$(cached_bands second)" -gt 0
   "$BIN" eject hello-world >/dev/null
   check "ejecting the last app applies the pending shrink" test "$(cached_bands second)" = 0
   check "no shrink stays pending once applied" fails test -e "$APPS_IN_DRIVE_HOME/state/second.shrink"
+  check "porcelain list says no shrink waits once applied" test "$(field_of second 24)" = 0
   check "an app still reads correctly after a shrink" \
     sh -c 'm=$("$0" mount second) && cmp -s "$1" "$m/Second.app/Contents/Resources/blob.bin"' "$BIN" "$SRC/Contents/Resources/blob.bin"
   "$BIN" eject second >/dev/null 2>&1
@@ -1011,6 +1013,9 @@ check "the usage names the rollback command" sh -c '"$0" help | grep -qF "rollba
 SESSIONS="$APPS_IN_DRIVE_HOME/state/tally.sessions"
 session() { sed -n "$1p" "$SESSIONS" | cut -f"$2"; }
 last_session() { tail -n 1 "$SESSIONS" | cut -f"$1"; }
+session_end() {
+  date -u -r $(($(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$(session "$1" 1)" +%s) + $(printf '%.0f' "$(session "$1" 5)"))) +%Y-%m-%dT%H:%M:%SZ
+}
 session_fields() { sed -n "$1p" "$SESSIONS" | awk -F'\t' '{ print NF }'; }
 is_seconds() { printf '%s\n' "$1" | grep -qxE '[0-9]+(\.[0-9]+)?'; }
 is_kb() { printf '%s\n' "$1" | grep -qxE '[0-9]+'; }
@@ -1037,8 +1042,9 @@ codesign --force --deep -s - "$WORK/src5/Hello World.app" >/dev/null 2>&1
 
 "$BIN" pack "$WORK/src5/Hello World.app" --name tally --band-mb 1 >/dev/null 2>&1
 check "an app never launched on this Mac has no session history" fails test -e "$SESSIONS"
-check "porcelain list gives 22 fields, the last launch empty before any session" \
-  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "tally" { print NF }')|$(field_of tally 18)$(field_of tally 19)" = "22|"
+check "porcelain list gives 24 fields, the last launch and last use empty before any session" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "tally" { print NF }')|$(field_of tally 18)$(field_of tally 19)$(field_of tally 23)" = "24|"
+check "porcelain list gives no pending shrink for an app never opened" test "$(field_of tally 24)" = 0
 check "stats says when no session is recorded yet" sh -c '"$0" stats tally 2>&1 | grep -qi "no session"' "$BIN"
 APPS_IN_DRIVE_OPEN="$WORK/slow-open" "$BIN" run tally --wait >/dev/null 2>&1
 check "a session launched with run --wait leaves one line in the history" test "$(wc -l <"$SESSIONS" | tr -d ' ')" = 1
@@ -1053,12 +1059,15 @@ if [ "$BACKEND" = rclone ]; then
 fi
 check "porcelain list gives the launch time of the last session" test "$(field_of tally 18)" = "$(session 1 4)"
 check "porcelain list gives what the last session downloaded" test "$(field_of tally 19)" = "$(session 1 6)"
+check "porcelain list gives when the app was last used: the end of its last session" \
+  test "$(field_of tally 23)" = "$(session_end 1)"
 
 "$BIN" mount tally >/dev/null
 "$BIN" eject tally >/dev/null 2>&1
 check "a mount alone is recorded too" well_formed 2
 check "a mount alone has no launch time" test -z "$(session 2 4)"
 check "a mount alone is recorded as a normal session" test "$(session 2 2)" = normal
+check "a mount alone counts as a use" test "$(field_of tally 23)" = "$(session_end 2)"
 check "porcelain list keeps the launch time of the last launched session" test "$(field_of tally 18)" = "$(session 1 4)"
 tally_sums=$(cat "$(stored_dir tally)/image.md5")
 "$BIN" mount tally --writable --discard-shadow >/dev/null
@@ -1076,6 +1085,8 @@ if [ "$BACKEND" = rclone ]; then
   "$BIN" set tally cache all >/dev/null
   "$BIN" prefetch tally >/dev/null 2>&1
   check "a full download is recorded as a prefetch" test "$(last_session 2)" = prefetch
+  check "a full download does not count as a use" \
+    test "$(field_of tally 23)" = "$(session_end $(($(wc -l <"$SESSIONS") - 1)))"
   check "a prefetch line has no mount or launch time" test -z "$(last_session 3)$(last_session 4)"
   check "a prefetch records what it downloaded" test "$(last_session 6)" -gt 10000
   APPS_IN_DRIVE_OPEN=true "$BIN" run tally --wait >/dev/null 2>&1
@@ -1468,5 +1479,23 @@ if [ "$BACKEND" = rclone ]; then
   check "removing a drive deletes its settings and cache on this Mac" fails test -e "$APPS_IN_DRIVE_HOME/drives/empty"
   check "removing a drive leaves what is stored on it" test -d "$WORK/remote-c"
 fi
+"$BIN" pack "$SRC" --name doomed --band-mb 1 >/dev/null
+"$BIN" link doomed "$WORK/Doomed.app" >/dev/null
+"$BIN" mount doomed >/dev/null
+check "remove refuses while the app is mounted on this Mac" fails "$BIN" remove doomed
+check "the refusal says to quit it first" sh -c '"$0" remove doomed 2>&1 | grep -q "quit it"' "$BIN"
+"$BIN" eject doomed >/dev/null
+foreign_lock "$(stored_dir doomed)/write.lock" "$(utc_now)"
+check "remove refuses while another Mac writes the app" fails "$BIN" remove doomed
+check "a refused remove leaves the app on the drive" test -f "$(stored_dir doomed)/apps-in-drive.conf"
+rm -f "$(stored_dir doomed)/write.lock"
+check "remove deletes the app from the drive" "$BIN" remove doomed
+check "nothing of the removed app is left on the drive" fails test -e "$(stored_dir doomed)"
+check "the removed app leaves the list" fails sh -c '"$0" list --porcelain | cut -f1 | grep -qx doomed' "$BIN"
+check "remove deletes the app's state on this Mac" \
+  fails sh -c 'ls "$0"/state | grep -q "^doomed\."' "$APPS_IN_DRIVE_HOME"
+check "remove deletes the link to the app" fails test -L "$WORK/Doomed.app"
+check "the other apps stay on the drive" test -f "$(stored_dir hello-world)/apps-in-drive.conf"
+check "remove refuses an app that is not on the drive" fails "$BIN" remove doomed
 check "unknown app is reported" fails "$BIN" mount nope
 echo "$pass checks passed"
