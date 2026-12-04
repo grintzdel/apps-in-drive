@@ -67,9 +67,15 @@ public enum OtherDrive: Equatable, Sendable {
 
 public enum DriveMove {
   public static func targets(from current: String, drives: [DriveInfo], unreachable: Set<String>) -> [DriveMoveTarget] {
-    drives.filter { $0.id != current }.map {
-      DriveMoveTarget(drive: $0, reason: unreachable.contains($0.id) ? "Does not answer" : nil)
-    }
+    packTargets(drives: drives.filter { $0.id != current }, unreachable: unreachable)
+  }
+
+  public static func packTargets(drives: [DriveInfo], unreachable: Set<String>) -> [DriveMoveTarget] {
+    drives.map { DriveMoveTarget(drive: $0, reason: unreachable.contains($0.id) ? "Does not answer" : nil) }
+  }
+
+  public static func firstChoice(_ targets: [DriveMoveTarget]) -> String? {
+    targets.first { $0.reason == nil }?.drive.id
   }
 
   public static func blocker(_ app: DriveApp, targets: [DriveMoveTarget]) -> String? {

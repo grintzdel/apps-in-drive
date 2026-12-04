@@ -7,10 +7,12 @@ struct MoveSheet: View {
   let app: InstalledApp
   let sizeBytes: Int64?
   let driveApps: [DriveApp]
+  var targets: [DriveMoveTarget] = []
   let onCancel: () -> Void
-  let onConfirm: (String, URL?) -> Void
+  let onConfirm: (String, URL?, String) -> Void
   @State private var name = ""
   @State private var launcher: URL?
+  @State private var target: String?
 
   var body: some View {
     ConfirmationSheet(
@@ -18,6 +20,15 @@ struct MoveSheet: View {
       subtitle: sizeBytes.map { "\(Bytes.text($0)) to upload" } ?? "Calculating size"
     ) {
       Form {
+        if targets.count > 1 {
+          Picker("Drive", selection: $target) {
+            ForEach(targets, id: \.drive.id) { item in
+              Text(item.reason.map { "\(item.drive.displayName) · \($0)" } ?? item.drive.displayName)
+                .tag(Optional(item.drive.id))
+                .selectionDisabled(item.reason != nil)
+            }
+          }
+        }
         TextField("Name on the drive", text: $name)
         if let problem = InstalledApps.nameProblem(name, driveApps: driveApps), !name.isEmpty {
           Label {
@@ -41,12 +52,17 @@ struct MoveSheet: View {
     } footer: {
       Spacer()
       Button("Cancel", role: .cancel, action: onCancel)
-      Button("Move") { onConfirm(name, launcher) }
+      Button("Move") { onConfirm(name, launcher, target ?? DriveInfo.mainID) }
         .buttonStyle(.borderedProminent)
         .keyboardShortcut(.defaultAction)
-        .disabled(sizeBytes == nil || InstalledApps.nameProblem(name, driveApps: driveApps) != nil)
+        .disabled(
+          sizeBytes == nil || InstalledApps.nameProblem(name, driveApps: driveApps) != nil
+            || (targets.count > 1 && target == nil))
     }
-    .onAppear { name = Slug.make(app.url.lastPathComponent) }
+    .onAppear {
+      name = Slug.make(app.url.lastPathComponent)
+      target = DriveMove.firstChoice(targets)
+    }
   }
 }
 

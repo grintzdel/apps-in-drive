@@ -41,7 +41,7 @@ struct RelocateSheet: View {
     }
     .onAppear {
       if progress == nil { drive.forgetFinishedMove(of: app) }
-      target = targets.first { $0.reason == nil }?.drive.id
+      target = DriveMove.firstChoice(targets)
     }
   }
 

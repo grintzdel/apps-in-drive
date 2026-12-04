@@ -304,7 +304,7 @@ final class DriveStore {
     return image
   }
 
-  func move(_ app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?) {
+  func move(_ app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?, to target: String = DriveInfo.mainID) {
     let key = "move:\(name)"
     guard activities[key] == nil else { return }
     guard listLoaded else {
@@ -343,14 +343,16 @@ final class DriveStore {
     Task {
       defer { watcher.cancel() }
       do {
-        for try await line in engine.lines(["pack", app.url.path, "--name", name]) {
+        let drivePrefix = target == DriveInfo.mainID ? [] : ["--drive", target]
+        for try await line in engine.lines(drivePrefix + ["pack", app.url.path, "--name", name]) {
           if case .moving(let current, _, _) = activities[key] { progress = current }
           progress.read(line)
           activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
         }
         if let launcher { _ = try await engine.output(["set", name, "launch", launcher.path]) }
-        notice = "\(app.name) is on the drive and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"."
-        finish(key, app: app.name, title: "\(app.name) is on the drive",
+        let place = hasSeveralDrives ? drives.first { $0.id == target }?.displayName ?? target : "the drive"
+        notice = "\(app.name) is on \(place) and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"."
+        finish(key, app: app.name, title: "\(app.name) is on \(place)",
           text: "Its image is checked. You can uninstall it from this Mac.", outcome: .done)
       } catch {
         self.error = "Moving \(app.name): \(error.localizedDescription)"

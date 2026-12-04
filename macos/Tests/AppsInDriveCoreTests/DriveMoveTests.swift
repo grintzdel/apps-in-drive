@@ -153,3 +153,22 @@ private func drive(_ id: String, _ name: String? = nil) -> DriveInfo {
     #expect(task.fraction == 0.25)
   }
 }
+
+@Suite struct PackTargetTests {
+  @Test func everyDriveCanTakeANewAppUnlessItDoesNotAnswer() {
+    let targets = DriveMove.packTargets(drives: [drive("main"), drive("nas"), drive("old")], unreachable: ["old"])
+    #expect(targets.map(\.drive.id) == ["main", "nas", "old"])
+    #expect(targets.map(\.reason) == [nil, nil, "Does not answer"])
+  }
+
+  @Test func theMainDriveIsTheFirstChoice() {
+    let targets = DriveMove.packTargets(drives: [drive("main"), drive("nas")], unreachable: [])
+    #expect(DriveMove.firstChoice(targets) == "main")
+  }
+
+  @Test func whenTheMainDriveDoesNotAnswerTheNextOneIsChosen() {
+    let targets = DriveMove.packTargets(drives: [drive("main"), drive("nas")], unreachable: ["main"])
+    #expect(DriveMove.firstChoice(targets) == "nas")
+    #expect(DriveMove.firstChoice(DriveMove.packTargets(drives: [drive("main")], unreachable: ["main"])) == nil)
+  }
+}
