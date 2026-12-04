@@ -110,7 +110,11 @@ struct AppDetailView: View {
           }
         }
         Label {
-          Text("On \(driveLabel)\(app.launcher.map { " · Opens with \(appName($0))" } ?? "")")
+          if let launcher = app.launcher {
+            Text("On \(driveLabel) · Opens with \(appName(launcher))")
+          } else {
+            Text("On \(driveLabel)")
+          }
         } icon: {
           Image(systemName: isICloud ? "icloud" : "externaldrive").foregroundStyle(Palette.drive)
         }

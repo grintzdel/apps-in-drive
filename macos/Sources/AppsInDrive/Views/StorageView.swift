@@ -195,9 +195,15 @@ struct StorageView: View {
     let names = ListFormatter.localizedString(byJoining: idle.map(\.displayName))
     return HStack(spacing: Spacing.m) {
       Image(systemName: "clock").foregroundStyle(Palette.inkMuted)
-      Text("\(names) \(idle.count == 1 ? "has" : "have") not been used for \(Storage.idleDays) days and keep \(Bytes.text(kb: kb)) on this Mac.")
-        .frame(maxWidth: .infinity, alignment: .leading)
-      Button("Free up \(idle.count == 1 ? "1 app" : "\(idle.count) apps")…") { freeingIdle = true }
+      Group {
+        if idle.count == 1 {
+          Text("\(names) has not been used for \(Storage.idleDays) days and keeps \(Bytes.text(kb: kb)) on this Mac.")
+        } else {
+          Text("\(names) have not been used for \(Storage.idleDays) days and keep \(Bytes.text(kb: kb)) on this Mac.")
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      Button(idle.count == 1 ? "Free up 1 app…" : "Free up \(idle.count) apps…") { freeingIdle = true }
     }
     .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.m)
     .background(Palette.surfaceAlt, in: RoundedRectangle(cornerRadius: Radius.l))
