@@ -43,7 +43,7 @@ struct LibraryView: View {
   }
 
   @ViewBuilder private var library: some View {
-    let items = items
+    let items = nav.driveFilter.map { id in items.filter { $0.drive?.drive == id } } ?? items
     let counts = Library.counts(items, busy: busy)
     let shown = Library.visible(
       items, filter: filter, query: query, sort: sortBySize ? .sizeHere(macApps.sizes) : .name, busy: busy,
@@ -74,28 +74,24 @@ struct LibraryView: View {
     .navigationTitle("Library")
     .searchable(text: $query, placement: .toolbar, prompt: "Search apps")
     .toolbar {
-      if drive.hasSeveralDrives {
-        Picker("Drive", selection: driveChoice) {
-          Text("All drives").tag(String?.none)
-          ForEach(drive.drives) { Text($0.displayName).tag(String?.some($0.id)) }
+      ToolbarItem {
+        Picker("Sort by", selection: $sortBySize) {
+          Text("Name").tag(false)
+          Text("Size on this Mac").tag(true)
         }
         .pickerStyle(.menu)
         .fixedSize()
       }
-      Picker("Sort by", selection: $sortBySize) {
-        Text("Name").tag(false)
-        Text("Size on this Mac").tag(true)
-      }
-      .pickerStyle(.menu)
-      .fixedSize()
-      Button {
-        Task {
-          async let driveRead: Void = drive.refresh()
-          async let macScan: Void = macApps.reload()
-          _ = await (driveRead, macScan)
+      ToolbarItem {
+        Button {
+          Task {
+            async let driveRead: Void = drive.refresh()
+            async let macScan: Void = macApps.reload()
+            _ = await (driveRead, macScan)
+          }
+        } label: {
+          Label("Refresh", systemImage: "arrow.clockwise")
         }
-      } label: {
-        Label("Refresh", systemImage: "arrow.clockwise")
       }
     }
   }
@@ -122,12 +118,23 @@ struct LibraryView: View {
   }
 
   private func chips(_ counts: [LibraryFilter: Int]) -> some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: Spacing.s) {
-        ForEach(LibraryFilter.allCases, id: \.self) { chip($0, count: counts[$0] ?? 0) }
+    HStack(spacing: Spacing.s) {
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack(spacing: Spacing.s) {
+          ForEach(LibraryFilter.allCases, id: \.self) { chip($0, count: counts[$0] ?? 0) }
+        }
+        .padding(.leading, Spacing.xl)
+        .padding(.vertical, Spacing.s)
       }
-      .padding(.horizontal, Spacing.xl)
-      .padding(.vertical, Spacing.s)
+      if drive.hasSeveralDrives {
+        Picker("Drive", selection: driveChoice) {
+          Text("All drives").tag(String?.none)
+          ForEach(drive.drives) { Text($0.displayName).tag(String?.some($0.id)) }
+        }
+        .pickerStyle(.menu)
+        .fixedSize()
+        .padding(.trailing, Spacing.xl)
+      }
     }
   }
 
