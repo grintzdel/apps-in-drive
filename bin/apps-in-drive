@@ -718,7 +718,7 @@ force_nfs_listing_refresh() {
   local dir=${1:-$APPS_IN_DRIVE_ROOT} sock rel=
   sock=$(drive_socket)
   [ "$dir" = "$APPS_IN_DRIVE_ROOT" ] || rel="dir=${dir#"$APPS_IN_DRIVE_ROOT"/}"
-  if [ -S "$sock" ]; then rclone rc --unix-socket "$sock" vfs/forget $rel >/dev/null 2>&1 || true; fi
+  if [ -S "$sock" ]; then rclone rc --unix-socket "$sock" vfs/refresh $rel >/dev/null 2>&1 || true; fi
   mkdir "$dir/.apps-in-drive-refresh" 2>/dev/null && rmdir "$dir/.apps-in-drive-refresh" 2>/dev/null || true
 }
 
