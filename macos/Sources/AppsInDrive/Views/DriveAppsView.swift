@@ -3,70 +3,10 @@ import AppKit
 import AppsInDriveUI
 import SwiftUI
 
-struct DriveAppsView: View {
-  let apps: [DriveApp]
-  let isLoading: Bool
-  let activities: [String: Activity]
-  let icon: (DriveApp) -> NSImage?
-  let onLaunch: (DriveApp) -> Void
-  let onEject: (DriveApp) -> Void
-  let onEvict: (DriveApp) -> Void
-  let onUpdate: (DriveApp) -> Void
-  let onVerify: (DriveApp) -> Void
-  let onKeepWhole: (DriveApp, Bool) -> Void
-  let limitsCache: Bool
-  let onCacheLimit: (DriveApp, Int64?) -> Void
-  let onRollback: (DriveApp) -> Void
-  let onKeepChanges: (DriveApp) -> Void
-  let onChooseLauncher: (DriveApp) -> Void
-  let onClearLauncher: (DriveApp) -> Void
-  let onAddApps: () -> Void
-
-  private var moves: [(String, Activity)] {
-    activities.filter { $0.key.hasPrefix("move:") }.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
-  }
-
-  var body: some View {
-    List {
-      ForEach(moves, id: \.0) { _, activity in
-        if case .moving(let progress, let appName, let detail) = activity {
-          HStack(alignment: .top, spacing: Spacing.m) {
-            AppIcon(image: nil)
-            StepProgress(StepProgressModel(progress: progress, appName: appName), detail: detail)
-          }
-          .padding(.vertical, Spacing.m)
-        }
-      }
-      ForEach(apps) { app in
-        DriveAppRow(
-          app: app, activity: activities[app.name], icon: icon(app),
-          onLaunch: { onLaunch(app) }, onEject: { onEject(app) }, onEvict: { onEvict(app) },
-          onUpdate: { onUpdate(app) }, onVerify: { onVerify(app) }, onKeepWhole: { onKeepWhole(app, $0) },
-          limitsCache: limitsCache, onCacheLimit: { onCacheLimit(app, $0) },
-          onRollback: { onRollback(app) },
-          onKeepChanges: { onKeepChanges(app) },
-          onChooseLauncher: { onChooseLauncher(app) },
-          onClearLauncher: { onClearLauncher(app) })
-      }
-    }
-    .overlay {
-      if isLoading && apps.isEmpty {
-        ProgressView("Reading the drive…")
-      } else if apps.isEmpty && moves.isEmpty {
-        ContentUnavailableView {
-          Label("No app on the drive", systemImage: "externaldrive")
-        } description: {
-          Text("Move an app from \"On this Mac\" to free up space.")
-        } actions: {
-          Button("See the apps on this Mac", action: onAddApps)
-        }
-      }
-    }
-  }
-}
-
 struct DriveAppRow: View {
   let app: DriveApp
+  var original: InstalledApp?
+  var onRemoveOriginal: () -> Void = {}
   let activity: Activity?
   let icon: NSImage?
   let onLaunch: () -> Void
@@ -99,9 +39,14 @@ struct DriveAppRow: View {
     HStack(alignment: .top, spacing: Spacing.m) {
       AppIcon(image: icon)
       VStack(alignment: .leading, spacing: Spacing.xs) {
-        HStack {
-          Text(app.displayName).font(.headline)
+        HStack(spacing: Spacing.s) {
+          Text(original?.name ?? app.displayName).font(.headline)
           Text(app.version).foregroundStyle(Palette.inkMuted)
+          if original != nil {
+            StatusBadge(word: "On both", symbol: "square.on.square", tone: .drive)
+          } else {
+            StatusBadge(.onDrive)
+          }
           if app.keepsWholeApp {
             StatusBadge(.keptOnMac, detail: "The whole app stays in the cache on this Mac")
           }
@@ -114,6 +59,23 @@ struct DriveAppRow: View {
         }
         Text("\(Bytes.text(kb: app.driveKB)) on the drive · \(Bytes.text(kb: app.localKB)) on this Mac\(lastLaunch)")
           .font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
+        if original != nil, app.failedCheck == nil {
+          if let checked = app.lastCheck {
+            Label {
+              Text("Copy checked on the drive on \(CheckDate.text(checked)). The original can go.")
+            } icon: {
+              Image(systemName: "checkmark.seal.fill").foregroundStyle(Palette.verified)
+            }
+            .font(.callout)
+          } else {
+            Label {
+              Text("Copy not checked yet. Check it before removing the original.")
+            } icon: {
+              Image(systemName: "circle.dotted").foregroundStyle(Palette.inkMuted)
+            }
+            .font(.callout).foregroundStyle(Palette.inkMuted)
+          }
+        }
         if let launcher = app.launcher {
           Text("Opens with \(URL(fileURLWithPath: launcher).deletingPathExtension().lastPathComponent)")
             .font(.caption).foregroundStyle(Palette.inkMuted)
@@ -149,11 +111,25 @@ struct DriveAppRow: View {
         }
         .disabled(true)
       case .none:
-        Button(action: onLaunch) { Label("Launch", systemImage: "play.fill") }
-          .buttonStyle(.bordered)
-          .disabled(activity != nil)
+        if original == nil {
+          Button(action: onLaunch) { Label("Open", systemImage: "play.fill") }
+            .buttonStyle(.borderedProminent)
+            .disabled(activity != nil)
+        } else if app.lastCheck != nil && app.failedCheck == nil {
+          Button("Remove the original…", action: onRemoveOriginal)
+            .buttonStyle(.bordered)
+            .disabled(activity != nil)
+        } else {
+          Button("Check the copy", action: onVerify)
+            .buttonStyle(.bordered)
+            .disabled(activity != nil || app.isMounted)
+        }
       }
       Menu {
+        if original != nil {
+          Button("Open", action: onLaunch)
+          Divider()
+        }
         Button(app.hasFingerprint ? "Check the image on the drive" : "Full check (reads the whole app)…",
           action: onVerify)
           .disabled(app.isMounted)
