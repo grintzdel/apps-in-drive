@@ -12,7 +12,7 @@ struct DriveHealthSection: View {
     Section {
       Grid(alignment: .leading, horizontalSpacing: Spacing.m, verticalSpacing: Spacing.s) {
         GridRow {
-          ForEach(["Drive", "Reachable", "Read and write", "Space used", "On this Mac", "Per month"], id: \.self) {
+          ForEach([String(localized: "Drive"), String(localized: "Reachable"), String(localized: "Read and write"), String(localized: "Space used"), String(localized: "On this Mac"), String(localized: "Per month")], id: \.self) {
             Text($0).font(.caption).foregroundStyle(Palette.inkMuted)
           }
         }
@@ -23,8 +23,10 @@ struct DriveHealthSection: View {
             Label(row.name, systemImage: row.symbol).fontWeight(selected == row.id ? .semibold : .regular)
               .accessibilityElement(children: .ignore)
               .accessibilityLabel(
-                "\(row.name): \(row.reachable), \(row.readWrite), \(Bytes.text(kb: row.usedKB)) used, "
-                  + "\(Bytes.text(kb: row.localKB)) on this Mac, \(cost(row).text)")
+                String(
+                  localized:
+                    "\(row.name): \(row.reachable), \(row.readWrite), \(Bytes.text(kb: row.usedKB)) used, \(Bytes.text(kb: row.localKB)) on this Mac, \(cost(row).text)"
+                ))
               .accessibilityAddTraits(selected == row.id ? [.isButton, .isSelected] : .isButton)
               .accessibilityAction { selected = row.id }
             Group {
@@ -89,8 +91,8 @@ struct DriveHealthSection: View {
   }
 
   private var checkedText: String {
-    guard let at = drive.healthCheckedAt else { return drive.checkingHealth ? "" : "Not checked yet" }
-    return "Checked \(at.formatted(.relative(presentation: .named)))"
+    guard let at = drive.healthCheckedAt else { return drive.checkingHealth ? "" : String(localized: "Not checked yet") }
+    return String(localized: "Checked \(at.formatted(.relative(presentation: .named)))")
   }
 
   private func cost(_ row: DriveHealthRow) -> DriveCost {

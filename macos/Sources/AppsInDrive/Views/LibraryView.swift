@@ -125,8 +125,9 @@ struct LibraryView: View {
       let names = drive.apps(on: first.id).map(\.displayName).joined(separator: ", ")
       Banner(
         .failed,
-        message: "\(first.displayName) does not answer"
-          + (names.isEmpty ? "." : ", so \(names) cannot open.") + " Your other drives work.",
+        message: names.isEmpty
+          ? String(localized: "\(first.displayName) does not answer. Your other drives work.")
+          : String(localized: "\(first.displayName) does not answer, so \(names) cannot open. Your other drives work."),
         details: detail
       ) {
         Button("Try again") { Task { await drive.refresh() } }

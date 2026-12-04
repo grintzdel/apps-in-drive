@@ -10,10 +10,10 @@ public struct StepProgressModel: Equatable, Sendable {
 
     public var accessibilityLabel: String {
       let state = switch state {
-      case .done: "done"
-      case .current: "in progress"
-      case .later: "not started"
-      case .stopped: "stopped"
+      case .done: String(localized: "done")
+      case .current: String(localized: "in progress")
+      case .later: String(localized: "not started")
+      case .stopped: String(localized: "stopped")
       }
       return "\(title), \(state)"
     }
@@ -28,17 +28,17 @@ public struct StepProgressModel: Equatable, Sendable {
 
   public init(progress: MoveProgress, appName: String, stopped: Bool = false) {
     self.init(
-      title: stopped ? "Moving \(appName) stopped" : "Moving \(appName) to the drive",
+      title: stopped ? String(localized: "Moving \(appName) stopped") : String(localized: "Moving \(appName) to the drive"),
       stepTitles: MoveProgress.Step.allCases.map(\.title), current: progress.step.number, stopped: stopped,
       fraction: progress.fraction,
       numbers: progress.transfer.map {
-        "\(Bytes.text($0.doneBytes)) of \(Bytes.text($0.totalBytes)) · \(TimeLeft.text(seconds: $0.secondsLeft))"
+        String(localized: "\(Bytes.text($0.doneBytes)) of \(Bytes.text($0.totalBytes)) · \(TimeLeft.text(seconds: $0.secondsLeft))")
       })
   }
 
   public init(move: DriveMoveProgress, stopped: Bool = false) {
     self.init(
-      title: stopped ? "Moving \(move.appName) stopped" : "Moving \(move.appName) to \(move.to)",
+      title: stopped ? String(localized: "Moving \(move.appName) stopped") : String(localized: "Moving \(move.appName) to \(move.to)"),
       stepTitles: DriveMoveProgress.Step.allCases.map(move.title), current: move.step.number, stopped: stopped,
       fraction: move.fraction, numbers: nil)
   }
@@ -46,7 +46,7 @@ public struct StepProgressModel: Equatable, Sendable {
   private init(title: String, stepTitles: [String], current: Int, stopped: Bool, fraction: Double?, numbers: String?) {
     self.title = title
     self.stopped = stopped
-    stepLine = "Step \(current) of \(stepTitles.count) · \(stepTitles[current - 1])"
+    stepLine = String(localized: "Step \(current) of \(stepTitles.count) · \(stepTitles[current - 1])")
     steps = stepTitles.enumerated().map { index, title in
       let number = index + 1
       let state: State = number < current ? .done : number == current ? (stopped ? .stopped : .current) : .later

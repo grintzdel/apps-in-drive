@@ -21,11 +21,11 @@ struct RemoveDriveSheet: View {
   var body: some View {
     ConfirmationSheet(
       icon: NSImage(systemSymbolName: info.symbol, accessibilityDescription: nil),
-      title: "Remove \(info.displayName) from Apps in Drive",
+      title: String(localized: "Remove \(info.displayName) from Apps in Drive"),
       subtitle: subtitle
     ) {
       VStack(alignment: .leading, spacing: Spacing.m) {
-        note("Its keys are deleted from the keychain of this Mac. What happens to the apps on it?")
+        note(String(localized: "Its keys are deleted from the keychain of this Mac. What happens to the apps on it?"))
         Form {
           Section {
             ForEach(apps) { app in
@@ -64,7 +64,7 @@ struct RemoveDriveSheet: View {
     } footer: {
       Spacer()
       Button("Cancel", role: .cancel, action: onClose)
-      Button(choice?.confirmTitle(appCount: apps.count) ?? "Remove Drive", role: choice == .delete ? .destructive : nil) {
+      Button(choice?.confirmTitle(appCount: apps.count) ?? String(localized: "Remove Drive"), role: choice == .delete ? .destructive : nil) {
         confirm()
       }
       .buttonStyle(.borderedProminent)
@@ -78,8 +78,8 @@ struct RemoveDriveSheet: View {
 
   private var subtitle: String {
     let kb = apps.reduce(Int64(0)) { $0 + $1.driveKB + ($1.previousVersionKB ?? 0) }
-    let count = apps.count == 1 ? "1 app" : "\(apps.count) apps"
-    return "\(count), \(Bytes.text(kb: kb)) on the drive"
+    let count = apps.count == 1 ? String(localized: "1 app") : String(localized: "\(apps.count) apps")
+    return String(localized: "\(count), \(Bytes.text(kb: kb)) on the drive")
   }
 
   private func confirm() {

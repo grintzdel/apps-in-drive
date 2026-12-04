@@ -96,28 +96,33 @@ public enum NotificationRule {
 
 public enum ActivityTime {
   public static func took(_ outcome: FinishedTask.Outcome, seconds: Int) -> String {
-    (outcome == .done ? "took " : "after ") + duration(seconds)
+    outcome == .done ? String(localized: "took \(duration(seconds))") : String(localized: "after \(duration(seconds))")
   }
 
   static func duration(_ seconds: Int) -> String {
-    if seconds < 60 { return "under 1 min" }
+    if seconds < 60 { return String(localized: "under 1 min") }
     let minutes = Int((Double(seconds) / 60).rounded())
-    if minutes < 60 { return "\(minutes) min" }
+    if minutes < 60 { return String(localized: "\(minutes) min") }
     let hours = minutes / 60, rest = minutes % 60
-    return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
+    return rest == 0 ? String(localized: "\(hours) h") : String(localized: "\(hours) h \(rest) min")
   }
 }
 
 public enum LaunchActivity {
   public static func title(app: String, label: String?) -> String {
-    isFirstLaunch(label) ? "First launch of \(app)" : "Opening \(app)"
+    isFirstLaunch(label) ? String(localized: "First launch of \(app)") : String(localized: "Opening \(app)")
   }
 
   public static func finished(app: String, label: String?, bytes: Int64) -> (title: String, text: String) {
     if isFirstLaunch(label) {
-      return ("\(app) opened for the first time", "All \(Bytes.text(bytes)) are on this Mac and it is open.")
+      return (
+        String(localized: "\(app) opened for the first time"),
+        String(localized: "All \(Bytes.text(bytes)) are on this Mac and it is open.")
+      )
     }
-    return ("\(app) is open", "What it reads first is on this Mac (\(Bytes.text(bytes))).")
+    return (
+      String(localized: "\(app) is open"), String(localized: "What it reads first is on this Mac (\(Bytes.text(bytes))).")
+    )
   }
 
   public static func isFirstLaunch(_ label: String?) -> Bool { label?.hasPrefix("First launch") ?? false }
@@ -125,15 +130,15 @@ public enum LaunchActivity {
 
 public enum ActivityButtonText {
   public static func text(seconds: Int?, running: Bool) -> String {
-    guard running else { return "Activity" }
-    guard seconds != nil else { return "estimating…" }
-    let text = TimeLeft.text(seconds: seconds)
-    return text.hasSuffix(" left") ? String(text.dropLast(" left".count)) : text
+    guard running else { return String(localized: "Activity") }
+    guard let seconds else { return String(localized: "estimating…") }
+    return TimeLeft.span(seconds: seconds)
   }
 }
 
 public enum TransferSpeed {
   public static func text(bytesPerSecond: Double) -> String {
-    String(format: "%.1f MB/s", bytesPerSecond / 1_000_000)
+    let value = String(format: "%.1f", bytesPerSecond / 1_000_000)
+    return String(localized: "\(value) MB/s")
   }
 }

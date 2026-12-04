@@ -15,7 +15,7 @@ public struct StorageGauge: View {
       HStack(spacing: Spacing.s) {
         Text(model.value).font(.headline).foregroundStyle(Palette.ink).monospacedDigit().fixedSize()
         if model.keptDoNotFit {
-          StatusBadge(word: "Kept apps do not fit", symbol: "exclamationmark.triangle.fill", tone: .warning)
+          StatusBadge(word: String(localized: "Kept apps do not fit"), symbol: "exclamationmark.triangle.fill", tone: .warning)
         }
       }
       ProgressView(value: model.fraction ?? 0)

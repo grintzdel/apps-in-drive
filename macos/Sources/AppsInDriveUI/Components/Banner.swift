@@ -55,7 +55,7 @@ public struct Banner<Actions: View>: View {
         HStack(spacing: Spacing.s) {
           actions
           if details != nil {
-            Button(showsDetails ? "Hide details" : "Details") { showsDetails.toggle() }
+            Button(showsDetails ? String(localized: "Hide details") : String(localized: "Details")) { showsDetails.toggle() }
           }
         }
         .buttonStyle(.bordered)

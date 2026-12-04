@@ -29,10 +29,10 @@ public struct DriveInfo: Equatable, Identifiable, Sendable {
     guard id == Self.mainID else { return id }
     switch provider {
     case "r2": return "Cloudflare R2"
-    case "s3": return "S3 storage"
+    case "s3": return String(localized: "S3 storage")
     case "icloud": return "iCloud Drive"
     default:
-      guard let colon = location.firstIndex(of: ":"), !location.hasPrefix("/") else { return "rclone remote" }
+      guard let colon = location.firstIndex(of: ":"), !location.hasPrefix("/") else { return String(localized: "rclone remote") }
       return String(location[..<colon])
     }
   }
@@ -84,18 +84,18 @@ public enum DriveScan {
 
 public enum SizesLine {
   public static func text(for app: DriveApp, driveName: String?, isUnreachable: Bool = false) -> String {
-    let here = "\(Bytes.text(kb: app.localKB)) on this Mac"
+    let here = String(localized: "\(Bytes.text(kb: app.localKB)) on this Mac")
     if isUnreachable, let driveName {
-      return "\(driveName) does not answer · \(Bytes.text(kb: app.driveKB)) · \(here)"
+      return String(localized: "\(driveName) does not answer · \(Bytes.text(kb: app.driveKB)) · \(here)")
     }
-    return "\(Bytes.text(kb: app.driveKB)) on \(driveName ?? "the drive") · \(here)"
+    return String(localized: "\(Bytes.text(kb: app.driveKB)) on \(driveName ?? String(localized: "the drive")) · \(here)")
   }
 }
 
 public enum TimeLimit {
   public struct Exceeded: LocalizedError, Sendable {
     public let seconds: Double
-    public var errorDescription: String? { "No answer after \(Int(seconds)) seconds" }
+    public var errorDescription: String? { String(localized: "No answer after \(Int(seconds)) seconds") }
   }
 
   public static func run<T: Sendable>(
@@ -135,17 +135,17 @@ public enum DriveRemovalChoice: String, CaseIterable, Identifiable, Sendable {
 
   public var title: String {
     switch self {
-    case .move: "Move them to another drive first"
-    case .keep: "Keep them in the bucket"
-    case .delete: "Delete them from the bucket"
+    case .move: String(localized: "Move them to another drive first")
+    case .keep: String(localized: "Keep them in the bucket")
+    case .delete: String(localized: "Delete them from the bucket")
     }
   }
 
   public var note: String {
     switch self {
-    case .move: "Each app is copied, checked and switched to the drive you choose. The drive is removed once they are all there."
-    case .keep: "This Mac forgets them, and they stay on the drive. Adding the drive again brings them back."
-    case .delete: "They are deleted from the drive, for every Mac. This cannot be undone."
+    case .move: String(localized: "Each app is copied, checked and switched to the drive you choose. The drive is removed once they are all there.")
+    case .keep: String(localized: "This Mac forgets them, and they stay on the drive. Adding the drive again brings them back.")
+    case .delete: String(localized: "They are deleted from the drive, for every Mac. This cannot be undone.")
     }
   }
 
@@ -158,18 +158,20 @@ public enum DriveRemovalChoice: String, CaseIterable, Identifiable, Sendable {
   }
 
   public func confirmTitle(appCount: Int) -> String {
-    let apps = appCount == 1 ? "1 App" : "\(appCount) Apps"
-    switch self {
-    case .move: return "Move \(apps) and Remove"
-    case .keep: return "Remove Drive"
-    case .delete: return "Delete \(apps) and Remove"
+    switch (self, appCount) {
+    case (.keep, _): String(localized: "Remove Drive")
+    case (.move, 1): String(localized: "Move 1 App and Remove")
+    case (.move, _): String(localized: "Move \(appCount) Apps and Remove")
+    case (.delete, 1): String(localized: "Delete 1 App and Remove")
+    case (.delete, _): String(localized: "Delete \(appCount) Apps and Remove")
     }
   }
 }
 
 public enum DriveRemoval {
   public static func blocker(id: String) -> String? {
-    id == DriveInfo.mainID ? "The main drive cannot be removed. Set up another one in its place instead." : nil
+    id == DriveInfo.mainID
+      ? String(localized: "The main drive cannot be removed. Set up another one in its place instead.") : nil
   }
 
   public static func confirmBlocker(
@@ -177,16 +179,16 @@ public enum DriveRemoval {
   ) -> String? {
     let open = apps.filter(\.isMounted).map(\.displayName)
     if let last = open.last {
-      let names = open.count == 1 ? last : open.dropLast().joined(separator: ", ") + " and " + last
-      return "Quit \(names) first."
+      let names = open.count == 1 ? last : String(localized: "\(open.dropLast().joined(separator: ", ")) and \(last)")
+      return String(localized: "Quit \(names) first.")
     }
-    guard let choice else { return "Choose what happens to its apps." }
+    guard let choice else { return String(localized: "Choose what happens to its apps.") }
     if choice != .delete, let changed = apps.first(where: { $0.shadowKB > 0 }) {
-      return "Put the changes \(changed.displayName) made on this Mac on the drive first, or roll them back."
+      return String(localized: "Put the changes \(changed.displayName) made on this Mac on the drive first, or roll them back.")
     }
     guard choice == .move else { return nil }
-    if !targets.contains(where: { $0.reason == nil }) { return "No other drive answers." }
-    return target == nil ? "Choose a drive." : nil
+    if !targets.contains(where: { $0.reason == nil }) { return String(localized: "No other drive answers.") }
+    return target == nil ? String(localized: "Choose a drive.") : nil
   }
 }
 
@@ -196,16 +198,19 @@ extension CheckReport {
   public var summary: String {
     switch kind {
     case "ok":
-      let apps = appCount.map { $0 == 0 ? "no apps yet" : $0 == 1 ? "1 app" : "\($0) apps" }
-      let parts = ["read and write", apps, milliseconds.map { "answered in \($0) ms" }].compactMap { $0 }
-      return "Connected: " + parts.joined(separator: ", ")
-    case "readonly": return "Read only: the keys cannot write"
-    case "keys": return "Keys refused"
-    case "nokeys": return "No keys on this Mac"
-    case "nobucket": return "Bucket not found"
-    case "unreachable": return "Does not answer"
-    case "offline": return "This Mac is offline"
-    default: return detail.isEmpty ? "The test stopped" : detail
+      let apps = appCount.map {
+        $0 == 0 ? String(localized: "no apps yet") : $0 == 1 ? String(localized: "1 app") : String(localized: "\($0) apps")
+      }
+      let answered = milliseconds.map { String(localized: "answered in \($0) ms") }
+      let parts = [String(localized: "read and write"), apps, answered].compactMap { $0 }.joined(separator: ", ")
+      return String(localized: "Connected: \(parts)")
+    case "readonly": return String(localized: "Read only: the keys cannot write")
+    case "keys": return String(localized: "Keys refused")
+    case "nokeys": return String(localized: "No keys on this Mac")
+    case "nobucket": return String(localized: "Bucket not found")
+    case "unreachable": return String(localized: "Does not answer")
+    case "offline": return String(localized: "This Mac is offline")
+    default: return detail.isEmpty ? String(localized: "The test stopped") : detail
     }
   }
 }

@@ -7,8 +7,8 @@ public enum Provider: String, CaseIterable, Identifiable, Sendable {
   public var label: String {
     switch self {
     case .r2: "Cloudflare R2"
-    case .s3: "Other S3 storage"
-    case .rclone: "Existing rclone remote"
+    case .s3: String(localized: "Other S3 storage")
+    case .rclone: String(localized: "Existing rclone remote")
     case .icloud: "iCloud Drive"
     }
   }

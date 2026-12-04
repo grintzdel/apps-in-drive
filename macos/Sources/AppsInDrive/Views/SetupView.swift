@@ -107,11 +107,11 @@ struct SetupView: View {
 
   private func stateWord(_ state: RowState) -> String {
     switch state {
-    case .done: "done"
-    case .now: "current step"
-    case .failed: "failed"
-    case .todo: "not started"
-    case .skipped: "not needed"
+    case .done: String(localized: "done")
+    case .now: String(localized: "current step")
+    case .failed: String(localized: "failed")
+    case .todo: String(localized: "not started")
+    case .skipped: String(localized: "not needed")
     }
   }
 
@@ -142,13 +142,13 @@ struct SetupView: View {
         .background(Palette.driveSoft, in: RoundedRectangle(cornerRadius: 14))
         .accessibilityHidden(true)
       heading(
-        "Run big apps from a drive",
-        "Apps in Drive keeps apps such as games on a storage service you choose. Only what an app reads comes to this Mac, so a 40 GB game can take 6 GB here.")
-      fact("cloud", "A place for your apps",
-        "An account with a storage service, Cloudflare R2 for example, or iCloud Drive. Setting up R2 takes about 10 minutes.")
-      fact("key", "Its keys, kept in the keychain", "Apps in Drive tests them before it saves anything.")
-      fact("laptopcomputer", "Nothing removed from this Mac",
-        "Apps stay installed here until you uninstall them yourself, once their copy on the drive is checked.")
+        String(localized: "Run big apps from a drive"),
+        String(localized: "Apps in Drive keeps apps such as games on a storage service you choose. Only what an app reads comes to this Mac, so a 40 GB game can take 6 GB here."))
+      fact("cloud", String(localized: "A place for your apps"),
+        String(localized: "An account with a storage service, Cloudflare R2 for example, or iCloud Drive. Setting up R2 takes about 10 minutes."))
+      fact("key", String(localized: "Its keys, kept in the keychain"), String(localized: "Apps in Drive tests them before it saves anything."))
+      fact("laptopcomputer", String(localized: "Nothing removed from this Mac"),
+        String(localized: "Apps stay installed here until you uninstall them yourself, once their copy on the drive is checked."))
       Text("Using Apps in Drive on another Mac already? Choose the same place and keys: its apps show up after the test.")
         .font(.callout).foregroundStyle(Palette.inkMuted)
     }
@@ -168,8 +168,8 @@ struct SetupView: View {
   private var place: some View {
     VStack(alignment: .leading, spacing: Spacing.m) {
       heading(
-        "Where should your apps live?",
-        "Pick the service that stores the apps. Each one shows what your library would cost per month to store there.")
+        String(localized: "Where should your apps live?"),
+        String(localized: "Pick the service that stores the apps. Each one shows what your library would cost per month to store there."))
       HStack(spacing: Spacing.s) {
         Picker("Library size", selection: $libraryGB) {
           ForEach([20, 60, 150, 500], id: \.self) { Text("\($0) GB").tag($0) }
@@ -223,12 +223,12 @@ struct SetupView: View {
   private var keys: some View {
     VStack(alignment: .leading, spacing: Spacing.m) {
       heading(keysTitle, draft.needsKeys
-        ? "Apps in Drive needs a bucket of its own and a key that can read and write it."
-        : "Apps in Drive needs a folder of its own on the remote, which it can read and write.")
+        ? String(localized: "Apps in Drive needs a bucket of its own and a key that can read and write it.")
+        : String(localized: "Apps in Drive needs a folder of its own on the remote, which it can read and write."))
       if let flagged {
         Banner(.failed, message: flagged == .bucket
-          ? "Correct the bucket name, or create the bucket, then continue: the test runs again."
-          : "Enter keys that work for the bucket \(draft.bucketShown), then continue: the test runs again.")
+          ? String(localized: "Correct the bucket name, or create the bucket, then continue: the test runs again.")
+          : String(localized: "Enter keys that work for the bucket \(draft.bucketShown), then continue: the test runs again."))
       }
       SetupHelp(place: draft.place)
       Form {
@@ -243,7 +243,7 @@ struct SetupView: View {
             TextField(draft.place == .b2 ? "keyID" : "Access Key ID", text: $draft.accessKeyID)
               .fieldError(flagged == .keys ? keyError : nil)
             SecureField(draft.place == .b2 ? "applicationKey" : "Secret Access Key", text: $draft.secretAccessKey)
-              .fieldError(flagged == .keys ? "Copy it again with the Access Key ID." : nil)
+              .fieldError(flagged == .keys ? String(localized: "Copy it again with the Access Key ID.") : nil)
           } header: {
             Text("Access keys")
           } footer: {
@@ -263,26 +263,26 @@ struct SetupView: View {
 
   private var keysTitle: String {
     switch draft.place {
-    case .other: draft.usesRcloneRemote ? "Your rclone remote" : "Your S3 storage"
-    default: "Keys for \(draft.place.name)"
+    case .other: draft.usesRcloneRemote ? String(localized: "Your rclone remote") : String(localized: "Your S3 storage")
+    default: String(localized: "Keys for \(draft.place.name)")
     }
   }
 
   private var keyError: String {
     report?.kind == "readonly"
-      ? "This key cannot write. Enter the keys of a token with Object Read & Write."
-      : "Refused by \(draft.company). Copy it again."
+      ? String(localized: "This key cannot write. Enter the keys of a token with Object Read & Write.")
+      : String(localized: "Refused by \(draft.company). Copy it again.")
   }
 
   @ViewBuilder private var whereFields: some View {
-    let bucketError = flagged == .bucket ? "No bucket with this name. Create it, or correct the name." : nil
+    let bucketError = flagged == .bucket ? String(localized: "No bucket with this name. Create it, or correct the name.") : nil
     switch draft.place {
     case .r2:
       TextField("S3 address", text: $draft.r2Address, prompt: Text("https://….r2.cloudflarestorage.com/apps-in-drive"))
         .fieldError(
           !draft.r2Address.isEmpty && R2Address.parse(draft.r2Address) == nil
-            ? "Paste the S3 address of the bucket, or the Account ID alone." : nil,
-          caption: "Or the Account ID alone. The bucket is read from the address.")
+            ? String(localized: "Paste the S3 address of the bucket, or the Account ID alone.") : nil,
+          caption: String(localized: "Or the Account ID alone. The bucket is read from the address."))
       if R2Address.parse(draft.r2Address)?.bucket == nil {
         TextField("Bucket", text: $draft.bucket).fieldError(bucketError)
       }
@@ -306,7 +306,7 @@ struct SetupView: View {
       .pickerStyle(.segmented)
       if draft.usesRcloneRemote {
         TextField("Remote and folder", text: $draft.remote, prompt: Text("nas:apps-in-drive"))
-          .fieldError(bucketError, caption: "Set up with rclone config. Google Drive, Dropbox and OneDrive limit requests and are not tested.")
+          .fieldError(bucketError, caption: String(localized: "Set up with rclone config. Google Drive, Dropbox and OneDrive limit requests and are not tested."))
       } else {
         TextField("Address (endpoint)", text: $draft.endpoint, prompt: Text("https://s3.fr-par.scw.cloud"))
         TextField("Region", text: $draft.region, prompt: Text("fr-par"))
@@ -320,20 +320,20 @@ struct SetupView: View {
   private var icloudTradeOffs: some View {
     VStack(alignment: .leading, spacing: Spacing.m) {
       heading(
-        "Before you choose iCloud Drive",
-        "iCloud Drive works with no account to create. It suits apps you open now and then. For games opened every day, Cloudflare R2 is faster and more predictable.")
+        String(localized: "Before you choose iCloud Drive"),
+        String(localized: "iCloud Drive works with no account to create. It suits apps you open now and then. For games opened every day, Cloudflare R2 is faster and more predictable."))
       VStack(spacing: 0) {
-        tradeOff("clock", Palette.warning, "Speed varies a lot",
-          "iCloud sends the parts of an app one at a time. In testing, a 2.4 GB launch took 33 s one morning and 18 min the afternoon of the same day.")
+        tradeOff("clock", Palette.warning, String(localized: "Speed varies a lot"),
+          String(localized: "iCloud sends the parts of an app one at a time. In testing, a 2.4 GB launch took 33 s one morning and 18 min the afternoon of the same day."))
         Divider()
-        tradeOff("laptopcomputer", Palette.inkMuted, "macOS decides what stays on this Mac",
-          "There is no limit to set: macOS keeps or removes downloaded parts on its own, and freed space shows up when it chooses.")
+        tradeOff("laptopcomputer", Palette.inkMuted, String(localized: "macOS decides what stays on this Mac"),
+          String(localized: "There is no limit to set: macOS keeps or removes downloaded parts on its own, and freed space shows up when it chooses."))
         Divider()
-        tradeOff("icloud", Palette.inkMuted, "Space in your iCloud plan",
-          "A \(libraryGB) GB library needs \(libraryGB) GB free in your iCloud plan. Apps in Drive cannot read how much is left: see System Settings, then your name, then iCloud.")
+        tradeOff("icloud", Palette.inkMuted, String(localized: "Space in your iCloud plan"),
+          String(localized: "A \(libraryGB) GB library needs \(libraryGB) GB free in your iCloud plan. Apps in Drive cannot read how much is left: see System Settings, then your name, then iCloud."))
         Divider()
-        tradeOff("checkmark.circle", Palette.verified, "Nothing to install, no keys",
-          "The apps go in the apps-in-drive folder of iCloud Drive.")
+        tradeOff("checkmark.circle", Palette.verified, String(localized: "Nothing to install, no keys"),
+          String(localized: "The apps go in the apps-in-drive folder of iCloud Drive."))
       }
       .background(.background, in: RoundedRectangle(cornerRadius: Radius.l))
       .overlay(RoundedRectangle(cornerRadius: Radius.l).strokeBorder(Palette.line))
@@ -363,8 +363,8 @@ struct SetupView: View {
   private var test: some View {
     VStack(alignment: .leading, spacing: Spacing.m) {
       heading(
-        "Connection test",
-        "Apps in Drive checks \(draft.place == .icloud ? "iCloud Drive" : draft.place == .other && draft.usesRcloneRemote ? draft.bucketShown : "\(draft.serviceName) · \(draft.bucketShown)") with the values you typed, before it saves them.")
+        String(localized: "Connection test"),
+        String(localized: "Apps in Drive checks \(draft.place == .icloud ? "iCloud Drive" : draft.place == .other && draft.usesRcloneRemote ? draft.bucketShown : "\(draft.serviceName) · \(draft.bucketShown)") with the values you typed, before it saves them."))
       VStack(spacing: 0) {
         let results = report.map { SetupTest.results(checks: checks, report: $0, place: draft.place) }
         ForEach(Array(checks.enumerated()), id: \.offset) { index, check in
@@ -376,8 +376,8 @@ struct SetupView: View {
       .overlay(RoundedRectangle(cornerRadius: Radius.l).strokeBorder(Palette.line))
       if testPassed && saved {
         Banner(.done, message: draft.place == .icloud
-          ? "iCloud Drive works from this Mac. The setting is saved."
-          : "\(serviceTitle) works from this Mac. \(draft.needsKeys ? "The settings are saved, and the keys are in the keychain." : "The settings are saved.")")
+          ? String(localized: "iCloud Drive works from this Mac. The setting is saved.")
+          : String(localized: "\(serviceTitle) works from this Mac. \(draft.needsKeys ? String(localized: "The settings are saved, and the keys are in the keychain.") : String(localized: "The settings are saved."))"))
         Button("Run the test again", systemImage: "arrow.clockwise") { Task { await runTest() } }
           .buttonStyle(.link).controlSize(.small)
       }
@@ -418,14 +418,14 @@ struct SetupView: View {
     .padding(.vertical, Spacing.s + 2)
     .background(result?.state == .failed ? Palette.errorSoft : .clear)
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("\(title), \(result.map { stateWord($0.state) } ?? (testing && index == 0 ? "in progress" : "not started"))")
+    .accessibilityLabel("\(title), \(result.map { stateWord($0.state) } ?? (testing && index == 0 ? String(localized: "in progress") : String(localized: "not started")))")
   }
 
   private func stateWord(_ state: SetupCheckResult.State) -> String {
     switch state {
-    case .passed: "passed"
-    case .failed: "failed"
-    case .notRun: "not run"
+    case .passed: String(localized: "passed")
+    case .failed: String(localized: "failed")
+    case .notRun: String(localized: "not run")
     }
   }
 
@@ -498,8 +498,8 @@ struct SetupView: View {
     let freeGB = Int((drive.summary?.freeKB ?? 0) * 1024 / 1_000_000_000)
     return VStack(alignment: .leading, spacing: Spacing.m) {
       heading(
-        "How much space may Apps in Drive use on this Mac?",
-        "The parts an app reads stay on this Mac so it opens fast next time. Apps in Drive never keeps more than this. When it is full, the parts read longest ago leave first.")
+        String(localized: "How much space may Apps in Drive use on this Mac?"),
+        String(localized: "The parts an app reads stay on this Mac so it opens fast next time. Apps in Drive never keeps more than this. When it is full, the parts read longest ago leave first."))
       Text("**\(freeGB) GB** free on this Mac").monospacedDigit()
       VStack(spacing: Spacing.xs + 2) {
         ForEach(SetupSpace.choicesGB, id: \.self) { gb in
@@ -537,7 +537,7 @@ struct SetupView: View {
                 .background(Palette.surfaceAlt, in: Capsule())
             }
           }
-          Text(allowed ? SetupSpace.text(gb) : "Leaves less than \(SetupSpace.keepFreeGB) GB free on this Mac.")
+          Text(allowed ? SetupSpace.text(gb) : String(localized: "Leaves less than \(SetupSpace.keepFreeGB) GB free on this Mac."))
             .font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
         }
         Spacer(minLength: 0)
@@ -566,8 +566,16 @@ struct SetupView: View {
     if !drive.apps.isEmpty && !movesAnother {
       VStack(alignment: .leading, spacing: Spacing.m) {
         heading(
-          "Your drive already holds apps",
-          "They were moved from another Mac. They open here from the library. The first launch on this Mac downloads what macOS checks\(draft.place == .icloud ? "" : ", up to the \(chosenSpace) GB set on the last screen").")
+          String(localized: "Your drive already holds apps"),
+          draft.place == .icloud
+            ? String(
+              localized:
+                "They were moved from another Mac. They open here from the library. The first launch on this Mac downloads what macOS checks."
+            )
+            : String(
+              localized:
+                "They were moved from another Mac. They open here from the library. The first launch on this Mac downloads what macOS checks, up to the \(chosenSpace) GB set on the last screen."
+            ))
         VStack(spacing: 0) {
           ForEach(Array(drive.apps.enumerated()), id: \.element.id) { index, app in
             if index > 0 { Divider() }
@@ -592,7 +600,7 @@ struct SetupView: View {
 
   private var chooseApp: some View {
     VStack(alignment: .leading, spacing: Spacing.m) {
-      heading("Choose the first app to move", "The largest apps on this Mac, with what is known about running them from a drive.")
+      heading(String(localized: "Choose the first app to move"), String(localized: "The largest apps on this Mac, with what is known about running them from a drive."))
       if suggestions.isEmpty {
         Text(macApps.isScanning || macApps.sizes.count < macApps.apps.count
           ? "Measuring the apps on this Mac…" : "No app of 1 GB or more on this Mac. This Mac in the library lists them all.")
@@ -649,8 +657,8 @@ struct SetupView: View {
     let upload = FirstApp.uploadText(bytes: item.bytes, bytesPerSecond: report?.uploadBytesPerSecond)
     let kb = item.bytes / 1024
     let cost = draft.place == .icloud
-      ? "Uses \(Bytes.text(item.bytes)) of your iCloud plan"
-      : StorageCost.text(storage: drive.summary?.storage, kb: kb) ?? "Depends on the service"
+      ? String(localized: "Uses \(Bytes.text(item.bytes)) of your iCloud plan")
+      : StorageCost.text(storage: drive.summary?.storage, kb: kb) ?? String(localized: "Depends on the service")
     let riot = item.compatibility.opensWithRiotClient && riotClient != nil
     return VStack(alignment: .leading, spacing: Spacing.s) {
       Text("What happens to \(item.app.name)").font(.headline)
@@ -713,7 +721,7 @@ struct SetupView: View {
     }
     let freeBytes = (drive.summary?.freeKB ?? 0) * 1024
     if freeBytes > 0 && item.bytes > freeBytes {
-      return "This Mac has \(Bytes.text(freeBytes)) free: the copy needs \(Bytes.text(item.bytes)). Free some space, or choose a smaller app."
+      return String(localized: "This Mac has \(Bytes.text(freeBytes)) free: the copy needs \(Bytes.text(item.bytes)). Free some space, or choose a smaller app.")
     }
     return nil
   }
@@ -752,7 +760,7 @@ struct SetupView: View {
     case .firstApp:
       if !drive.apps.isEmpty && !movesAnother {
         Button("Open the library") {
-          onDone("\(serviceTitle) is set up on this Mac. The first launch of each app here downloads what macOS checks, so it takes longer than the next ones.")
+          onDone(String(localized: "\(serviceTitle) is set up on this Mac. The first launch of each app here downloads what macOS checks, so it takes longer than the next ones."))
         }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
       } else {
         Button(chosen.map { "Move \($0.app.name)" } ?? "Move") { move() }
@@ -786,7 +794,7 @@ struct SetupView: View {
         settings.cacheMax = draft.cacheMax
         _ = await drive.saveDrive(id: id, name: name, settings: settings, keys: nil)
       }
-      onDone("\(name) is added and tested. Its apps show in the library, and Move to Drive can use it.")
+      onDone(String(localized: "\(name) is added and tested. Its apps show in the library, and Move to Drive can use it."))
     }
   }
 
@@ -809,7 +817,7 @@ struct SetupView: View {
     if addsDrive, let settings = draft.driveSettings,
       let twin = drive.drives.first(where: { $0.id != addedID && drive.settings(of: $0.id)?.sameStorage(as: settings) == true })
     {
-      report = CheckReport(kind: "error", detail: "This storage is already the drive \(twin.displayName).")
+      report = CheckReport(kind: "error", detail: String(localized: "This storage is already the drive \(twin.displayName)."))
       testing = false
       return
     }
@@ -839,7 +847,7 @@ struct SetupView: View {
     guard let item = chosen else { return }
     let launcher = item.compatibility.opensWithRiotClient ? riotClient : nil
     drive.move(item.app, sizeBytes: item.bytes, name: Slug.make(item.app.url.lastPathComponent), launcher: launcher)
-    onDone("\(serviceTitle) is set up. \(item.app.name) is moving to it. You can close this window: the move goes on, and Activity shows it.")
+    onDone(String(localized: "\(serviceTitle) is set up. \(item.app.name) is moving to it. You can close this window: the move goes on, and Activity shows it."))
   }
 }
 
@@ -876,20 +884,20 @@ struct SetupHelp: View {
   static func console(_ place: SetupPlace) -> Console? {
     switch place {
     case .r2: Console(name: "R2", url: URL(string: "https://dash.cloudflare.com/?to=/:account/r2/overview")!)
-    case .b2: Console(name: "the Backblaze console", url: URL(string: "https://secure.backblaze.com/b2_buckets.htm")!)
-    case .wasabi: Console(name: "the Wasabi console", url: URL(string: "https://console.wasabisys.com")!)
-    case .aws: Console(name: "the S3 console", url: URL(string: "https://console.aws.amazon.com/s3/")!)
+    case .b2: Console(name: String(localized: "the Backblaze console"), url: URL(string: "https://secure.backblaze.com/b2_buckets.htm")!)
+    case .wasabi: Console(name: String(localized: "the Wasabi console"), url: URL(string: "https://console.wasabisys.com")!)
+    case .aws: Console(name: String(localized: "the S3 console"), url: URL(string: "https://console.aws.amazon.com/s3/")!)
     case .icloud, .other: nil
     }
   }
 
   private var title: String {
     switch place {
-    case .r2: "Where to find them on Cloudflare (about 10 min)"
-    case .b2: "Where to find them on Backblaze"
-    case .wasabi: "Where to find them on Wasabi"
-    case .aws: "Where to find them on AWS"
-    case .icloud, .other: "Other services"
+    case .r2: String(localized: "Where to find them on Cloudflare (about 10 min)")
+    case .b2: String(localized: "Where to find them on Backblaze")
+    case .wasabi: String(localized: "Where to find them on Wasabi")
+    case .aws: String(localized: "Where to find them on AWS")
+    case .icloud, .other: String(localized: "Other services")
     }
   }
 
@@ -897,34 +905,34 @@ struct SetupHelp: View {
     switch place {
     case .r2:
       [
-        ("Create a Cloudflare account", "Skip adding a site or a domain."),
-        ("Turn on R2", "Storage & databases, then R2 Object Storage. Cloudflare asks for a payment method. Up to 10 GB stored is free."),
-        ("Create the bucket", "Create bucket, name \"apps-in-drive\", location Automatic, class Standard."),
-        ("Create an API token", "Manage API tokens, then Create API token. Permission \"Object Read & Write\", only the apps-in-drive bucket, TTL Forever."),
-        ("Paste the values here", "The S3 address, then the Access Key ID and the Secret Access Key. The secret is shown once: keep the Cloudflare page open until the test passes."),
+        (String(localized: "Create a Cloudflare account"), String(localized: "Skip adding a site or a domain.")),
+        (String(localized: "Turn on R2"), String(localized: "Storage & databases, then R2 Object Storage. Cloudflare asks for a payment method. Up to 10 GB stored is free.")),
+        (String(localized: "Create the bucket"), String(localized: "Create bucket, name \"apps-in-drive\", location Automatic, class Standard.")),
+        (String(localized: "Create an API token"), String(localized: "Manage API tokens, then Create API token. Permission \"Object Read & Write\", only the apps-in-drive bucket, TTL Forever.")),
+        (String(localized: "Paste the values here"), String(localized: "The S3 address, then the Access Key ID and the Secret Access Key. The secret is shown once: keep the Cloudflare page open until the test passes.")),
       ]
     case .b2:
       [
-        ("Create a private bucket", "Buckets, then Create a Bucket, name \"apps-in-drive\", files Private. Its page shows the endpoint, and the region is in it."),
-        ("Create an application key", "Application Keys, then Add a New Application Key. Allow access to apps-in-drive only, Read and Write."),
-        ("Paste the values here", "keyID is the Access Key ID, applicationKey the Secret Access Key. The applicationKey is shown once."),
+        (String(localized: "Create a private bucket"), String(localized: "Buckets, then Create a Bucket, name \"apps-in-drive\", files Private. Its page shows the endpoint, and the region is in it.")),
+        (String(localized: "Create an application key"), String(localized: "Application Keys, then Add a New Application Key. Allow access to apps-in-drive only, Read and Write.")),
+        (String(localized: "Paste the values here"), String(localized: "keyID is the Access Key ID, applicationKey the Secret Access Key. The applicationKey is shown once.")),
       ]
     case .wasabi:
       [
-        ("Create the bucket", "Create Bucket, name \"apps-in-drive\", in the region nearest to you."),
-        ("Create an access key", "Access Keys, then Create New Access Key. Limit it to the bucket with a policy when the account is shared."),
-        ("Paste the values here", "The region, then both keys. The secret is shown once."),
+        (String(localized: "Create the bucket"), String(localized: "Create Bucket, name \"apps-in-drive\", in the region nearest to you.")),
+        (String(localized: "Create an access key"), String(localized: "Access Keys, then Create New Access Key. Limit it to the bucket with a policy when the account is shared.")),
+        (String(localized: "Paste the values here"), String(localized: "The region, then both keys. The secret is shown once.")),
       ]
     case .aws:
       [
-        ("Create the bucket", "In the region nearest to you, with Block all public access on."),
-        ("Create a user and a key", "IAM, then a user with a policy that allows read and write on this bucket only. Security credentials, then Create access key."),
-        ("Paste the values here", "The region, the bucket, then both keys."),
+        (String(localized: "Create the bucket"), String(localized: "In the region nearest to you, with Block all public access on.")),
+        (String(localized: "Create a user and a key"), String(localized: "IAM, then a user with a policy that allows read and write on this bucket only. Security credentials, then Create access key.")),
+        (String(localized: "Paste the values here"), String(localized: "The region, the bucket, then both keys.")),
       ]
     case .icloud, .other:
       [
-        ("S3 storage", "Scaleway, MinIO and others: the address (endpoint), the region, the bucket and a key with read and write on it."),
-        ("rclone remote", "A NAS over SFTP or SMB, Google Drive, Dropbox: set it up with rclone config, then give it as remote:folder."),
+        (String(localized: "S3 storage"), String(localized: "Scaleway, MinIO and others: the address (endpoint), the region, the bucket and a key with read and write on it.")),
+        (String(localized: "rclone remote"), String(localized: "A NAS over SFTP or SMB, Google Drive, Dropbox: set it up with rclone config, then give it as remote:folder.")),
       ]
     }
   }

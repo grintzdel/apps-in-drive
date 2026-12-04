@@ -40,11 +40,11 @@ public enum InstalledApps {
   }
 
   public static func nameProblem(_ name: String, driveApps: [DriveApp]) -> String? {
-    if name.isEmpty { return "Enter a name" }
+    if name.isEmpty { return String(localized: "Enter a name") }
     if name.range(of: #"^[a-z0-9]+(-[a-z0-9]+)*$"#, options: .regularExpression) == nil {
-      return "Use lowercase letters, digits and dashes"
+      return String(localized: "Use lowercase letters, digits and dashes")
     }
-    if driveApps.contains(where: { $0.name == name }) { return "\"\(name)\" is already used on the drive" }
+    if driveApps.contains(where: { $0.name == name }) { return String(localized: "\"\(name)\" is already used on the drive") }
     return nil
   }
 

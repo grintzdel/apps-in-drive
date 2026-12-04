@@ -60,21 +60,27 @@ struct StorageView: View {
   }
 
   private func freeUpMessage(_ app: DriveApp) -> String {
-    let changes = app.shadowKB > 0 ? " The \(Bytes.text(kb: app.shadowKB)) of changes it made on this Mac stay here." : ""
-    if isICloud { return "\(app.displayName) stays on the drive and in the library. iCloud removes the download from this Mac.\(changes)" }
-    return "\(app.displayName) stays on the drive and in the library. Its next launch is slower: it downloads again the parts it reads at startup.\(changes)"
+    let base =
+      isICloud
+      ? String(localized: "\(app.displayName) stays on the drive and in the library. iCloud removes the download from this Mac.")
+      : String(
+        localized:
+          "\(app.displayName) stays on the drive and in the library. Its next launch is slower: it downloads again the parts it reads at startup."
+      )
+    guard app.shadowKB > 0 else { return base }
+    return base + " " + String(localized: "The \(Bytes.text(kb: app.shadowKB)) of changes it made on this Mac stay here.")
   }
 
   private var cacheBlocker: String? {
-    if drive.apps.contains(where: \.isMounted) { return "Quit the apps open from the drive to change it." }
-    if !drive.activities.isEmpty { return "Wait for the task in progress to end." }
+    if drive.apps.contains(where: \.isMounted) { return String(localized: "Quit the apps open from the drive to change it.") }
+    if !drive.activities.isEmpty { return String(localized: "Wait for the task in progress to end.") }
     return nil
   }
 
   private var fullBanner: some View {
     Banner(
       .attention,
-      message: "The cache is nearly full: \(Bytes.text(usedBytes)) of \(Bytes.text(cacheLimitBytes)). When it is full, the parts read longest ago leave it, and the apps they belong to download them again at their next launch."
+      message: String(localized: "The cache is nearly full: \(Bytes.text(usedBytes)) of \(Bytes.text(cacheLimitBytes)). When it is full, the parts read longest ago leave it, and the apps they belong to download them again at their next launch.")
     ) {
       if cacheLimitBytes < CacheSize.bytes("50G") {
         Button("Raise the limit to 50 GB") { Task { await drive.setCacheMax("50G") } }
@@ -88,14 +94,14 @@ struct StorageView: View {
   }
 
   private var macCard: some View {
-    StorageCard(title: "This Mac", symbol: "laptopcomputer", tone: .mac) {
+    StorageCard(title: String(localized: "This Mac"), symbol: "laptopcomputer", tone: .mac) {
       if isICloud {
         Text("\(Bytes.text(kb: drive.apps.reduce(0) { $0 + $1.localKB })) downloaded from iCloud Drive").monospacedDigit()
         Text("iCloud decides what stays downloaded. Free up asks it to remove an app's download.")
           .font(.callout).foregroundStyle(Palette.inkMuted)
       } else {
         StorageGauge(
-          title: "Cache",
+          title: String(localized: "Cache"),
           model: StorageGaugeModel(
             usedBytes: drive.summary.map { $0.cacheKB * 1024 }, limitBytes: cacheLimitBytes,
             keptBytes: drive.apps.filter(\.keepsWholeApp).reduce(0) { $0 + $1.driveKB } * 1024))
@@ -109,7 +115,7 @@ struct StorageView: View {
           .labelsHidden()
           .fixedSize()
           .disabled(cacheBlocker != nil)
-          .help(cacheBlocker ?? "Most this Mac keeps of all the apps on the drive")
+          .help(cacheBlocker ?? String(localized: "Most this Mac keeps of all the apps on the drive"))
         }
       }
       Text(macLine).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
@@ -121,15 +127,15 @@ struct StorageView: View {
   }
 
   private var macLine: String {
-    var parts = [drive.summary.map { "\(Bytes.text(kb: $0.freeKB)) free on this Mac" } ?? "Free space not read yet"]
+    var parts = [drive.summary.map { String(localized: "\(Bytes.text(kb: $0.freeKB)) free on this Mac") } ?? String(localized: "Free space not read yet")]
     let changes = drive.apps.reduce(0) { $0 + $1.shadowKB }
-    if changes > 0 { parts.append("\(Bytes.text(kb: changes)) of changes made here") }
+    if changes > 0 { parts.append(String(localized: "\(Bytes.text(kb: changes)) of changes made here")) }
     return parts.joined(separator: " · ")
   }
 
   private var driveCard: some View {
     let previous = drive.apps.reduce(0) { $0 + ($1.previousVersionKB ?? 0) }
-    let count = drive.apps.count == 1 ? "1 app" : "\(drive.apps.count) apps"
+    let count = drive.apps.count == 1 ? String(localized: "1 app") : String(localized: "\(drive.apps.count) apps")
     return StorageCard(title: drive.settings.provider.label, symbol: isICloud ? "icloud" : "externaldrive", tone: .drive) {
       Text("\(Bytes.text(kb: drive.driveKB)) on the drive · \(count)").monospacedDigit()
       if isICloud {
@@ -174,7 +180,7 @@ struct StorageView: View {
 
   private func fitNote(_ app: DriveApp) -> String? {
     guard app.keepsWholeApp, !isICloud, cacheLimitBytes > 0, app.driveKB * 1024 > cacheLimitBytes else { return nil }
-    return "Only \(Bytes.text(cacheLimitBytes)) of \(Bytes.text(kb: app.driveKB)) fit in the cache. The startup parts come first."
+    return String(localized: "Only \(Bytes.text(cacheLimitBytes)) of \(Bytes.text(kb: app.driveKB)) fit in the cache. The startup parts come first.")
   }
 
   private func setLimit(_ limit: StorageLimit, for app: DriveApp) {
@@ -319,15 +325,15 @@ struct StorageRow: View {
   }
 
   private var subline: String {
-    var parts = ["\(Bytes.text(kb: app.driveKB)) on the drive"]
-    if app.shadowKB > 0 { parts.append("\(Bytes.text(kb: app.shadowKB)) of changes made here") }
+    var parts = [String(localized: "\(Bytes.text(kb: app.driveKB)) on the drive")]
+    if app.shadowKB > 0 { parts.append(String(localized: "\(Bytes.text(kb: app.shadowKB)) of changes made here")) }
     return parts.joined(separator: " · ")
   }
 
   private var note: (text: String, symbol: String, warns: Bool)? {
     if let fitNote { return (fitNote, "exclamationmark.triangle.fill", true) }
     if app.shrinkPending {
-      return (app.isMounted ? "Shrinks once \(app.displayName) is quit." : "Shrinks once the other apps are closed.", "clock", false)
+      return (app.isMounted ? String(localized: "Shrinks once \(app.displayName) is quit.") : String(localized: "Shrinks once the other apps are closed."), "clock", false)
     }
     return nil
   }
@@ -345,8 +351,8 @@ struct IdleSheet: View {
   var body: some View {
     ConfirmationSheet(
       icon: NSImage(systemSymbolName: "clock", accessibilityDescription: nil),
-      title: "Free up apps not used for \(Storage.idleDays) days?",
-      subtitle: "They stay on the drive and in the library. Each one downloads its startup parts again at its next launch."
+      title: String(localized: "Free up apps not used for \(Storage.idleDays) days?"),
+      subtitle: String(localized: "They stay on the drive and in the library. Each one downloads its startup parts again at its next launch.")
     ) {
       VStack(spacing: 0) {
         ForEach(apps) { app in

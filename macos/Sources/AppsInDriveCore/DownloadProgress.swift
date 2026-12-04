@@ -95,28 +95,31 @@ public struct DownloadProgress: Equatable, Sendable {
 
 public enum TimeLeft {
   public static func text(seconds: Int?) -> String {
-    guard let seconds else { return "estimating time left" }
-    if seconds < 60 { return "less than a minute left" }
-    if seconds >= tenHours { return "more than 10 h left" }
-    let minutes = Double(seconds) / 60
-    let rounded: Int
-    if minutes < 20 {
-      rounded = Int(minutes.rounded())
-    } else if minutes < 60 {
-      rounded = Int((minutes / 5).rounded()) * 5
-    } else {
-      rounded = Int((minutes / 10).rounded()) * 10
+    guard let seconds else { return String(localized: "estimating time left") }
+    return switch short(seconds) {
+    case .underAMinute: String(localized: "less than a minute left")
+    case .overTenHours: String(localized: "more than 10 h left")
+    case let .minutes(minutes): String(localized: "about \(minutes) min left")
+    case let .hours(hours, 0): String(localized: "about \(hours) h left")
+    case let .hours(hours, minutes): String(localized: "about \(hours) h \(minutes) min left")
     }
-    if rounded < 60 { return "about \(rounded) min left" }
-    let hours = rounded / 60, rest = rounded % 60
-    return rest == 0 ? "about \(hours) h left" : "about \(hours) h \(rest) min left"
+  }
+
+  public static func span(seconds: Int) -> String {
+    switch short(seconds) {
+    case .underAMinute: String(localized: "less than a minute")
+    case .overTenHours: String(localized: "more than 10 h")
+    case let .minutes(minutes): String(localized: "about \(minutes) min")
+    case let .hours(hours, 0): String(localized: "about \(hours) h")
+    case let .hours(hours, minutes): String(localized: "about \(hours) h \(minutes) min")
+    }
   }
 
   public static func long(seconds: Int?) -> String {
-    guard let seconds else { return "Estimating…" }
-    if seconds < 45 { return "Less than a minute left" }
-    if seconds < 90 { return "About 1 minute left" }
-    if seconds >= tenHours { return "More than 10 hours left" }
+    guard let seconds else { return String(localized: "Estimating…") }
+    if seconds < 45 { return String(localized: "Less than a minute left") }
+    if seconds < 90 { return String(localized: "About 1 minute left") }
+    if seconds >= tenHours { return String(localized: "More than 10 hours left") }
     let minutes = Double(seconds) / 60
     var rounded: Int
     if minutes < 20 {
@@ -126,10 +129,33 @@ public enum TimeLeft {
     } else {
       rounded = Int((minutes / 10).rounded()) * 10
     }
-    if rounded < 60 { return "About \(rounded) minutes left" }
+    if rounded < 60 { return String(localized: "About \(rounded) minutes left") }
     let hours = rounded / 60, rest = rounded % 60
-    let hourText = hours == 1 ? "1 hour" : "\(hours) hours"
-    return rest == 0 ? "About \(hourText) left" : "About \(hourText) \(rest) minutes left"
+    return switch (hours, rest) {
+    case (1, 0): String(localized: "About 1 hour left")
+    case (_, 0): String(localized: "About \(hours) hours left")
+    case (1, _): String(localized: "About 1 hour \(rest) minutes left")
+    default: String(localized: "About \(hours) hours \(rest) minutes left")
+    }
+  }
+
+  private enum Short {
+    case underAMinute, overTenHours, minutes(Int), hours(Int, Int)
+  }
+
+  private static func short(_ seconds: Int) -> Short {
+    if seconds < 60 { return .underAMinute }
+    if seconds >= tenHours { return .overTenHours }
+    let minutes = Double(seconds) / 60
+    let rounded: Int
+    if minutes < 20 {
+      rounded = Int(minutes.rounded())
+    } else if minutes < 60 {
+      rounded = Int((minutes / 5).rounded()) * 5
+    } else {
+      rounded = Int((minutes / 10).rounded()) * 10
+    }
+    return rounded < 60 ? .minutes(rounded) : .hours(rounded / 60, rounded % 60)
   }
 
   private static let tenHours = 36_000

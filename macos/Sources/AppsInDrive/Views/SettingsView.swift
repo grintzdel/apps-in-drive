@@ -126,8 +126,8 @@ struct SettingsView: View {
 
   private var footer: String {
     switch draft.provider {
-    case .icloud: "Apps are in the apps-in-drive folder of iCloud Drive. macOS manages the cache: throughput and freed space are unpredictable."
-    default: "Bands read stay on the Mac up to this size. Beyond it, the oldest are removed."
+    case .icloud: String(localized: "Apps are in the apps-in-drive folder of iCloud Drive. macOS manages the cache: throughput and freed space are unpredictable.")
+    default: String(localized: "Bands read stay on the Mac up to this size. Beyond it, the oldest are removed.")
     }
   }
 
@@ -149,7 +149,7 @@ struct SettingsView: View {
 
   private func importRemote(_ name: String) async {
     guard let imported = await onImport(name) else {
-      status = (false, "No \"\(name)\" S3 remote in rclone")
+      status = (false, String(localized: "No \"\(name)\" S3 remote in rclone"))
       return
     }
     r2Address = imported.endpoint
@@ -157,17 +157,17 @@ struct SettingsView: View {
     secret = imported.secretAccessKey
     if draft.bucket.isEmpty { draft.bucket = "apps-in-drive" }
     importedRemote = name
-    status = (true, "Settings imported, click \"Save and test\"")
+    status = (true, String(localized: "Settings imported, click \"Save and test\""))
   }
 
   private func convertRcloneDrive(_ name: String) async {
     guard let imported = await onImport(name) else {
-      status = (false, "\"\(name)\" is not an S3 remote: its settings stay in rclone")
+      status = (false, String(localized: "\"\(name)\" is not an S3 remote: its settings stay in rclone"))
       return
     }
     guard let converted = RcloneImport.driveSettings(remote: draft.remote, imported: imported, cacheMax: draft.cacheMax)
     else {
-      status = (false, "Only a whole bucket can be used without rclone, not a folder inside it")
+      status = (false, String(localized: "Only a whole bucket can be used without rclone, not a folder inside it"))
       return
     }
     draft = converted
@@ -175,7 +175,7 @@ struct SettingsView: View {
     accessKey = imported.accessKeyID
     secret = imported.secretAccessKey
     importedRemote = name
-    status = (true, "Keys found, click \"Save and test\" to keep them in the keychain")
+    status = (true, String(localized: "Keys found, click \"Save and test\" to keep them in the keychain"))
   }
 
   private func saveAndCheck() async {
@@ -188,13 +188,13 @@ struct SettingsView: View {
     }
     let keys = accessKey.isEmpty || secret.isEmpty ? nil : StorageKeys(accessKeyID: accessKey, secretAccessKey: secret)
     guard await onSave(toSave, keys) else {
-      status = (false, "Could not save")
+      status = (false, String(localized: "Could not save"))
       return
     }
     accessKey = ""
     secret = ""
     switch await onCheck() {
-    case .success(let text): status = (true, text.isEmpty ? "Connection OK" : text)
+    case .success(let text): status = (true, text.isEmpty ? String(localized: "Connection OK") : text)
     case .failure(let error): status = (false, error.localizedDescription)
     }
   }
@@ -203,13 +203,13 @@ struct SettingsView: View {
 struct R2GuideView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.m) {
-      step(1, "Create a Cloudflare account", "Sign up with an email and a password. Skip adding a site or a domain.",
-        link: ("Open dash.cloudflare.com", "https://dash.cloudflare.com/sign-up"))
-      step(2, "Enable R2", "Left menu, Storage & databases → R2 Object Storage. Cloudflare asks for a payment method; up to 10 GB stored it is free, then about $0.015 per GB per month. Downloads are free.",
-        link: ("Open R2", "https://dash.cloudflare.com/?to=/:account/r2/overview"))
-      step(3, "Create the bucket", "Create bucket → name \"apps-in-drive\", location Automatic, class Standard.", link: nil)
-      step(4, "Create an access key", "On the R2 page: Manage API tokens → Create API token. Permission \"Object Read & Write\", limited to the \"apps-in-drive\" bucket, TTL Forever.", link: nil)
-      step(5, "Paste the values here", "The S3 address (https://….r2.cloudflarestorage.com), then the Access Key ID and the Secret Access Key. The secret is shown only once: do not close the Cloudflare page before saving.", link: nil)
+      step(1, String(localized: "Create a Cloudflare account"), String(localized: "Sign up with an email and a password. Skip adding a site or a domain."),
+        link: (String(localized: "Open dash.cloudflare.com"), "https://dash.cloudflare.com/sign-up"))
+      step(2, String(localized: "Enable R2"), String(localized: "Left menu, Storage & databases → R2 Object Storage. Cloudflare asks for a payment method; up to 10 GB stored it is free, then about $0.015 per GB per month. Downloads are free."),
+        link: (String(localized: "Open R2"), "https://dash.cloudflare.com/?to=/:account/r2/overview"))
+      step(3, String(localized: "Create the bucket"), String(localized: "Create bucket → name \"apps-in-drive\", location Automatic, class Standard."), link: nil)
+      step(4, String(localized: "Create an access key"), String(localized: "On the R2 page: Manage API tokens → Create API token. Permission \"Object Read & Write\", limited to the \"apps-in-drive\" bucket, TTL Forever."), link: nil)
+      step(5, String(localized: "Paste the values here"), String(localized: "The S3 address (https://….r2.cloudflarestorage.com), then the Access Key ID and the Secret Access Key. The secret is shown only once: do not close the Cloudflare page before saving."), link: nil)
     }
     .padding(.vertical, Spacing.s)
   }

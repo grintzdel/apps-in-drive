@@ -24,53 +24,56 @@ public enum AppMenu {
     for item: LibraryApp?, isBusy: Bool, moveBlocker: String?, otherDrive: OtherDrive = .none
   ) -> [[AppMenuItem]] {
     guard let item else {
-      return [[AppMenuItem(.launch, "Launch", enabled: false), AppMenuItem(.showInfo, "Show Info", enabled: false)]]
+      return [[AppMenuItem(.launch, String(localized: "Launch"), enabled: false), AppMenuItem(.showInfo, String(localized: "Show Info"), enabled: false)]]
     }
     let free = !isBusy && item.place != .moving
     let installed = item.installed
     guard let app = item.drive else {
       return [
         [
-          AppMenuItem(.launch, "Launch \(item.name)", enabled: free && installed != nil),
-          AppMenuItem(.showInfo, "Show Info", enabled: false),
+          AppMenuItem(.launch, String(localized: "Launch \(item.name)"), enabled: free && installed != nil),
+          AppMenuItem(.showInfo, String(localized: "Show Info"), enabled: false),
         ],
         [
-          AppMenuItem(.moveToDrive, "Move App to Drive…", enabled: free && moveBlocker == nil),
-          AppMenuItem(.showInFinder, "Show in Finder", enabled: installed != nil),
+          AppMenuItem(.moveToDrive, String(localized: "Move App to Drive…"), enabled: free && moveBlocker == nil),
+          AppMenuItem(.showInFinder, String(localized: "Show in Finder"), enabled: installed != nil),
         ],
       ]
     }
     let open = app.isMounted
-    let quitFirst = " (Quit \(app.displayName) First)"
     var checks: [AppMenuItem] = []
-    if app.hasFingerprint { checks.append(AppMenuItem(.check, "Check the Image", enabled: free && !open)) }
-    checks.append(AppMenuItem(.fullCheck, "Full Check…" + (open ? quitFirst : ""), enabled: free && !open))
-    checks.append(AppMenuItem(.update, "Update…", enabled: free))
+    if app.hasFingerprint { checks.append(AppMenuItem(.check, String(localized: "Check the Image"), enabled: free && !open)) }
+    let fullCheck = open ? String(localized: "Full Check… (Quit \(app.displayName) First)") : String(localized: "Full Check…")
+    checks.append(AppMenuItem(.fullCheck, fullCheck, enabled: free && !open))
+    checks.append(AppMenuItem(.update, String(localized: "Update…"), enabled: free))
     checks.append(
       AppMenuItem(
-        .keepChanges, "Put This Mac's Changes on the Drive…",
+        .keepChanges, String(localized: "Put This Mac's Changes on the Drive…"),
         enabled: free && LocalChanges.canKeep(shadowKB: app.shadowKB, isMounted: open)))
     if app.hasPreviousVersion {
-      checks.append(AppMenuItem(.rollback, "Roll Back to Previous Version…", enabled: free && !open))
+      checks.append(AppMenuItem(.rollback, String(localized: "Roll Back to Previous Version…"), enabled: free && !open))
     }
-    checks.append(AppMenuItem(.eject, "Eject", enabled: free && open))
+    checks.append(AppMenuItem(.eject, String(localized: "Eject"), enabled: free && open))
     checks.append(
-      AppMenuItem(.freeUpSpace, open ? "Free Up Space" + quitFirst : "Free Up Space on This Mac", enabled: free && !open))
-    checks.append(AppMenuItem(.keepWhole, "Keep the Whole App on This Mac", enabled: free, isOn: app.keepsWholeApp))
+      AppMenuItem(
+        .freeUpSpace,
+        open ? String(localized: "Free Up Space (Quit \(app.displayName) First)") : String(localized: "Free Up Space on This Mac"),
+        enabled: free && !open))
+    checks.append(AppMenuItem(.keepWhole, String(localized: "Keep the Whole App on This Mac"), enabled: free, isOn: app.keepsWholeApp))
     if otherDrive != .none {
-      checks.append(AppMenuItem(.moveToOtherDrive, "Move to Another Drive…", enabled: free && otherDrive == .ready))
+      checks.append(AppMenuItem(.moveToOtherDrive, String(localized: "Move to Another Drive…"), enabled: free && otherDrive == .ready))
     }
-    var launcher = [AppMenuItem(.chooseLauncher, "Choose the App That Opens It…", enabled: free)]
-    if app.launcher != nil { launcher.append(AppMenuItem(.openDirectly, "Open It Directly", enabled: free)) }
+    var launcher = [AppMenuItem(.chooseLauncher, String(localized: "Choose the App That Opens It…"), enabled: free)]
+    if app.launcher != nil { launcher.append(AppMenuItem(.openDirectly, String(localized: "Open It Directly"), enabled: free)) }
     var place = [
-      AppMenuItem(.moveToDrive, "Move App to Drive…", enabled: false),
-      AppMenuItem(.uninstall, "Uninstall from This Mac…", enabled: free && installed != nil),
+      AppMenuItem(.moveToDrive, String(localized: "Move App to Drive…"), enabled: false),
+      AppMenuItem(.uninstall, String(localized: "Uninstall from This Mac…"), enabled: free && installed != nil),
     ]
-    if installed != nil { place.append(AppMenuItem(.showInFinder, "Show in Finder", enabled: true)) }
+    if installed != nil { place.append(AppMenuItem(.showInFinder, String(localized: "Show in Finder"), enabled: true)) }
     return [
       [
-        AppMenuItem(.launch, "Launch \(app.displayName)", enabled: free),
-        AppMenuItem(.showInfo, "Show Info", enabled: item.place != .moving),
+        AppMenuItem(.launch, String(localized: "Launch \(app.displayName)"), enabled: free),
+        AppMenuItem(.showInfo, String(localized: "Show Info"), enabled: item.place != .moving),
       ],
       checks, launcher, place,
     ]
@@ -79,10 +82,10 @@ public enum AppMenu {
 
 public enum AppAttention {
   public static func title(for app: DriveApp) -> String? {
-    if app.failedCheck != nil { return "Check of \(app.displayName) failed" }
-    if let lock = app.writeLock, lock.state == .abandoned { return "\(lock.holder) left \(app.displayName) locked" }
+    if app.failedCheck != nil { return String(localized: "Check of \(app.displayName) failed") }
+    if let lock = app.writeLock, lock.state == .abandoned { return String(localized: "\(lock.holder) left \(app.displayName) locked") }
     if LocalChanges.looksLikeAnUpdate(shadowKB: app.shadowKB, isMounted: app.isMounted) {
-      return "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac"
+      return String(localized: "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac")
     }
     return nil
   }
@@ -104,27 +107,28 @@ public struct MenuBarTask: Equatable, Sendable {
   }
 
   public static func moving(key: String, app: String, progress: MoveProgress) -> MenuBarTask {
-    var parts = ["Step \(progress.step.number) of \(MoveProgress.Step.allCases.count)"]
-    if let fraction = progress.fraction { parts.append("\(Int(fraction * 100))%") }
+    var parts = [String(localized: "Step \(progress.step.number) of \(MoveProgress.Step.allCases.count)")]
+    if let fraction = progress.fraction { parts.append(String(localized: "\(Int(fraction * 100))%")) }
     if let seconds = progress.transfer?.secondsLeft { parts.append(TimeLeft.text(seconds: seconds)) }
     return MenuBarTask(
-      key: key, title: "Moving \(app) to the drive", subtitle: parts.joined(separator: " · "),
+      key: key, title: String(localized: "Moving \(app) to the drive"), subtitle: parts.joined(separator: " · "),
       fraction: progress.fraction, secondsLeft: progress.transfer?.secondsLeft)
   }
 
   public static func relocating(key: String, progress: DriveMoveProgress) -> MenuBarTask {
-    var parts = ["Step \(progress.step.number) of \(DriveMoveProgress.Step.allCases.count)"]
-    if let fraction = progress.fraction { parts.append("\(Int(fraction * 100))%") }
+    var parts = [String(localized: "Step \(progress.step.number) of \(DriveMoveProgress.Step.allCases.count)")]
+    if let fraction = progress.fraction { parts.append(String(localized: "\(Int(fraction * 100))%")) }
     return MenuBarTask(
-      key: key, title: "Moving \(progress.appName) to \(progress.to)", subtitle: parts.joined(separator: " · "),
+      key: key, title: String(localized: "Moving \(progress.appName) to \(progress.to)"),
+      subtitle: parts.joined(separator: " · "),
       fraction: progress.fraction, secondsLeft: nil)
   }
 
   public static func opening(key: String, app: String, label: String?, download: DownloadProgress?) -> MenuBarTask {
     let subtitle = download.flatMap { download -> String? in
       guard download.totalBytes > 0 else { return nil }
-      return "\(Bytes.text(download.doneBytes)) of \(Bytes.text(download.totalBytes)) · "
-        + TimeLeft.text(seconds: download.secondsLeft)
+      let left = TimeLeft.text(seconds: download.secondsLeft)
+      return String(localized: "\(Bytes.text(download.doneBytes)) of \(Bytes.text(download.totalBytes)) · \(left)")
     }
     return MenuBarTask(
       key: key, title: LaunchActivity.title(app: app, label: label), subtitle: subtitle, fraction: download?.fraction,

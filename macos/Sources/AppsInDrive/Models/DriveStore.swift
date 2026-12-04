@@ -187,7 +187,7 @@ final class DriveStore {
       } catch {
         self.error = error.localizedDescription
         finish(app.name, app: app.displayName,
-          title: opened ? "Ejecting \(app.displayName) after it quit stopped" : "Opening \(app.displayName) stopped",
+          title: opened ? String(localized: "Ejecting \(app.displayName) after it quit stopped") : String(localized: "Opening \(app.displayName) stopped"),
           text: error.localizedDescription, outcome: .failed)
       }
       startedAt[app.name] = nil
@@ -199,28 +199,28 @@ final class DriveStore {
   func verify(_ app: DriveApp, installedCopy: URL?, deep: Bool = false) {
     let arguments = VerifyArguments.make(for: app, installedCopy: installedCopy, deep: deep)
     let label = app.hasFingerprint && !deep
-      ? "Checking \(app.displayName) on the drive…"
-      : "Full check of \(app.displayName) (reads the whole app)…"
-    perform(app, label: label, done: "\(app.displayName) is checked", failed: "Checking \(app.displayName) stopped",
+      ? String(localized: "Checking \(app.displayName) on the drive…")
+      : String(localized: "Full check of \(app.displayName) (reads the whole app)…")
+    perform(app, label: label, done: String(localized: "\(app.displayName) is checked"), failed: String(localized: "Checking \(app.displayName) stopped"),
       arguments) { last in
-      self.notice = "\(app.displayName): \(last ?? "image checked")."
+      self.notice = last.map { "\(app.displayName): \($0)." } ?? String(localized: "\(app.displayName): image checked.")
     }
   }
 
   func update(_ app: DriveApp) {
-    perform(app, label: "Updating \(app.displayName): launch it, let it update, then quit it",
-      done: "\(app.displayName) is updated on the drive", failed: "Updating \(app.displayName) stopped",
+    perform(app, label: String(localized: "Updating \(app.displayName): launch it, let it update, then quit it"),
+      done: String(localized: "\(app.displayName) is updated on the drive"), failed: String(localized: "Updating \(app.displayName) stopped"),
       ["run", app.name, "--update"])
   }
 
   func eject(_ app: DriveApp) {
-    perform(app, label: "Unmounting \(app.displayName)…", done: "\(app.displayName) is ejected",
-      failed: "Ejecting \(app.displayName) stopped", ["eject", app.name, "--force"])
+    perform(app, label: String(localized: "Unmounting \(app.displayName)…"), done: String(localized: "\(app.displayName) is ejected"),
+      failed: String(localized: "Ejecting \(app.displayName) stopped"), ["eject", app.name, "--force"])
   }
 
   func evict(_ app: DriveApp) {
-    perform(app, label: "Freeing up space for \(app.displayName)…", done: "Space freed for \(app.displayName)",
-      failed: "Freeing up space for \(app.displayName) stopped", ["evict", app.name])
+    perform(app, label: String(localized: "Freeing up space for \(app.displayName)…"), done: String(localized: "Space freed for \(app.displayName)"),
+      failed: String(localized: "Freeing up space for \(app.displayName) stopped"), ["evict", app.name])
   }
 
   func evict(_ apps: [DriveApp]) {
@@ -228,7 +228,7 @@ final class DriveStore {
       var freedKB: Int64 = 0
       var freed = 0
       for app in apps where activities[app.name] == nil {
-        let label = "Freeing up space for \(app.displayName)…"
+        let label = String(localized: "Freeing up space for \(app.displayName)…")
         start(app.name, .working(label: label, detail: nil))
         do {
           for try await line in engine.lines(["evict", app.name]) where !line.hasPrefix("@") {
@@ -236,19 +236,22 @@ final class DriveStore {
           }
           freedKB += app.localKB
           freed += 1
-          finish(app.name, app: app.displayName, title: "Space freed for \(app.displayName)",
-            text: "\(Bytes.text(kb: app.localKB)) freed on this Mac.", outcome: .done)
+          finish(app.name, app: app.displayName, title: String(localized: "Space freed for \(app.displayName)"),
+            text: String(localized: "\(Bytes.text(kb: app.localKB)) freed on this Mac."), outcome: .done)
           activities[app.name] = nil
         } catch {
           self.error = error.localizedDescription
-          finish(app.name, app: app.displayName, title: "Freeing up space for \(app.displayName) stopped",
+          finish(app.name, app: app.displayName, title: String(localized: "Freeing up space for \(app.displayName) stopped"),
             text: error.localizedDescription, outcome: .failed)
           activities[app.name] = nil
           break
         }
       }
       if freed > 0 {
-        notice = "\(Bytes.text(kb: freedKB)) freed on this Mac. \(freed == 1 ? "The app is" : "The apps are") still on the drive."
+        let freedText = Bytes.text(kb: freedKB)
+        notice = freed == 1
+          ? String(localized: "\(freedText) freed on this Mac. The app is still on the drive.")
+          : String(localized: "\(freedText) freed on this Mac. The apps are still on the drive.")
       }
       await refresh()
     }
@@ -258,52 +261,53 @@ final class DriveStore {
     var changed = settings
     changed.cacheMax = value
     if await save(changed, keys: nil) {
-      notice = "The cache can now hold \(CacheSize.label(value)) on this Mac."
+      notice = String(localized: "The cache can now hold \(CacheSize.label(value)) on this Mac.")
     }
   }
 
   func setKeepsWholeApp(_ keep: Bool, for app: DriveApp) {
-    let label = keep ? "Keeping \(app.displayName) whole on this Mac…" : "Keeping only what \(app.displayName) reads…"
+    let label = keep ? String(localized: "Keeping \(app.displayName) whole on this Mac…") : String(localized: "Keeping only what \(app.displayName) reads…")
     perform(app, label: label,
-      done: keep ? "\(app.displayName) is kept whole on this Mac" : "\(app.displayName) keeps only what it reads",
-      failed: "Changing what \(app.displayName) keeps stopped", ["set", app.name, "cache", keep ? "all" : "read"])
+      done: keep ? String(localized: "\(app.displayName) is kept whole on this Mac") : String(localized: "\(app.displayName) keeps only what it reads"),
+      failed: String(localized: "Changing what \(app.displayName) keeps stopped"), ["set", app.name, "cache", keep ? "all" : "read"])
   }
 
   func setCacheLimit(_ kb: Int64?, for app: DriveApp) {
-    let label = kb.map { "Keeping at most \(Bytes.text(kb: $0)) of \(app.displayName) on this Mac…" }
-      ?? "Removing the cache limit of \(app.displayName)…"
-    perform(app, label: label, done: "The cache limit of \(app.displayName) changed",
-      failed: "Changing the cache limit of \(app.displayName) stopped",
+    let label = kb.map { String(localized: "Keeping at most \(Bytes.text(kb: $0)) of \(app.displayName) on this Mac…") }
+      ?? String(localized: "Removing the cache limit of \(app.displayName)…")
+    perform(app, label: label, done: String(localized: "The cache limit of \(app.displayName) changed"),
+      failed: String(localized: "Changing the cache limit of \(app.displayName) stopped"),
       ["set", app.name, "cache-limit", CacheLimit.argument(kb)])
   }
 
   func rollback(_ app: DriveApp) {
-    perform(app, label: "Rolling \(app.displayName) back to its previous version…",
-      done: "\(app.displayName) is back to its previous version", failed: "Rolling \(app.displayName) back stopped",
+    perform(app, label: String(localized: "Rolling \(app.displayName) back to its previous version…"),
+      done: String(localized: "\(app.displayName) is back to its previous version"), failed: String(localized: "Rolling \(app.displayName) back stopped"),
       ["rollback", app.name]) { _ in
-      self.notice = "\(app.displayName) is back to its previous version. Rolling it back again returns to the version it replaced."
+      self.notice = String(localized: "\(app.displayName) is back to its previous version. Rolling it back again returns to the version it replaced.")
     }
   }
 
   func keepChanges(_ app: DriveApp) {
-    perform(app, label: "Putting the changes \(app.displayName) made on this Mac on the drive…",
-      done: "The changes of \(app.displayName) are on the drive",
-      failed: "Putting the changes of \(app.displayName) on the drive stopped", ["keep-changes", app.name]) { last in
-      self.notice = "\(app.displayName): \(last ?? "its changes are on the drive")."
+    perform(app, label: String(localized: "Putting the changes \(app.displayName) made on this Mac on the drive…"),
+      done: String(localized: "The changes of \(app.displayName) are on the drive"),
+      failed: String(localized: "Putting the changes of \(app.displayName) on the drive stopped"), ["keep-changes", app.name]) { last in
+      self.notice = last.map { "\(app.displayName): \($0)." }
+        ?? String(localized: "\(app.displayName): its changes are on the drive.")
     }
   }
 
   func unlock(_ app: DriveApp) {
-    perform(app, label: "Removing the write lock of \(app.displayName)…", done: "The write lock of \(app.displayName) is removed",
-      failed: "Removing the write lock of \(app.displayName) stopped", ["unlock", app.name]) { _ in
-      self.notice = "The write lock on \(app.displayName) is removed. It can be updated from this Mac."
+    perform(app, label: String(localized: "Removing the write lock of \(app.displayName)…"), done: String(localized: "The write lock of \(app.displayName) is removed"),
+      failed: String(localized: "Removing the write lock of \(app.displayName) stopped"), ["unlock", app.name]) { _ in
+      self.notice = String(localized: "The write lock on \(app.displayName) is removed. It can be updated from this Mac.")
     }
   }
 
   func remove(_ app: DriveApp) {
-    perform(app, label: "Removing \(app.displayName) from the drive…", done: "\(app.displayName) is removed from the drive",
-      failed: "Removing \(app.displayName) from the drive stopped", ["remove", app.name]) { _ in
-      self.notice = "\(app.displayName) is no longer on the drive, for every Mac."
+    perform(app, label: String(localized: "Removing \(app.displayName) from the drive…"), done: String(localized: "\(app.displayName) is removed from the drive"),
+      failed: String(localized: "Removing \(app.displayName) from the drive stopped"), ["remove", app.name]) { _ in
+      self.notice = String(localized: "\(app.displayName) is no longer on the drive, for every Mac.")
     }
   }
 
@@ -313,8 +317,8 @@ final class DriveStore {
   }
 
   func setLauncher(_ launcher: URL?, for app: DriveApp) {
-    perform(app, label: "Setting the launcher…", done: "The launcher of \(app.displayName) is set",
-      failed: "Setting the launcher of \(app.displayName) stopped", ["set", app.name, "launch", launcher?.path ?? ""])
+    perform(app, label: String(localized: "Setting the launcher…"), done: String(localized: "The launcher of \(app.displayName) is set"),
+      failed: String(localized: "Setting the launcher of \(app.displayName) stopped"), ["set", app.name, "launch", launcher?.path ?? ""])
   }
 
   func icon(for app: DriveApp) -> NSImage? {
@@ -332,21 +336,21 @@ final class DriveStore {
     let key = "move:\(name)"
     guard activities[key] == nil else { return }
     guard listLoaded else {
-      error = "The list of apps on the drive is not loaded yet: try again in a moment."
+      error = String(localized: "The list of apps on the drive is not loaded yet: try again in a moment.")
       return
     }
     if let copy = InstalledApps.driveCopy(of: app, in: apps) {
-      error = "\(app.name) is already on the drive as \"\(copy.name)\"."
+      error = String(localized: "\(app.name) is already on the drive as \"\(copy.name)\".")
       return
     }
     if let problem = InstalledApps.nameProblem(name, driveApps: apps) {
-      error = "\(app.name) cannot be moved: \(problem)."
+      error = String(localized: "\(app.name) cannot be moved: \(problem).")
       return
     }
     let free = (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
       .volumeAvailableCapacityForImportantUsage) ?? 0
     guard free > sizeBytes + 1_000_000_000 else {
-      error = "Not enough free space: \(Bytes.text(sizeBytes + 1_000_000_000)) is needed while the image is prepared."
+      error = String(localized: "Not enough free space: \(Bytes.text(sizeBytes + 1_000_000_000)) is needed while the image is prepared.")
       return
     }
     saveIcon(NSWorkspace.shared.icon(forFile: app.url.path), name: name)
@@ -374,14 +378,14 @@ final class DriveStore {
           activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
         }
         if let launcher { _ = try await engine.output(["set", name, "launch", launcher.path]) }
-        let place = hasSeveralDrives ? drives.first { $0.id == target }?.displayName ?? target : "the drive"
-        notice = "\(app.name) is on \(place) and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"."
-        finish(key, app: app.name, title: "\(app.name) is on \(place)",
-          text: "Its image is checked. You can uninstall it from this Mac.", outcome: .done)
+        let place = hasSeveralDrives ? drives.first { $0.id == target }?.displayName ?? target : String(localized: "the drive")
+        notice = String(localized: "\(app.name) is on \(place) and its image has been checked. You can uninstall it from the Mac in \"On this Mac\".")
+        finish(key, app: app.name, title: String(localized: "\(app.name) is on \(place)"),
+          text: String(localized: "Its image is checked. You can uninstall it from this Mac."), outcome: .done)
       } catch {
-        self.error = "Moving \(app.name): \(error.localizedDescription)"
-        finish(key, app: app.name, title: "Moving \(app.name) stopped",
-          text: "Stopped at step \(progress.step.number) of \(MoveProgress.Step.allCases.count). \(app.name) is unchanged on this Mac.",
+        self.error = String(localized: "Moving \(app.name): \(error.localizedDescription)")
+        finish(key, app: app.name, title: String(localized: "Moving \(app.name) stopped"),
+          text: String(localized: "Stopped at step \(progress.step.number) of \(MoveProgress.Step.allCases.count). \(app.name) is unchanged on this Mac."),
           outcome: .failed, details: error.localizedDescription)
       }
       activities[key] = nil
@@ -418,9 +422,9 @@ final class DriveStore {
       }
       moved = true
       finishedMoves[app.name] = target
-      notice = "\(app.displayName) is on \(to). What it needs on this Mac is downloaded again at the next launch."
-      finish(app.name, app: app.displayName, title: "\(app.displayName) is on \(to)",
-        text: "Its copy on \(from) is removed.", outcome: .done)
+      notice = String(localized: "\(app.displayName) is on \(to). What it needs on this Mac is downloaded again at the next launch.")
+      finish(app.name, app: app.displayName, title: String(localized: "\(app.displayName) is on \(to)"),
+        text: String(localized: "Its copy on \(from) is removed."), outcome: .done)
     } catch {
       let failure = DriveMove.failure(at: progress.step, appName: app.displayName, from: from, to: to)
       stalledMoves[app.name] = StalledMove(target: target, progress: progress, failure: failure)
@@ -438,7 +442,7 @@ final class DriveStore {
     defer { emptyingDrive = nil }
     for app in apps(on: id) {
       guard await relocation(of: app, to: target) else {
-        error = "\(app.displayName) could not be moved, so the drive is not removed. Its other apps that moved stay where they are now."
+        error = String(localized: "\(app.displayName) could not be moved, so the drive is not removed. Its other apps that moved stay where they are now.")
         return
       }
     }
@@ -454,7 +458,7 @@ final class DriveStore {
     do {
       _ = try await engine.output(["move", app.name, "--cancel"])
       stalledMoves[app.name] = nil
-      notice = "The copy of \(app.displayName) on \(stalled.progress.to) is removed. \(app.displayName) stays on \(stalled.progress.from)."
+      notice = String(localized: "The copy of \(app.displayName) on \(stalled.progress.to) is removed. \(app.displayName) stays on \(stalled.progress.from).")
     } catch {
       self.error = error.localizedDescription
     }
@@ -465,18 +469,21 @@ final class DriveStore {
     do {
       try FileManager.default.trashItem(at: app.url, resultingItemURL: nil)
     } catch {
-      self.error = "\(app.name) could not be moved to the Trash: \(error.localizedDescription)"
+      self.error = String(localized: "\(app.name) could not be moved to the Trash: \(error.localizedDescription)")
       return false
     }
     if keepLink {
       do {
         _ = try await engine.output(["link", copy.name, app.url.path])
       } catch {
-        self.error = "\(app.name) is in the Trash, but the link could not be created: \(error.localizedDescription)"
+        self.error = String(localized: "\(app.name) is in the Trash, but the link could not be created: \(error.localizedDescription)")
       }
     }
-    let freed = sizeBytes.map { " to get back \(Bytes.text($0))" } ?? ""
-    notice = "\(app.name) is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash\(freed)."
+    notice = sizeBytes.map {
+      String(
+        localized:
+          "\(app.name) is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash to get back \(Bytes.text($0)).")
+    } ?? String(localized: "\(app.name) is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash.")
     return true
   }
 
@@ -584,8 +591,8 @@ final class DriveStore {
       Keychain.deleteStorageKeys(drive: id)
       notice =
         choice == .delete
-        ? "\(name) is removed from this Mac, and its apps are deleted from it."
-        : "\(name) is removed from this Mac. What is stored on it was not touched."
+        ? String(localized: "\(name) is removed from this Mac, and its apps are deleted from it.")
+        : String(localized: "\(name) is removed from this Mac. What is stored on it was not touched.")
     } catch {
       self.error = error.localizedDescription
     }
@@ -614,7 +621,7 @@ final class DriveStore {
   }
 
   func testDrive(_ draft: SetupDraft) async -> CheckReport {
-    guard let settings = draft.driveSettings else { return CheckReport(kind: "error", detail: "Incomplete settings") }
+    guard let settings = draft.driveSettings else { return CheckReport(kind: "error", detail: String(localized: "Incomplete settings")) }
     if settings.provider == .icloud {
       let cloudDocs = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs")
@@ -639,14 +646,14 @@ final class DriveStore {
   }
 
   func installRclone() async -> String? {
-    guard let brew = homebrew else { return "Homebrew is not on this Mac." }
+    guard let brew = homebrew else { return String(localized: "Homebrew is not on this Mac.") }
     let process = Process()
     process.executableURL = brew
     process.arguments = ["install", "rclone"]
     process.environment = EngineEnvironment.make(base: ProcessInfo.processInfo.environment, keys: nil)
     let log = FileManager.default.temporaryDirectory.appendingPathComponent("apps-in-drive-brew-\(UUID().uuidString).log")
     FileManager.default.createFile(atPath: log.path, contents: nil)
-    guard let handle = try? FileHandle(forWritingTo: log) else { return "Could not start Homebrew." }
+    guard let handle = try? FileHandle(forWritingTo: log) else { return String(localized: "Could not start Homebrew.") }
     process.standardError = handle
     process.standardOutput = handle
     return await withCheckedContinuation { continuation in
@@ -654,7 +661,7 @@ final class DriveStore {
         try? handle.close()
         let text = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
         try? FileManager.default.removeItem(at: log)
-        let last = text.split(separator: "\n").last.map(String.init) ?? "Homebrew stopped."
+        let last = text.split(separator: "\n").last.map(String.init) ?? String(localized: "Homebrew stopped.")
         continuation.resume(returning: finished.terminationStatus == 0 ? nil : last)
       }
       do { try process.run() } catch { continuation.resume(returning: error.localizedDescription) }

@@ -81,7 +81,7 @@ struct ContentView: View {
     } detail: {
       VStack(spacing: 0) {
         SummaryBar(
-          providerLabel: drive.hasNoDrive ? "No drive yet" : drive.settings.provider.label,
+          providerLabel: drive.hasNoDrive ? String(localized: "No drive yet") : drive.settings.provider.label,
           summary: drive.summary,
           driveKB: drive.driveKB,
           appCount: drive.apps.count,
@@ -190,8 +190,8 @@ struct ContentView: View {
 
   private var confirmationTitle: String {
     switch nav.confirming {
-    case .rollback(let app)?: "Roll \(app.displayName) back to its previous version?"
-    case .keepChanges(let app)?: "Put the changes \(app.displayName) made on this Mac on the drive?"
+    case .rollback(let app)?: String(localized: "Roll \(app.displayName) back to its previous version?")
+    case .keepChanges(let app)?: String(localized: "Put the changes \(app.displayName) made on this Mac on the drive?")
     case nil: ""
     }
   }

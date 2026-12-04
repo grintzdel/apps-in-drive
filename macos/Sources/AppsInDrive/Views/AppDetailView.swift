@@ -30,7 +30,7 @@ struct AppDetailView: View {
         }
       }
     }
-    .navigationTitle(original?.name ?? drive.apps.first { $0.name == name }?.displayName ?? "Library")
+    .navigationTitle(original?.name ?? drive.apps.first { $0.name == name }?.displayName ?? String(localized: "Library"))
     .toolbar {
       ToolbarItem(placement: .navigation) {
         Button(action: onBack) { Label("Library", systemImage: "chevron.left") }
@@ -97,16 +97,16 @@ struct AppDetailView: View {
           Text(original?.name ?? app.displayName).font(.paneTitle)
           Text(app.version).foregroundStyle(Palette.inkMuted)
           if let failed = app.failedCheck {
-            StatusBadge(.checkFailed, detail: "Checked on \(CheckDate.text(failed))")
+            StatusBadge(.checkFailed, detail: String(localized: "Checked on \(CheckDate.text(failed))"))
           } else if let checked = app.lastCheck {
-            StatusBadge(.checked, detail: "Checked on \(CheckDate.text(checked))")
+            StatusBadge(.checked, detail: String(localized: "Checked on \(CheckDate.text(checked))"))
           } else {
             StatusBadge(.notChecked)
           }
           if app.keepsWholeApp && !isICloud { StatusBadge(.keptOnMac) }
           if app.isMounted { StatusBadge(.inUse) }
           if let lock = app.writeLock, lock.state != .thisMac {
-            StatusBadge(word: "Written by \(lock.holder)", symbol: "lock.fill", tone: .neutral)
+            StatusBadge(word: String(localized: "Written by \(lock.holder)"), symbol: "lock.fill", tone: .neutral)
           }
         }
         Label {
@@ -137,26 +137,22 @@ struct AppDetailView: View {
   }
 
   private func launchCaption(_ app: DriveApp, activity: Activity?) -> String {
-    if case .opening(let isOpen, _, _)? = activity { return isOpen ? "Open" : "Opening…" }
-    if app.isMounted { return "Open on this Mac" }
-    if sessions.isEmpty && app.localKB <= 0 { return "First launch: downloads the app for the macOS check" }
-    if app.localKB <= 0 { return "Downloads what it reads at startup first" }
+    if case .opening(let isOpen, _, _)? = activity { return isOpen ? String(localized: "Open") : String(localized: "Opening…") }
+    if app.isMounted { return String(localized: "Open on this Mac") }
+    if sessions.isEmpty && app.localKB <= 0 { return String(localized: "First launch: downloads the app for the macOS check") }
+    if app.localKB <= 0 { return String(localized: "Downloads what it reads at startup first") }
     guard let seconds = app.lastLaunchSeconds else { return "" }
-    return "Last launch: ready in \(LastLaunch.text(seconds: seconds))"
+    return String(localized: "Last launch: ready in \(LastLaunch.text(seconds: seconds))")
   }
 
   @ViewBuilder private func banners(_ app: DriveApp, busy: Bool) -> some View {
-    let who = whoToQuit(app)
     if app.isMounted {
-      Banner(
-        .inUse,
-        message: "\(app.displayName) is open on this Mac. Free up, Put changes on the drive, Update and Roll back wait until \(who) \(app.launcher == nil ? "quits" : "quit")."
-      )
+      Banner(.inUse, message: inUseMessage(app))
     }
     if let failed = app.failedCheck {
       Banner(
         .failed,
-        message: "The check on \(CheckDate.text(failed)) found \(app.failedCheckFiles ?? 1) file(s) of the image missing or different on \(driveLabel). \(app.displayName) may not open, or may open damaged."
+        message: String(localized: "The check on \(CheckDate.text(failed)) found \(app.failedCheckFiles ?? 1) file(s) of the image missing or different on \(driveLabel). \(app.displayName) may not open, or may open damaged.")
       ) {
         Button("Check again") { check(app) }.disabled(busy || DetailAction.check.blocker(app) != nil)
         if app.hasPreviousVersion {
@@ -169,12 +165,12 @@ struct AppDetailView: View {
       case .otherMac:
         Banner(
           .locked,
-          message: "\(lock.holder) is updating \(app.displayName), since \(lock.since). You can still launch it here. Update, Roll back, Check now and Put changes on the drive wait until \(lock.holder) is done."
+          message: String(localized: "\(lock.holder) is updating \(app.displayName), since \(lock.since). You can still launch it here. Update, Roll back, Check now and Put changes on the drive wait until \(lock.holder) is done.")
         )
       case .abandoned:
         Banner(
           .attention,
-          message: "\(lock.holder) started writing \(app.displayName) at \(lock.since) and has given no sign of life for 15 minutes or more. If that Mac is off or crashed, remove its lock. If it is still updating, removing the lock can damage the app on the drive."
+          message: String(localized: "\(lock.holder) started writing \(app.displayName) at \(lock.since) and has given no sign of life for 15 minutes or more. If that Mac is off or crashed, remove its lock. If it is still updating, removing the lock can damage the app on the drive.")
         ) {
           Button("Remove the lock…") { asking = .unlock }.disabled(busy)
         }
@@ -185,11 +181,14 @@ struct AppDetailView: View {
   }
 
   private func space(_ app: DriveApp) -> some View {
-    DetailSection("Space") {
-      DetailRow("On the drive", caption: app.previousVersionKB.map { "and \(Bytes.text(kb: $0)) for the previous version" }) {
+    DetailSection(String(localized: "Space")) {
+      DetailRow(
+        String(localized: "On the drive"),
+        caption: app.previousVersionKB.map { String(localized: "and \(Bytes.text(kb: $0)) for the previous version") }
+      ) {
         Text(Bytes.text(kb: app.driveKB)).monospacedDigit()
       }
-      DetailRow("On this Mac") {
+      DetailRow(String(localized: "On this Mac")) {
         if app.localKB > 0 {
           let fraction = min(Double(app.localKB) / Double(max(app.driveKB, 1)), 1)
           VStack(alignment: .trailing, spacing: Spacing.xs) {
@@ -201,7 +200,7 @@ struct AppDetailView: View {
           Text(sessions.isEmpty ? "Not on this Mac yet" : "Nothing, freed up").foregroundStyle(Palette.inkMuted)
         }
       }
-      DetailRow("Changes made here", caption: app.shadowKB > 0 ? "Only on this Mac, not on the drive" : nil) {
+      DetailRow(String(localized: "Changes made here"), caption: app.shadowKB > 0 ? String(localized: "Only on this Mac, not on the drive") : nil) {
         if app.shadowKB > 0 {
           Text(Bytes.text(kb: app.shadowKB)).monospacedDigit()
         } else {
@@ -209,9 +208,9 @@ struct AppDetailView: View {
         }
       }
       if isICloud {
-        DetailRow("Storage cost", last: true) { Text("Counted in your iCloud storage") }
+        DetailRow(String(localized: "Storage cost"), last: true) { Text("Counted in your iCloud storage") }
       } else if let cost = StorageCost.appText(storage: drive.summary?.storage, kb: app.driveKB + (app.previousVersionKB ?? 0)) {
-        DetailRow("Storage cost", caption: "This app and its previous version, at list price", last: true) {
+        DetailRow(String(localized: "Storage cost"), caption: String(localized: "This app and its previous version, at list price"), last: true) {
           Text(cost).monospacedDigit()
         }
       }
@@ -220,7 +219,7 @@ struct AppDetailView: View {
 
   @ViewBuilder private func kept(_ app: DriveApp, busy: Bool) -> some View {
     if isICloud {
-      DetailSection("Kept on this Mac") {
+      DetailSection(String(localized: "Kept on this Mac")) {
         VStack(alignment: .leading, spacing: Spacing.xs) {
           Text("iCloud decides what stays downloaded")
           Text("iCloud Drive has no cache rule or limit. Free up asks iCloud to remove the download.")
@@ -230,7 +229,7 @@ struct AppDetailView: View {
         .padding(Spacing.m)
       }
     } else {
-      DetailSection("Kept on this Mac") {
+      DetailSection(String(localized: "Kept on this Mac")) {
         Picker("Keep on this Mac", selection: Binding(get: { app.keepsWholeApp }, set: { drive.setKeepsWholeApp($0, for: app) })) {
           VStack(alignment: .leading, spacing: Spacing.xxs) {
             Text("What it reads")
@@ -252,8 +251,8 @@ struct AppDetailView: View {
         .padding(Spacing.m)
         Divider()
         DetailRow(
-          "At most",
-          caption: app.keepsWholeApp ? "Applies again once it keeps only what it reads." : "Parts not read lately leave first, startup parts last.",
+          String(localized: "At most"),
+          caption: app.keepsWholeApp ? String(localized: "Applies again once it keeps only what it reads.") : String(localized: "Parts not read lately leave first, startup parts last."),
           last: true
         ) {
           Picker("At most", selection: Binding(get: { app.cacheLimitKB }, set: { drive.setCacheLimit($0, for: app) })) {
@@ -274,15 +273,15 @@ struct AppDetailView: View {
   private func launch(_ app: DriveApp, busy: Bool) -> some View {
     let blocker = DetailAction.chooseLauncher.blocker(app)
     let shown = showsAllSessions ? sessions : Array(sessions.prefix(5))
-    return DetailSection("Launch") {
+    return DetailSection(String(localized: "Launch")) {
       DetailRow(
-        "Opens with",
-        caption: blocker ?? app.launcher.map { "\(appName($0)) starts \(app.displayName) from the drive. The session lasts while either one runs." }
+        String(localized: "Opens with"),
+        caption: blocker ?? app.launcher.map { String(localized: "\(appName($0)) starts \(app.displayName) from the drive. The session lasts while either one runs.") }
       ) {
         HStack(spacing: Spacing.s) {
-          Text(app.launcher.map(appName) ?? "\(app.displayName) itself")
+          Text(app.launcher.map(appName) ?? String(localized: "\(app.displayName) itself"))
           Button("Choose…") {
-            if let url = chooseApp(message: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)") {
+            if let url = chooseApp(message: String(localized: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)")) {
               drive.setLauncher(url, for: app)
             }
           }
@@ -293,7 +292,7 @@ struct AppDetailView: View {
         }
         .disabled(busy || blocker != nil)
       }
-      DetailRow("Link", caption: app.link == nil ? nil : "Where other software looks for the app") {
+      DetailRow(String(localized: "Link"), caption: app.link == nil ? nil : String(localized: "Where other software looks for the app")) {
         if let link = app.link {
           Text(link).font(.detailMono).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
         } else {
@@ -323,21 +322,21 @@ struct AppDetailView: View {
   }
 
   private func summaryLine(_ summary: SessionSummary) -> String {
-    var parts = ["\(summary.sessions) session(s) on this Mac"]
-    if let average = summary.averageLaunchSeconds { parts.append("average launch \(LastLaunch.text(seconds: average))") }
-    parts.append("\(Bytes.text(kb: summary.downloadedKB)) downloaded in all")
+    var parts = [String(localized: "\(summary.sessions) session(s) on this Mac")]
+    if let average = summary.averageLaunchSeconds { parts.append(String(localized: "average launch \(LastLaunch.text(seconds: average))")) }
+    parts.append(String(localized: "\(Bytes.text(kb: summary.downloadedKB)) downloaded in all"))
     return parts.joined(separator: " · ")
   }
 
   private func health(_ app: DriveApp, busy: Bool) -> some View {
     let checkBlocker = DetailAction.check.blocker(app)
     let rollbackBlocker = DetailAction.rollback.blocker(app)
-    return DetailSection("Image and versions") {
+    return DetailSection(String(localized: "Image and versions")) {
       DetailRow(
-        "Image on the drive",
+        String(localized: "Image on the drive"),
         caption: checkBlocker ?? (app.hasFingerprint
-          ? "Compares each file of the image with its checksum."
-          : "No checksums yet: the first check reads the whole app.")
+          ? String(localized: "Compares each file of the image with its checksum.")
+          : String(localized: "No checksums yet: the first check reads the whole app."))
       ) {
         HStack(spacing: Spacing.s) {
           checkResult(app)
@@ -350,12 +349,12 @@ struct AppDetailView: View {
           .disabled(busy || checkBlocker != nil)
         }
       }
-      DetailRow("Version") { Text(app.version).monospacedDigit() }
+      DetailRow(String(localized: "Version")) { Text(app.version).monospacedDigit() }
       DetailRow(
-        "Previous version",
+        String(localized: "Previous version"),
         caption: app.hasPreviousVersion
-          ? (rollbackBlocker ?? "What the last update changed, kept on the drive.")
-          : "The next update that changes the app keeps one."
+          ? (rollbackBlocker ?? String(localized: "What the last update changed, kept on the drive."))
+          : String(localized: "The next update that changes the app keeps one.")
       ) {
         if let kb = app.previousVersionKB {
           HStack(spacing: Spacing.s) {
@@ -368,7 +367,7 @@ struct AppDetailView: View {
           Text("None").foregroundStyle(Palette.inkMuted)
         }
       }
-      DetailRow("Writing", caption: lockCaption(app.writeLock), last: true) {
+      DetailRow(String(localized: "Writing"), caption: lockCaption(app.writeLock), last: true) {
         if let lock = app.writeLock {
           Text(lock.state == .thisMac ? "This Mac, since \(lock.since)" : "\(lock.holder), since \(lock.since)")
         } else {
@@ -402,27 +401,31 @@ struct AppDetailView: View {
 
   private func lockCaption(_ lock: WriteLock?) -> String? {
     switch lock?.state {
-    case .otherMac?: "Still giving signs of life"
-    case .abandoned?: "No sign of life for 15 minutes or more"
+    case .otherMac?: String(localized: "Still giving signs of life")
+    case .abandoned?: String(localized: "No sign of life for 15 minutes or more")
     default: nil
     }
   }
 
   private func actions(_ app: DriveApp, busy: Bool) -> some View {
-    DetailSection("Actions") {
+    DetailSection(String(localized: "Actions")) {
       ActionRow(
-        title: "Free up space on this Mac",
+        title: String(localized: "Free up space on this Mac"),
         text: app.localKB > 0
-          ? "Removes the \(Bytes.text(kb: app.localKB)) kept here. It stays on the drive\(app.shadowKB > 0 ? ", and the changes made here stay too" : "")."
+          ? (app.shadowKB > 0
+            ? String(
+              localized:
+                "Removes the \(Bytes.text(kb: app.localKB)) kept here. It stays on the drive, and the changes made here stay too.")
+            : String(localized: "Removes the \(Bytes.text(kb: app.localKB)) kept here. It stays on the drive."))
           : nil,
         blocker: DetailAction.freeUp.blocker(app)
       ) {
         Button { asking = .freeUp } label: { Label("Free up…", systemImage: "trash") }.disabled(busy)
       }
       ActionRow(
-        title: "Put changes on the drive",
+        title: String(localized: "Put changes on the drive"),
         text: app.shadowKB > 0
-          ? "\(Bytes.text(kb: app.shadowKB)) changed here, such as an update its launcher installed. Every Mac gets them."
+          ? String(localized: "\(Bytes.text(kb: app.shadowKB)) changed here, such as an update its launcher installed. Every Mac gets them.")
           : nil,
         blocker: DetailAction.keepChanges.blocker(app)
       ) {
@@ -430,16 +433,22 @@ struct AppDetailView: View {
           .disabled(busy)
       }
       ActionRow(
-        title: "Update",
-        text: "Opens \(app.displayName)\(app.launcher.map { " with \(appName($0))" } ?? "") so it can update itself, and writes the update into its image on the drive.",
+        title: String(localized: "Update"),
+        text: app.launcher.map {
+          String(
+            localized:
+              "Opens \(app.displayName) with \(appName($0)) so it can update itself, and writes the update into its image on the drive."
+          )
+        } ?? String(
+          localized: "Opens \(app.displayName) so it can update itself, and writes the update into its image on the drive."),
         blocker: DetailAction.update.blocker(app)
       ) {
         Button { asking = .update } label: { Label("Update…", systemImage: "arrow.triangle.2.circlepath") }
           .disabled(busy)
       }
       ActionRow(
-        title: "Remove from the drive",
-        text: "Deletes it from \(driveLabel) for every Mac, \(Bytes.text(kb: app.driveKB + (app.previousVersionKB ?? 0))).",
+        title: String(localized: "Remove from the drive"),
+        text: String(localized: "Deletes it from \(driveLabel) for every Mac, \(Bytes.text(kb: app.driveKB + (app.previousVersionKB ?? 0)))."),
         blocker: DetailAction.remove.blocker(app),
         last: original == nil
       ) {
@@ -448,9 +457,9 @@ struct AppDetailView: View {
       }
       if let original {
         ActionRow(
-          title: "Remove the original",
-          text: "Moves \(original.name) in Applications to the Trash once its copy on the drive is checked.",
-          blocker: app.lastCheck == nil || app.failedCheck != nil ? "Check the copy on the drive first." : nil,
+          title: String(localized: "Remove the original"),
+          text: String(localized: "Moves \(original.name) in Applications to the Trash once its copy on the drive is checked."),
+          blocker: app.lastCheck == nil || app.failedCheck != nil ? String(localized: "Check the copy on the drive first.") : nil,
           last: true
         ) {
           Button("Remove the original…") { onRemoveOriginal(original, app) }.disabled(busy)
@@ -469,13 +478,13 @@ struct AppDetailView: View {
 
   private func title(_ question: Question, _ app: DriveApp) -> String {
     switch question {
-    case .freeUp: "Free up \(Bytes.text(kb: app.localKB)) from \(app.displayName)?"
-    case .keepChanges: "Put the changes made on this Mac on the drive?"
-    case .update: "Update \(app.displayName) on the drive?"
-    case .rollback: "Roll \(app.displayName) back to its previous version?"
-    case .remove: "Remove \(app.displayName) from the drive?"
-    case .fullCheck: "Check the whole image of \(app.displayName)?"
-    case .unlock: "Remove the write lock of \(app.writeLock?.holder ?? "the other Mac")?"
+    case .freeUp: String(localized: "Free up \(Bytes.text(kb: app.localKB)) from \(app.displayName)?")
+    case .keepChanges: String(localized: "Put the changes made on this Mac on the drive?")
+    case .update: String(localized: "Update \(app.displayName) on the drive?")
+    case .rollback: String(localized: "Roll \(app.displayName) back to its previous version?")
+    case .remove: String(localized: "Remove \(app.displayName) from the drive?")
+    case .fullCheck: String(localized: "Check the whole image of \(app.displayName)?")
+    case .unlock: String(localized: "Remove the write lock of \(app.writeLock?.holder ?? String(localized: "the other Mac"))?")
     }
   }
 
@@ -484,21 +493,73 @@ struct AppDetailView: View {
     switch question {
     case .freeUp:
       return isICloud
-        ? "\(app.displayName) stays on the drive and in the library. iCloud removes the download from this Mac."
-        : "\(app.displayName) stays on the drive and in the library. Its next launch is slower: it downloads again what it reads at startup.\(changes.map { " The \($0) of changes made on this Mac stay here." } ?? "")"
+        ? String(localized: "\(app.displayName) stays on the drive and in the library. iCloud removes the download from this Mac.")
+        : sentences(
+          String(
+            localized:
+              "\(app.displayName) stays on the drive and in the library. Its next launch is slower: it downloads again what it reads at startup."
+          ),
+          changes.map { String(localized: "The \($0) of changes made on this Mac stay here.") })
     case .keepChanges:
-      return "Every Mac gets the \(changes ?? "") of files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it. Other Macs download the app again at their next launch."
+      return String(localized: "Every Mac gets the \(changes ?? "") of files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it. Other Macs download the app again at their next launch.")
     case .update:
-      return "\(app.displayName) opens\(app.launcher.map { " with \(appName($0))" } ?? "") so it can update itself. What it writes goes into its image on \(driveLabel). Quit it once the update is done. The version on the drive now is kept, so Roll back returns to it.\(changes.map { " The \($0) of changes made on this Mac are dropped first: if they are an update, put them on the drive instead." } ?? "")"
+      return sentences(
+        app.launcher.map { String(localized: "\(app.displayName) opens with \(appName($0)) so it can update itself.") }
+          ?? String(localized: "\(app.displayName) opens so it can update itself."),
+        String(
+          localized:
+            "What it writes goes into its image on \(driveLabel). Quit it once the update is done. The version on the drive now is kept, so Roll back returns to it."
+        ),
+        changes.map {
+          String(
+            localized:
+              "The \($0) of changes made on this Mac are dropped first: if they are an update, put them on the drive instead.")
+        })
     case .rollback:
-      return "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped, and the parts kept here leave the cache."
+      return String(localized: "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped, and the parts kept here leave the cache.")
     case .remove:
-      return "For every Mac that uses \(driveLabel). This cannot be undone. \(Bytes.text(kb: app.driveKB)) on the drive\(app.previousVersionKB.map { " and \(Bytes.text(kb: $0)) for the previous version" } ?? "") are deleted, with what this Mac keeps of it\(app.shadowKB > 0 ? " and the changes made here" : ""). \(original.map { "\($0.name) stays installed on this Mac, in Applications." } ?? "\(app.displayName) is not installed on this Mac: to use it again, install it and move it to the drive.")"
+      return sentences(
+        String(localized: "For every Mac that uses \(driveLabel). This cannot be undone."),
+        removedText(app),
+        original.map { String(localized: "\($0.name) stays installed on this Mac, in Applications.") }
+          ?? String(
+            localized: "\(app.displayName) is not installed on this Mac: to use it again, install it and move it to the drive."))
     case .fullCheck:
-      return "There are no checksums for \(app.displayName) yet, so the check reads the whole image from \(driveLabel), \(Bytes.text(kb: app.driveKB)). It records checksums, so later checks are quick."
+      return String(localized: "There are no checksums for \(app.displayName) yet, so the check reads the whole image from \(driveLabel), \(Bytes.text(kb: app.driveKB)). It records checksums, so later checks are quick.")
     case .unlock:
-      return "Do this only if \(app.writeLock?.holder ?? "that Mac") is off or crashed. If it is still updating \(app.displayName), the image on the drive can be damaged, on every Mac."
+      guard let holder = app.writeLock?.holder else {
+        return String(
+          localized:
+            "Do this only if that Mac is off or crashed. If it is still updating \(app.displayName), the image on the drive can be damaged, on every Mac."
+        )
+      }
+      return String(
+        localized:
+          "Do this only if \(holder) is off or crashed. If it is still updating \(app.displayName), the image on the drive can be damaged, on every Mac."
+      )
     }
+  }
+
+  private func removedText(_ app: DriveApp) -> String {
+    let stored = Bytes.text(kb: app.driveKB)
+    let changed = app.shadowKB > 0
+    guard let previous = app.previousVersionKB.map({ Bytes.text(kb: $0) }) else {
+      return changed
+        ? String(localized: "\(stored) on the drive are deleted, with what this Mac keeps of it and the changes made here.")
+        : String(localized: "\(stored) on the drive are deleted, with what this Mac keeps of it.")
+    }
+    return changed
+      ? String(
+        localized:
+          "\(stored) on the drive and \(previous) for the previous version are deleted, with what this Mac keeps of it and the changes made here."
+      )
+      : String(
+        localized:
+          "\(stored) on the drive and \(previous) for the previous version are deleted, with what this Mac keeps of it.")
+  }
+
+  private func sentences(_ parts: String?...) -> String {
+    parts.compactMap { $0 }.joined(separator: " ")
   }
 
   @ViewBuilder private func confirmButton(_ question: Question, _ app: DriveApp) -> some View {
@@ -514,8 +575,17 @@ struct AppDetailView: View {
     }
   }
 
-  private func whoToQuit(_ app: DriveApp) -> String {
-    app.displayName + (app.launcher.map { " and \(appName($0))" } ?? "")
+  private func inUseMessage(_ app: DriveApp) -> String {
+    guard let launcher = app.launcher.map(appName) else {
+      return String(
+        localized:
+          "\(app.displayName) is open on this Mac. Free up, Put changes on the drive, Update and Roll back wait until \(app.displayName) quits."
+      )
+    }
+    return String(
+      localized:
+        "\(app.displayName) is open on this Mac. Free up, Put changes on the drive, Update and Roll back wait until \(app.displayName) and \(launcher) quit."
+    )
   }
 }
 
@@ -633,7 +703,7 @@ struct SessionsTable: View {
           Text(session.kind.title)
           Text(session.launchSeconds.map { SessionTime.text(seconds: $0) } ?? "—")
           Text(SessionTime.text(seconds: session.durationSeconds))
-          Text(session.downloadedKB > 0 ? Bytes.text(kb: session.downloadedKB) : "Nothing")
+          Text(session.downloadedKB > 0 ? Bytes.text(kb: session.downloadedKB) : String(localized: "Nothing"))
         }
         .monospacedDigit()
       }

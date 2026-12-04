@@ -18,8 +18,8 @@ struct DriveAppRow: View {
 
   private var lastLaunch: String {
     guard let seconds = app.lastLaunchSeconds, let kb = app.lastDownloadedKB else { return "" }
-    let downloaded = kb > 0 ? "\(Bytes.text(kb: kb)) downloaded" : "nothing downloaded"
-    return " · last launch \(LastLaunch.text(seconds: seconds)), \(downloaded)"
+    let downloaded = kb > 0 ? String(localized: "\(Bytes.text(kb: kb)) downloaded") : String(localized: "nothing downloaded")
+    return " · " + String(localized: "last launch \(LastLaunch.text(seconds: seconds)), \(downloaded)")
   }
 
   private var openState: Bool? {
@@ -35,17 +35,17 @@ struct DriveAppRow: View {
           Text(original?.name ?? app.displayName).font(.headline)
           Text(app.version).foregroundStyle(Palette.inkMuted)
           if original != nil {
-            StatusBadge(word: "On both", symbol: "square.on.square", tone: .drive)
+            StatusBadge(word: String(localized: "On both"), symbol: "square.on.square", tone: .drive)
           } else {
             StatusBadge(.onDrive)
           }
           if app.keepsWholeApp {
-            StatusBadge(.keptOnMac, detail: "The whole app stays in the cache on this Mac")
+            StatusBadge(.keptOnMac, detail: String(localized: "The whole app stays in the cache on this Mac"))
           }
           if let failed = app.failedCheck {
-            StatusBadge(.checkFailed, detail: "Checked on \(CheckDate.text(failed))")
+            StatusBadge(.checkFailed, detail: String(localized: "Checked on \(CheckDate.text(failed))"))
           } else if let checked = app.lastCheck {
-            StatusBadge(.checked, detail: "Checked on \(CheckDate.text(checked))")
+            StatusBadge(.checked, detail: String(localized: "Checked on \(CheckDate.text(checked))"))
           }
           if openState == nil && app.isMounted { StatusBadge(.inUse) }
         }
@@ -81,14 +81,14 @@ struct DriveAppRow: View {
         if let failed = app.failedCheck {
           Banner(
             .failed,
-            message: "The check on \(CheckDate.text(failed)) found \(app.failedCheckFiles ?? 1) file(s) of the \(app.displayName) image missing or different on the drive. Check it again before you rely on it."
+            message: String(localized: "The check on \(CheckDate.text(failed)) found \(app.failedCheckFiles ?? 1) file(s) of the \(app.displayName) image missing or different on the drive. Check it again before you rely on it.")
           ) {
             Button("Check again") { onAction(checkAction) }.disabled(activity != nil || app.isMounted)
           }
         } else if LocalChanges.looksLikeAnUpdate(shadowKB: app.shadowKB, isMounted: app.isMounted) {
           Banner(
             .attention,
-            message: "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac, maybe an update. Other Macs do not have these changes until they are on the drive."
+            message: String(localized: "\(app.displayName) changed \(Bytes.text(kb: app.shadowKB)) on this Mac, maybe an update. Other Macs do not have these changes until they are on the drive.")
           ) {
             Button("Put them on the drive…") { onAction(.keepChanges) }.disabled(activity != nil)
           }
@@ -159,7 +159,7 @@ struct DownloadLine: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(label ?? "Downloading what the app reads before it opens").font(.callout)
+      Text(label ?? String(localized: "Downloading what the app reads before it opens")).font(.callout)
       ProgressView(value: download.fraction ?? 0).progressViewStyle(.linear)
       Text("\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024)) · \(TimeLeft.text(seconds: download.secondsLeft))")
         .font(.caption).foregroundStyle(Palette.inkMuted).monospacedDigit()

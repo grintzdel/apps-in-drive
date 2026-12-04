@@ -132,12 +132,12 @@ struct ActivityView: View {
           .frame(maxWidth: .infinity).padding(.vertical, Spacing.xl)
       }
       if !running.isEmpty {
-        section("In progress") {
+        section(String(localized: "In progress")) {
           ForEach(running) { RunningCard(task: $0) }
         }
       }
       if !store.log.finished.isEmpty {
-        section("Finished") {
+        section(String(localized: "Finished")) {
           VStack(spacing: 0) {
             ForEach(store.log.finished) { task in
               FinishedRow(task: task, showsDetails: openDetails.contains(task.id)) {
@@ -192,7 +192,7 @@ struct RunningCard: View {
     let downloaded = download.map { $0.totalBytes > 0 && $0.doneBytes >= $0.totalBytes } ?? false
     Text(LaunchActivity.title(app: task.appName, label: label)).font(.headline)
     if first {
-      Text("Step \(downloaded ? 2 : 1) of 2 · \(downloaded ? "macOS checks the app and opens it" : "Downloading the whole app")")
+      Text("Step \(downloaded ? 2 : 1) of 2 · \(downloaded ? String(localized: "macOS checks the app and opens it") : String(localized: "Downloading the whole app"))")
         .font(.callout).foregroundStyle(Palette.inkMuted)
     } else if let label {
       Text(label).font(.callout).foregroundStyle(Palette.inkMuted)
@@ -215,7 +215,7 @@ struct RunningCard: View {
   }
 
   private func numbers(_ download: DownloadProgress) -> String {
-    let sizes = "\(Bytes.text(download.doneBytes)) of \(Bytes.text(download.totalBytes))"
+    let sizes = String(localized: "\(Bytes.text(download.doneBytes)) of \(Bytes.text(download.totalBytes))")
     guard let speed = download.bytesPerSecond else { return sizes }
     return "\(sizes) · \(TransferSpeed.text(bytesPerSecond: speed))"
   }
@@ -239,7 +239,7 @@ struct FinishedRow: View {
             Label("Details", systemImage: showsDetails ? "chevron.down" : "chevron.right")
           }
           .buttonStyle(.link).controlSize(.small)
-          .accessibilityValue(showsDetails ? "shown" : "hidden")
+          .accessibilityValue(showsDetails ? String(localized: "shown") : String(localized: "hidden"))
         }
         if showsDetails, let details = task.details {
           Text(details).font(.detailMono).textSelection(.enabled)

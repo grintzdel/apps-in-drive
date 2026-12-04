@@ -24,17 +24,17 @@ public enum StorageCost {
 
   public static func text(storage: String?, kb: Int64, locale: Locale = .current) -> String? {
     guard let storage, let rate = rates[storage], let usd = monthlyUSD(storage: storage, kb: kb) else { return nil }
-    if usd == 0 { return "free on \(rate.name) (first \(Int(rate.freeGB)) GB)" }
+    if usd == 0 { return String(localized: "free on \(rate.name) (first \(Int(rate.freeGB)) GB)") }
     let format = FloatingPointFormatStyle<Double>.Currency(code: "USD", locale: locale).precision(.fractionLength(2))
-    if usd < 0.01 { return "under \(0.01.formatted(format))/month on \(rate.name)" }
-    return "≈ \(usd.formatted(format))/month on \(rate.name)"
+    if usd < 0.01 { return String(localized: "under \(0.01.formatted(format))/month on \(rate.name)") }
+    return String(localized: "≈ \(usd.formatted(format))/month on \(rate.name)")
   }
 
   public static func appText(storage: String?, kb: Int64, locale: Locale = .current) -> String? {
     guard let storage, let rate = rates[storage] else { return nil }
     let usd = Double(kb) * 1024 / 1_000_000_000 * rate.usdPerGBMonth
     let format = FloatingPointFormatStyle<Double>.Currency(code: "USD", locale: locale).precision(.fractionLength(2))
-    if usd < 0.01 { return "under \(0.01.formatted(format))/month" }
-    return "≈ \(usd.formatted(format))/month"
+    if usd < 0.01 { return String(localized: "under \(0.01.formatted(format))/month") }
+    return String(localized: "≈ \(usd.formatted(format))/month")
   }
 }
