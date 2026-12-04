@@ -51,6 +51,9 @@ struct ContentView: View {
         }
         detail
       }
+      .toolbar {
+        ToolbarItem(placement: .primaryAction) { ActivityButton(store: drive) }
+      }
     }
     .task {
       async let driveRead: Void = drive.refresh()

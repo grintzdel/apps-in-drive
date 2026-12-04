@@ -21,6 +21,13 @@ public struct DownloadProgress: Equatable, Sendable {
   public var fraction: Double? { totalBytes > 0 ? Double(doneBytes) / Double(totalBytes) : nil }
   public var secondsLeft: Int? { shown.map { Int($0.rounded()) } }
 
+  public var bytesPerSecond: Double? {
+    guard let first = samples.first, let last = samples.last else { return nil }
+    let span = last.at.timeIntervalSince(first.at)
+    guard span > 0, last.bytes > first.bytes else { return nil }
+    return Double(last.bytes - first.bytes) / span
+  }
+
   @discardableResult
   public mutating func read(_ line: String, at now: Date = Date()) -> Bool {
     guard let (done, total) = Self.parse(line) else { return false }
@@ -90,6 +97,7 @@ public enum TimeLeft {
   public static func text(seconds: Int?) -> String {
     guard let seconds else { return "estimating time left" }
     if seconds < 60 { return "less than a minute left" }
+    if seconds >= tenHours { return "more than 10 h left" }
     let minutes = Double(seconds) / 60
     let rounded: Int
     if minutes < 20 {
@@ -103,4 +111,26 @@ public enum TimeLeft {
     let hours = rounded / 60, rest = rounded % 60
     return rest == 0 ? "about \(hours) h left" : "about \(hours) h \(rest) min left"
   }
+
+  public static func long(seconds: Int?) -> String {
+    guard let seconds else { return "Estimating…" }
+    if seconds < 45 { return "Less than a minute left" }
+    if seconds < 90 { return "About 1 minute left" }
+    if seconds >= tenHours { return "More than 10 hours left" }
+    let minutes = Double(seconds) / 60
+    var rounded: Int
+    if minutes < 20 {
+      rounded = Int(minutes.rounded())
+    } else if minutes < 57.5 {
+      rounded = Int((minutes / 5).rounded()) * 5
+    } else {
+      rounded = Int((minutes / 10).rounded()) * 10
+    }
+    if rounded < 60 { return "About \(rounded) minutes left" }
+    let hours = rounded / 60, rest = rounded % 60
+    let hourText = hours == 1 ? "1 hour" : "\(hours) hours"
+    return rest == 0 ? "About \(hourText) left" : "About \(hourText) \(rest) minutes left"
+  }
+
+  private static let tenHours = 36_000
 }

@@ -16,21 +16,27 @@ final class DriveStore {
   private(set) var settings: DriveSettings = .empty
   private(set) var hasKeys = false
   private(set) var activities: [String: Activity] = [:]
+  private(set) var startedAt: [String: Date] = [:]
+  private(set) var log: ActivityLog
+  var showsActivity = false
   private(set) var hasLoaded = false
   private var list = DriveListTracker()
   var notice: String?
   var error: String?
 
   let home: URL
+  let notifier = Notifier()
   private let engine: AppsInDriveEngine
 
   init(home: URL = AppsInDriveHome.url, script: URL = AppsInDriveHome.script) {
     self.home = home
+    self.log = ActivityLog.load(from: home.appendingPathComponent("activity.json"), now: Date())
     Keychain.migrate()
     self.engine = AppsInDriveEngine(script: script) {
       EngineEnvironment.make(base: ProcessInfo.processInfo.environment, keys: Keychain.storageKeys())
     }
     loadSettings()
+    notifier.onShow = { [weak self] in self?.showsActivity = true }
   }
 
   var listLoaded: Bool { list.isKnown }
@@ -72,13 +78,18 @@ final class DriveStore {
 
   func launch(_ app: DriveApp) {
     guard activities[app.name] == nil else { return }
-    activities[app.name] = .opening(isOpen: false, download: nil, label: nil)
+    start(app.name, .opening(isOpen: false, download: nil, label: nil))
     Task {
       var download = DownloadProgress()
       var label: String?
+      var opened = false
       do {
         for try await line in engine.lines(["run", app.name, "--wait"]) {
           if line == "@open" {
+            opened = true
+            let end = LaunchActivity.finished(app: app.displayName, label: label, bytes: download.totalBytes)
+            finish(app.name, app: app.displayName, title: end.title, text: end.text, outcome: .done,
+              recorded: download.totalBytes > 0)
             activities[app.name] = .opening(isOpen: true, download: nil, label: nil)
           } else if let found = DownloadProgress.label(in: line) {
             label = found
@@ -88,7 +99,11 @@ final class DriveStore {
         }
       } catch {
         self.error = error.localizedDescription
+        finish(app.name, app: app.displayName,
+          title: opened ? "Ejecting \(app.displayName) after it quit stopped" : "Opening \(app.displayName) stopped",
+          text: error.localizedDescription, outcome: .failed)
       }
+      startedAt[app.name] = nil
       activities[app.name] = nil
       await refresh()
     }
@@ -99,22 +114,26 @@ final class DriveStore {
     let label = app.hasFingerprint
       ? "Checking \(app.displayName) on the drive…"
       : "Full check of \(app.displayName) (reads the whole app)…"
-    perform(app.name, label: label, arguments) { last in
+    perform(app, label: label, done: "\(app.displayName) is checked", failed: "Checking \(app.displayName) stopped",
+      arguments) { last in
       self.notice = "\(app.displayName): \(last ?? "image checked")."
     }
   }
 
   func update(_ app: DriveApp) {
-    perform(app.name, label: "Updating \(app.displayName): launch it, let it update, then quit it",
+    perform(app, label: "Updating \(app.displayName): launch it, let it update, then quit it",
+      done: "\(app.displayName) is updated on the drive", failed: "Updating \(app.displayName) stopped",
       ["run", app.name, "--update"])
   }
 
   func eject(_ app: DriveApp) {
-    perform(app.name, label: "Unmounting \(app.displayName)…", ["eject", app.name, "--force"])
+    perform(app, label: "Unmounting \(app.displayName)…", done: "\(app.displayName) is ejected",
+      failed: "Ejecting \(app.displayName) stopped", ["eject", app.name, "--force"])
   }
 
   func evict(_ app: DriveApp) {
-    perform(app.name, label: "Freeing up space for \(app.displayName)…", ["evict", app.name])
+    perform(app, label: "Freeing up space for \(app.displayName)…", done: "Space freed for \(app.displayName)",
+      failed: "Freeing up space for \(app.displayName) stopped", ["evict", app.name])
   }
 
   func evict(_ apps: [DriveApp]) {
@@ -123,16 +142,20 @@ final class DriveStore {
       var freed = 0
       for app in apps where activities[app.name] == nil {
         let label = "Freeing up space for \(app.displayName)…"
-        activities[app.name] = .working(label: label, detail: nil)
+        start(app.name, .working(label: label, detail: nil))
         do {
           for try await line in engine.lines(["evict", app.name]) where !line.hasPrefix("@") {
             activities[app.name] = .working(label: label, detail: Self.readable(line))
           }
           freedKB += app.localKB
           freed += 1
+          finish(app.name, app: app.displayName, title: "Space freed for \(app.displayName)",
+            text: "\(Bytes.text(kb: app.localKB)) freed on this Mac.", outcome: .done)
           activities[app.name] = nil
         } catch {
           self.error = error.localizedDescription
+          finish(app.name, app: app.displayName, title: "Freeing up space for \(app.displayName) stopped",
+            text: error.localizedDescription, outcome: .failed)
           activities[app.name] = nil
           break
         }
@@ -154,36 +177,45 @@ final class DriveStore {
 
   func setKeepsWholeApp(_ keep: Bool, for app: DriveApp) {
     let label = keep ? "Keeping \(app.displayName) whole on this Mac…" : "Keeping only what \(app.displayName) reads…"
-    perform(app.name, label: label, ["set", app.name, "cache", keep ? "all" : "read"])
+    perform(app, label: label,
+      done: keep ? "\(app.displayName) is kept whole on this Mac" : "\(app.displayName) keeps only what it reads",
+      failed: "Changing what \(app.displayName) keeps stopped", ["set", app.name, "cache", keep ? "all" : "read"])
   }
 
   func setCacheLimit(_ kb: Int64?, for app: DriveApp) {
     let label = kb.map { "Keeping at most \(Bytes.text(kb: $0)) of \(app.displayName) on this Mac…" }
       ?? "Removing the cache limit of \(app.displayName)…"
-    perform(app.name, label: label, ["set", app.name, "cache-limit", CacheLimit.argument(kb)])
+    perform(app, label: label, done: "The cache limit of \(app.displayName) changed",
+      failed: "Changing the cache limit of \(app.displayName) stopped",
+      ["set", app.name, "cache-limit", CacheLimit.argument(kb)])
   }
 
   func rollback(_ app: DriveApp) {
-    perform(app.name, label: "Rolling \(app.displayName) back to its previous version…", ["rollback", app.name]) { _ in
+    perform(app, label: "Rolling \(app.displayName) back to its previous version…",
+      done: "\(app.displayName) is back to its previous version", failed: "Rolling \(app.displayName) back stopped",
+      ["rollback", app.name]) { _ in
       self.notice = "\(app.displayName) is back to its previous version. Rolling it back again returns to the version it replaced."
     }
   }
 
   func keepChanges(_ app: DriveApp) {
-    perform(app.name, label: "Putting the changes \(app.displayName) made on this Mac on the drive…",
-      ["keep-changes", app.name]) { last in
+    perform(app, label: "Putting the changes \(app.displayName) made on this Mac on the drive…",
+      done: "The changes of \(app.displayName) are on the drive",
+      failed: "Putting the changes of \(app.displayName) on the drive stopped", ["keep-changes", app.name]) { last in
       self.notice = "\(app.displayName): \(last ?? "its changes are on the drive")."
     }
   }
 
   func unlock(_ app: DriveApp) {
-    perform(app.name, label: "Removing the write lock of \(app.displayName)…", ["unlock", app.name]) { _ in
+    perform(app, label: "Removing the write lock of \(app.displayName)…", done: "The write lock of \(app.displayName) is removed",
+      failed: "Removing the write lock of \(app.displayName) stopped", ["unlock", app.name]) { _ in
       self.notice = "The write lock on \(app.displayName) is removed. It can be updated from this Mac."
     }
   }
 
   func remove(_ app: DriveApp) {
-    perform(app.name, label: "Removing \(app.displayName) from the drive…", ["remove", app.name]) { _ in
+    perform(app, label: "Removing \(app.displayName) from the drive…", done: "\(app.displayName) is removed from the drive",
+      failed: "Removing \(app.displayName) from the drive stopped", ["remove", app.name]) { _ in
       self.notice = "\(app.displayName) is no longer on the drive, for every Mac."
     }
   }
@@ -194,7 +226,8 @@ final class DriveStore {
   }
 
   func setLauncher(_ launcher: URL?, for app: DriveApp) {
-    perform(app.name, label: "Setting the launcher…", ["set", app.name, "launch", launcher?.path ?? ""])
+    perform(app, label: "Setting the launcher…", done: "The launcher of \(app.displayName) is set",
+      failed: "Setting the launcher of \(app.displayName) stopped", ["set", app.name, "launch", launcher?.path ?? ""])
   }
 
   func icon(for app: DriveApp) -> NSImage? {
@@ -231,7 +264,7 @@ final class DriveStore {
     }
     saveIcon(NSWorkspace.shared.icon(forFile: app.url.path), name: name)
     var progress = MoveProgress()
-    activities[key] = .moving(progress, appName: app.name, detail: nil)
+    start(key, .moving(progress, appName: app.name, detail: nil))
     let image = home.appendingPathComponent("staging/\(name).sparsebundle")
     let watcher = Task.detached(priority: .utility) {
       while !Task.isCancelled {
@@ -254,8 +287,13 @@ final class DriveStore {
         }
         if let launcher { _ = try await engine.output(["set", name, "launch", launcher.path]) }
         notice = "\(app.name) is on the drive and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"."
+        finish(key, app: app.name, title: "\(app.name) is on the drive",
+          text: "Its image is checked. You can uninstall it from this Mac.", outcome: .done)
       } catch {
         self.error = "Moving \(app.name): \(error.localizedDescription)"
+        finish(key, app: app.name, title: "Moving \(app.name) stopped",
+          text: "Stopped at step \(progress.step.number) of \(MoveProgress.Step.allCases.count). \(app.name) is unchanged on this Mac.",
+          outcome: .failed, details: error.localizedDescription)
       }
       activities[key] = nil
       await refresh()
@@ -327,10 +365,12 @@ final class DriveStore {
   }
 
   private func perform(
-    _ key: String, label: String, _ arguments: [String], onSuccess: ((String?) -> Void)? = nil
+    _ app: DriveApp, label: String, done: String, failed: String, _ arguments: [String],
+    onSuccess: ((String?) -> Void)? = nil
   ) {
+    let key = app.name
     guard activities[key] == nil else { return }
-    activities[key] = .working(label: label, detail: nil)
+    start(key, .working(label: label, detail: nil))
     Task {
       var last: String?
       do {
@@ -339,12 +379,51 @@ final class DriveStore {
           activities[key] = .working(label: label, detail: Self.readable(line))
         }
         onSuccess?(last)
+        finish(key, app: app.displayName, title: done, text: last.map(Self.readable) ?? "", outcome: .done)
       } catch {
         self.error = error.localizedDescription
+        finish(key, app: app.displayName, title: failed, text: error.localizedDescription, outcome: .failed)
       }
       activities[key] = nil
       await refresh()
     }
+  }
+
+  private func start(_ key: String, _ activity: Activity) {
+    activities[key] = activity
+    startedAt[key] = Date()
+    notifier.askOnce()
+  }
+
+  private func finish(
+    _ key: String, app: String, title: String, text: String, outcome: FinishedTask.Outcome, details: String? = nil,
+    recorded: Bool = true
+  ) {
+    let now = Date()
+    let seconds = Int(now.timeIntervalSince(startedAt.removeValue(forKey: key) ?? now))
+    guard recorded, outcome != .done || seconds >= 2 else { return }
+    log.add(
+      FinishedTask(appName: app, title: title, text: text, outcome: outcome, endedAt: now, seconds: seconds, details: details),
+      now: now)
+    saveLog()
+    if NotificationRule.shouldNotify(outcome, seconds: seconds, inFront: Notifier.appIsInFront) {
+      notifier.post(id: key, title: title, body: text)
+    }
+  }
+
+  func markActivitySeen() {
+    guard log.hasUnseenFailure else { return }
+    log.markSeen()
+    saveLog()
+  }
+
+  func clearFinished() {
+    log.clear()
+    saveLog()
+  }
+
+  private func saveLog() {
+    try? log.save(to: home.appendingPathComponent("activity.json"))
   }
 
   private func saveIcon(_ image: NSImage, name: String) {

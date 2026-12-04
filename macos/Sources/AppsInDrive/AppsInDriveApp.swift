@@ -14,6 +14,11 @@ struct AppsInDriveApp: App {
         .frame(minWidth: 900, minHeight: 560)
     }
     .defaultSize(width: 1180, height: 760)
+    .commands {
+      CommandGroup(before: .windowList) {
+        ActivityCommand(drive: drive)
+      }
+    }
     MenuBarExtra("Apps in Drive", systemImage: "externaldrive") {
       MenuBarContent(
         apps: drive.apps,
@@ -21,6 +26,20 @@ struct AppsInDriveApp: App {
         onLaunch: drive.launch,
         onRefresh: { Task { await drive.refresh() } })
     }
+  }
+}
+
+struct ActivityCommand: View {
+  let drive: DriveStore
+  @Environment(\.openWindow) private var openWindow
+
+  var body: some View {
+    Button("Activity") {
+      openWindow(id: "main")
+      drive.showsActivity = true
+    }
+    .keyboardShortcut("a", modifiers: [.command, .option])
+    Divider()
   }
 }
 

@@ -1,0 +1,139 @@
+import Foundation
+
+public struct FinishedTask: Codable, Equatable, Identifiable, Sendable {
+  public enum Outcome: String, Codable, Sendable { case done, failed, stopped }
+
+  public var id: UUID
+  public var appName: String
+  public var title: String
+  public var text: String
+  public var outcome: Outcome
+  public var endedAt: Date
+  public var seconds: Int
+  public var details: String?
+
+  public init(
+    id: UUID = UUID(), appName: String, title: String, text: String, outcome: Outcome, endedAt: Date, seconds: Int,
+    details: String? = nil
+  ) {
+    self.id = id
+    self.appName = appName
+    self.title = title
+    self.text = text
+    self.outcome = outcome
+    self.endedAt = endedAt
+    self.seconds = seconds
+    self.details = details
+  }
+}
+
+public struct ActivityLog: Codable, Equatable, Sendable {
+  public static let keepCount = 30
+  public static let keepDays = 7
+
+  public private(set) var finished: [FinishedTask] = []
+  public private(set) var hasUnseenFailure = false
+
+  public init() {}
+
+  public mutating func add(_ task: FinishedTask, now: Date) {
+    finished.insert(task, at: 0)
+    if task.outcome == .failed { hasUnseenFailure = true }
+    prune(now: now)
+  }
+
+  public mutating func markSeen() { hasUnseenFailure = false }
+
+  public mutating func clear() {
+    finished = []
+    hasUnseenFailure = false
+  }
+
+  public static func load(from url: URL, now: Date) -> ActivityLog {
+    guard let data = try? Data(contentsOf: url), var log = try? decoder.decode(ActivityLog.self, from: data) else {
+      return ActivityLog()
+    }
+    log.prune(now: now)
+    return log
+  }
+
+  public func save(to url: URL) throws {
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Self.encoder.encode(self).write(to: url, options: .atomic)
+  }
+
+  private mutating func prune(now: Date) {
+    let oldest = now.addingTimeInterval(-Double(Self.keepDays) * 86_400)
+    finished = Array(finished.filter { $0.endedAt >= oldest }.prefix(Self.keepCount))
+    if !finished.contains(where: { $0.outcome == .failed }) { hasUnseenFailure = false }
+  }
+
+  private static let encoder: JSONEncoder = {
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+    return encoder
+  }()
+
+  private static let decoder: JSONDecoder = {
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+    return decoder
+  }()
+}
+
+public enum NotificationRule {
+  public static let minimumSeconds = 60
+
+  public static func shouldNotify(_ outcome: FinishedTask.Outcome, seconds: Int, inFront: Bool) -> Bool {
+    guard !inFront else { return false }
+    switch outcome {
+    case .done: return seconds >= minimumSeconds
+    case .failed: return true
+    case .stopped: return false
+    }
+  }
+}
+
+public enum ActivityTime {
+  public static func took(_ outcome: FinishedTask.Outcome, seconds: Int) -> String {
+    (outcome == .done ? "took " : "after ") + duration(seconds)
+  }
+
+  static func duration(_ seconds: Int) -> String {
+    if seconds < 60 { return "under 1 min" }
+    let minutes = Int((Double(seconds) / 60).rounded())
+    if minutes < 60 { return "\(minutes) min" }
+    let hours = minutes / 60, rest = minutes % 60
+    return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
+  }
+}
+
+public enum LaunchActivity {
+  public static func title(app: String, label: String?) -> String {
+    isFirstLaunch(label) ? "First launch of \(app)" : "Opening \(app)"
+  }
+
+  public static func finished(app: String, label: String?, bytes: Int64) -> (title: String, text: String) {
+    if isFirstLaunch(label) {
+      return ("\(app) opened for the first time", "All \(Bytes.text(bytes)) are on this Mac and it is open.")
+    }
+    return ("\(app) is open", "What it reads first is on this Mac (\(Bytes.text(bytes))).")
+  }
+
+  public static func isFirstLaunch(_ label: String?) -> Bool { label?.hasPrefix("First launch") ?? false }
+}
+
+public enum ActivityButtonText {
+  public static func text(seconds: Int?, running: Bool) -> String {
+    guard running else { return "Activity" }
+    guard seconds != nil else { return "estimating…" }
+    let text = TimeLeft.text(seconds: seconds)
+    return text.hasSuffix(" left") ? String(text.dropLast(" left".count)) : text
+  }
+}
+
+public enum TransferSpeed {
+  public static func text(bytesPerSecond: Double) -> String {
+    String(format: "%.1f MB/s", bytesPerSecond / 1_000_000)
+  }
+}
