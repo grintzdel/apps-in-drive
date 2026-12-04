@@ -1275,6 +1275,8 @@ if [ "$BACKEND" = rclone ]; then
   check "pack refuses a name the remote already holds, even before the mounted listing shows it" \
     fails "$BIN" pack "$SRC" --name taken --band-mb 1
   check "a refused pack leaves nothing in the local staging area" test -z "$(ls -A "$APPS_IN_DRIVE_HOME/staging" 2>/dev/null)"
+  check "list --porcelain goes on past an app folder that holds no image" \
+    sh -c '"$0" list --porcelain | cut -f1 | grep -qx third' "$BIN"
 fi
 if [ "$BACKEND" = rclone ]; then
   SPARE="$APPS_IN_DRIVE_HOME/drives/spare"
@@ -1282,6 +1284,9 @@ if [ "$BACKEND" = rclone ]; then
   drives_has() { "$BIN" drives --porcelain | cut -f1-3 | grep -qxF "$1"; }
   lists_on() { "$BIN" "$@" list --porcelain | cut -f1 | grep -qx spare; }
   mkdir -p "$WORK/remote-b" "$WORK/remote-c"
+  rm -f "$APPS_IN_DRIVE_HOME/state/hello-world.drive"
+  "$BIN" list --porcelain >/dev/null
+  check "list records the drive of the apps it finds" test "$(cat "$APPS_IN_DRIVE_HOME/state/hello-world.drive")" = main
   check "use with --drive adds a second drive" "$BIN" --drive spare use "$WORK/remote-b"
   check "the second drive keeps its settings in its own folder" grep -qx "remote=$WORK/remote-b" "$SPARE/drive.conf"
   check "adding a drive leaves the main drive as it was" grep -qx "remote=$WORK/remote" "$APPS_IN_DRIVE_HOME/drive.conf"
@@ -1310,6 +1315,31 @@ if [ "$BACKEND" = rclone ]; then
   check "iCloud Drive can only be the main drive" fails "$BIN" --drive cloud use icloud
   check "the main drive cannot be removed" fails "$BIN" drives remove main
   check "a drive that holds apps cannot be removed" fails "$BIN" drives remove spare
+  "$BIN" mount spare >/dev/null
+  check "move refuses an app that is open" fails "$BIN" move spare --to main
+  "$BIN" eject spare >/dev/null
+  check "move refuses an unknown drive" fails "$BIN" move spare --to nope
+  check "move refuses the drive the app is already on" fails "$BIN" move spare --to spare
+  chmod a-w "$WORK/remote-b/spare/image/bands"
+  check "a move whose old copy cannot be removed reports it" fails "$BIN" move spare --to main
+  chmod -R u+w "$WORK/remote-b/spare"
+  check "the app is on the new drive once the copy is checked" test -f "$WORK/remote/spare/apps-in-drive.conf"
+  check "the app opens from its new drive" lists_on
+  check "the old drive no longer lists the app" fails lists_on --drive spare
+  check "running the move again removes the old copy" "$BIN" move spare --to main
+  check "the old copy left the old drive" fails test -e "$WORK/remote-b/spare"
+  MNT_B=$("$BIN" mount spare)
+  check "a moved app reads correctly" cmp -s "$SRC/Contents/Resources/blob.bin" "$MNT_B/Spare.app/Contents/Resources/blob.bin"
+  "$BIN" eject spare >/dev/null
+  check "the main drive's app list still holds its other apps" sh -c '"$0" list --porcelain | cut -f1 | grep -qx hello-world' "$BIN"
+  moves_in_steps() {
+    APPS_IN_DRIVE_STEPS=1 "$BIN" move spare --to spare 2>&1 >/dev/null | grep -x '@[a-z]*' | tr '\n' ' ' |
+      grep -qx '@copy @check @switch @remove '
+  }
+  check "move announces its steps" moves_in_steps
+  check "an app moved back is on its first drive again" \
+    sh -c 'test -f "$0/spare/apps-in-drive.conf" && ! test -e "$1/spare"' "$WORK/remote-b" "$WORK/remote"
+  check "the app moved back opens from its first drive" lists_on --drive spare
   check "stop stops every drive" "$BIN" stop
   check "no drive stays mounted after stop" fails sh -c 'mount | grep -qF " on $0 (" || mount | grep -qF " on $1 ("' \
     "$APPS_IN_DRIVE_ROOT" "$SPARE/drive"
