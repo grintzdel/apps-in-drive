@@ -65,9 +65,15 @@ struct LibraryView: View {
               AppMenuItems(sections: actions.sections(for: item)) { actions.perform($0, on: item) }
             }
           } primaryAction: { ids in
-            guard let item = ids.first.flatMap({ id in shown.first { $0.id == id } }) else { return }
-            let launch = actions.sections(for: item).joined().first { $0.action == .launch }
-            if launch?.isEnabled == true { actions.perform(.launch, on: item) }
+            guard let item = ids.first.flatMap({ id in shown.first { $0.id == id } }),
+              let button = RowButton.for(item), button.isEnabled(in: actions.sections(for: item))
+            else { return }
+            actions.perform(button.action, on: item)
+          }
+          .accessibilityRotor(String(localized: "Needs attention")) {
+            ForEach(shown.filter(\.needsAttention)) { item in
+              AccessibilityRotorEntry(item.name, id: item.id)
+            }
           }
           .overlay { emptyState(shown.isEmpty, total: items.count) }
           .onAppear {
@@ -264,6 +270,10 @@ struct MacAppRow: View {
   let menu: [[AppMenuItem]]
   let onAction: (AppAction) -> Void
 
+  private var sizeLine: String {
+    size.map { String(localized: "\(Bytes.text($0)) in Applications") } ?? String(localized: "Calculating size…")
+  }
+
   var body: some View {
     HStack(alignment: .top, spacing: Spacing.m) {
       AppIcon(image: NSWorkspace.shared.icon(forFile: app.url.path))
@@ -273,7 +283,7 @@ struct MacAppRow: View {
           if let version = app.version { Text(version).foregroundStyle(Palette.inkMuted) }
           StatusBadge(.onMac)
         }
-        Text(size.map { "\(Bytes.text($0)) in Applications" } ?? "Calculating size…")
+        Text(sizeLine)
           .font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
         if let why {
           Label {
@@ -284,11 +294,21 @@ struct MacAppRow: View {
           .font(.callout).foregroundStyle(Palette.inkMuted)
         }
       }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(AppRowModel.label(name: app.name, version: app.version ?? ""))
+      .accessibilityValue(AppRowModel.value(attention: nil, words: [AppStatus.onMac.word], lines: [sizeLine, why ?? ""]))
+      .accessibilityActions {
+        ForEach(menu.joined().filter(\.isEnabled), id: \.action) { item in
+          Button(item.title) { onAction(item.action) }
+        }
+      }
       Spacer()
       Button { onAction(.moveToDrive) } label: { Label("Move to the drive…", systemImage: "arrow.up.to.line") }
         .buttonStyle(.borderedProminent)
         .disabled(why != nil)
         .help(why ?? "")
+        .accessibilityLabel(String(localized: "Move \(app.name) to the drive"))
+        .accessibilityHint(why ?? "")
       Menu {
         AppMenuItems(sections: menu, perform: onAction)
       } label: {

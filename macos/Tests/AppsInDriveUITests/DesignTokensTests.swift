@@ -107,3 +107,36 @@ import Testing
     #expect(kind.tone.ground == ground)
   }
 }
+
+@Suite struct IncreaseContrastTests {
+  @Test(arguments: [false, true])
+  func textReachesSevenToOneOnEveryGround(dark: Bool) {
+    let grounds: [PaletteToken] = [.surface, .surfaceAlt, .macSoft, .driveSoft, .verifiedSoft, .warningSoft, .errorSoft]
+    for ink in [PaletteToken.ink, .inkMuted] {
+      for ground in grounds {
+        let ratio = Contrast.ratio(ink.value(dark: dark, highContrast: true), ground.value(dark: dark, highContrast: true))
+        #expect(ratio >= 7, "\(ink) on \(ground)")
+      }
+    }
+  }
+
+  @Test(arguments: [false, true])
+  func stateColorsReachSevenToOneOnTheirGrounds(dark: Bool) {
+    let pairs: [(PaletteToken, PaletteToken)] = [
+      (.mac, .macSoft), (.drive, .driveSoft), (.verified, .verifiedSoft), (.warning, .warningSoft), (.error, .errorSoft),
+    ]
+    for (state, soft) in pairs {
+      for ground in [soft, .surface, .surfaceAlt] {
+        let ratio = Contrast.ratio(state.value(dark: dark, highContrast: true), ground.value(dark: dark, highContrast: true))
+        #expect(ratio >= 7, "\(state) on \(ground)")
+      }
+    }
+  }
+
+  @Test func leavesTheStandardColorsAlone() {
+    for token in PaletteToken.allCases {
+      #expect(token.value(dark: false, highContrast: false) == token.light)
+      #expect(token.value(dark: true, highContrast: false) == token.dark)
+    }
+  }
+}

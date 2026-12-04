@@ -48,7 +48,36 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     }
   }
 
-  public func value(dark: Bool) -> UInt32 { dark ? self.dark : light }
+  public var highContrastLight: UInt32 {
+    switch self {
+    case .inkMuted: 0x4A4A4A
+    case .drive: 0x5038A0
+    case .verified: 0x00554F
+    case .warning: 0x733F00
+    case .error: 0x8B2414
+    default: light
+    }
+  }
+
+  public var highContrastDark: UInt32 {
+    switch self {
+    case .inkMuted: 0xC7C7C7
+    case .drive: 0xC4B6FF
+    case .verified: 0x5CD3C3
+    case .warning: 0xF2B759
+    case .error: 0xFFA897
+    default: dark
+    }
+  }
+
+  public func value(dark: Bool, highContrast: Bool = false) -> UInt32 {
+    switch (dark, highContrast) {
+    case (false, false): light
+    case (true, false): self.dark
+    case (false, true): highContrastLight
+    case (true, true): highContrastDark
+    }
+  }
 
   public var color: Color {
     switch self {
@@ -62,10 +91,14 @@ public enum PaletteToken: String, CaseIterable, Sendable {
   }
 
   private var dynamic: NSColor {
-    let light = light, dark = dark
+    let token = self
     return NSColor(name: nil) { appearance in
-      let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-      return NSColor(hex: isDark ? dark : light)
+      let match = appearance.bestMatch(from: [
+        .aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua,
+      ])
+      let isDark = match == .darkAqua || match == .accessibilityHighContrastDarkAqua
+      let isHigh = match == .accessibilityHighContrastAqua || match == .accessibilityHighContrastDarkAqua
+      return NSColor(hex: token.value(dark: isDark, highContrast: isHigh))
     }
   }
 }

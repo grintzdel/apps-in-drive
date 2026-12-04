@@ -1,3 +1,4 @@
+import Accessibility
 import AppsInDriveCore
 import AppKit
 import Foundation
@@ -724,6 +725,7 @@ final class DriveStore {
       FinishedTask(appName: app, title: title, text: text, outcome: outcome, endedAt: now, seconds: seconds, details: details),
       now: now)
     saveLog()
+    AccessibilityNotification.Announcement("\(title). \(text)").post()
     if NotificationRule.shouldNotify(outcome, seconds: seconds, inFront: Notifier.appIsInFront) {
       notifier.post(id: key, title: title, body: text)
     }

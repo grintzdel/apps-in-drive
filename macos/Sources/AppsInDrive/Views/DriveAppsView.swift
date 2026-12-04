@@ -27,57 +27,37 @@ struct DriveAppRow: View {
     return nil
   }
 
+  private var name: String { original?.name ?? app.displayName }
+
+  private var button: RowButton { RowButton.for(app, name: name, hasOriginal: original != nil) }
+
+  private var badges: [RowBadge] {
+    AppRowModel.badges(for: app, hasOriginal: original != nil, isOpening: openState != nil)
+  }
+
+  private var sizes: String {
+    SizesLine.text(for: app, driveName: drive?.displayName, isUnreachable: isUnreachable) + lastLaunch
+  }
+
+  private var checkLine: String? {
+    guard original != nil, app.failedCheck == nil else { return nil }
+    if let checked = app.lastCheck {
+      return String(localized: "Copy checked on the drive on \(CheckDate.text(checked)). The original can go.")
+    }
+    return String(localized: "Copy not checked yet. Check it before removing the original.")
+  }
+
+  private var launcherLine: String? {
+    app.launcher.map {
+      String(localized: "Opens with \(URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent)")
+    }
+  }
+
   var body: some View {
     HStack(alignment: .top, spacing: Spacing.m) {
       AppIcon(image: icon)
       VStack(alignment: .leading, spacing: Spacing.xs) {
-        HStack(spacing: Spacing.s) {
-          Text(original?.name ?? app.displayName).font(.headline)
-          Text(app.version).foregroundStyle(Palette.inkMuted)
-          if original != nil {
-            StatusBadge(word: String(localized: "On both"), symbol: "square.on.square", tone: .drive)
-          } else {
-            StatusBadge(.onDrive)
-          }
-          if app.keepsWholeApp {
-            StatusBadge(.keptOnMac, detail: String(localized: "The whole app stays in the cache on this Mac"))
-          }
-          if let failed = app.failedCheck {
-            StatusBadge(.checkFailed, detail: String(localized: "Checked on \(CheckDate.text(failed))"))
-          } else if let checked = app.lastCheck {
-            StatusBadge(.checked, detail: String(localized: "Checked on \(CheckDate.text(checked))"))
-          }
-          if openState == nil && app.isMounted { StatusBadge(.inUse) }
-        }
-        HStack(spacing: Spacing.xs) {
-          if let drive {
-            Image(systemName: isUnreachable ? "externaldrive.trianglebadge.exclamationmark" : drive.symbol)
-              .accessibilityHidden(true)
-          }
-          Text(SizesLine.text(for: app, driveName: drive?.displayName, isUnreachable: isUnreachable) + lastLaunch)
-        }
-        .font(.callout).foregroundStyle(isUnreachable ? Palette.error : Palette.inkMuted).monospacedDigit()
-        if original != nil, app.failedCheck == nil {
-          if let checked = app.lastCheck {
-            Label {
-              Text("Copy checked on the drive on \(CheckDate.text(checked)). The original can go.")
-            } icon: {
-              Image(systemName: "checkmark.seal.fill").foregroundStyle(Palette.verified)
-            }
-            .font(.callout)
-          } else {
-            Label {
-              Text("Copy not checked yet. Check it before removing the original.")
-            } icon: {
-              Image(systemName: "circle.dotted").foregroundStyle(Palette.inkMuted)
-            }
-            .font(.callout).foregroundStyle(Palette.inkMuted)
-          }
-        }
-        if let launcher = app.launcher {
-          Text("Opens with \(URL(fileURLWithPath: launcher).deletingPathExtension().lastPathComponent)")
-            .font(.caption).foregroundStyle(Palette.inkMuted)
-        }
+        summary
         if let failed = app.failedCheck {
           Banner(
             .failed,
@@ -101,6 +81,8 @@ struct DriveAppRow: View {
       switch openState {
       case .some(true):
         Button("Open", action: {}).disabled(true)
+          .accessibilityLabel(String(localized: "Open \(name)"))
+          .accessibilityHint(String(localized: "\(name) is already open."))
       case .some(false):
         Button(action: {}) {
           HStack(spacing: Spacing.s) {
@@ -109,20 +91,9 @@ struct DriveAppRow: View {
           }
         }
         .disabled(true)
+        .accessibilityLabel(String(localized: "Opening \(name)"))
       case .none:
-        if original == nil {
-          Button { onAction(.launch) } label: { Label("Open", systemImage: "play.fill") }
-            .buttonStyle(.borderedProminent)
-            .disabled(activity != nil)
-        } else if app.lastCheck != nil && app.failedCheck == nil {
-          Button("Remove the original…") { onAction(.uninstall) }
-            .buttonStyle(.bordered)
-            .disabled(activity != nil)
-        } else {
-          Button("Check the copy") { onAction(checkAction) }
-            .buttonStyle(.bordered)
-            .disabled(activity != nil || app.isMounted)
-        }
+        rowButton
       }
       Menu {
         AppMenuItems(sections: menu, cacheLimit: cacheLimit, perform: onAction)
@@ -134,7 +105,72 @@ struct DriveAppRow: View {
       .fixedSize()
     }
     .padding(.vertical, Spacing.s)
-    .accessibilityAction(named: "Show info") { onAction(.showInfo) }
+  }
+
+  private var summary: some View {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      HStack(spacing: Spacing.s) {
+        Text(name).font(.headline)
+        Text(app.version).foregroundStyle(Palette.inkMuted)
+        ForEach(badges, id: \.word) { StatusBadge(word: $0.word, symbol: $0.symbol, tone: $0.tone, detail: $0.detail) }
+      }
+      HStack(spacing: Spacing.xs) {
+        if let drive {
+          Image(systemName: isUnreachable ? "externaldrive.trianglebadge.exclamationmark" : drive.symbol)
+            .accessibilityHidden(true)
+        }
+        Text(sizes)
+      }
+      .font(.callout).foregroundStyle(isUnreachable ? Palette.error : Palette.inkMuted).monospacedDigit()
+      if let checkLine {
+        Label {
+          Text(checkLine)
+        } icon: {
+          if app.lastCheck != nil {
+            Image(systemName: "checkmark.seal.fill").foregroundStyle(Palette.verified)
+          } else {
+            Image(systemName: "circle.dotted").foregroundStyle(Palette.inkMuted)
+          }
+        }
+        .font(.callout)
+        .foregroundStyle(app.lastCheck != nil ? Palette.ink : Palette.inkMuted)
+      }
+      if let launcherLine {
+        Text(launcherLine).font(.caption).foregroundStyle(Palette.inkMuted)
+      }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(AppRowModel.label(name: name, version: app.version))
+    .accessibilityValue(
+      AppRowModel.value(
+        attention: AppAttention.title(for: app), words: badges.map(\.word),
+        lines: [sizes, checkLine, launcherLine].compactMap { $0 }))
+    .accessibilityActions {
+      ForEach(menu.joined().filter(\.isEnabled), id: \.action) { item in
+        Button(item.title) { onAction(item.action) }
+      }
+    }
+  }
+
+  private var disabledReason: String? {
+    if activity != nil { return String(localized: "Wait for the current task to end.") }
+    let needsQuit = button.action == .check || button.action == .fullCheck
+    return needsQuit && app.isMounted ? String(localized: "Quit \(name) first.") : nil
+  }
+
+  private var rowButton: some View {
+    Group {
+      if button.action == .launch {
+        Button { onAction(.launch) } label: { Label(button.title, systemImage: "play.fill") }
+          .buttonStyle(.borderedProminent)
+      } else {
+        Button(button.title) { onAction(button.action) }
+          .buttonStyle(.bordered)
+      }
+    }
+    .disabled(disabledReason != nil)
+    .accessibilityLabel(button.spokenTitle)
+    .accessibilityHint(disabledReason ?? "")
   }
 }
 
@@ -145,7 +181,7 @@ struct ActivityLine: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       Text(label).font(.callout)
-      ProgressView().progressViewStyle(.linear)
+      ProgressView().progressViewStyle(.linear).accessibilityLabel(label)
       if let detail {
         Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
       }
@@ -157,11 +193,17 @@ struct DownloadLine: View {
   let download: DownloadProgress
   let label: String?
 
+  private var numbers: String {
+    String(localized: "\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024)) · \(TimeLeft.text(seconds: download.secondsLeft))")
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       Text(label ?? String(localized: "Downloading what the app reads before it opens")).font(.callout)
       ProgressView(value: download.fraction ?? 0).progressViewStyle(.linear)
-      Text("\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024)) · \(TimeLeft.text(seconds: download.secondsLeft))")
+        .accessibilityLabel(label ?? String(localized: "Downloading what the app reads before it opens"))
+        .accessibilityValue(AppRowModel.spoken(numbers))
+      Text(numbers)
         .font(.caption).foregroundStyle(Palette.inkMuted).monospacedDigit()
     }
   }
@@ -179,6 +221,7 @@ struct AppIcon: View {
       }
     }
     .frame(width: Size.iconAppRow, height: Size.iconAppRow)
+    .accessibilityHidden(true)
   }
 }
 

@@ -263,3 +263,67 @@ func installedApp(_ name: String) -> InstalledApp {
     #expect(text.hasSuffix("line 80"))
   }
 }
+
+@Suite struct RowButtonTests {
+  func checked(_ name: String, failed: Bool = false, fingerprint: Bool = true) -> DriveApp {
+    let app = menuApp(name, fingerprint: fingerprint, failedCheck: failed ? "2026-12-01T10:00:00" : nil)
+    return DriveApp(
+      name: app.name, appFile: app.appFile, version: app.version, driveKB: app.driveKB, localKB: app.localKB,
+      shadowKB: 0, isMounted: false, link: nil, launcher: nil, bundleID: app.bundleID, lastCheck: "2026-12-02T10:00:00",
+      hasFingerprint: fingerprint, failedCheck: app.failedCheck)
+  }
+
+  @Test func anAppOnlyOnThisMacMovesToTheDrive() {
+    let item = LibraryApp(name: "GoLand", installed: installedApp("GoLand"), drive: nil, place: .mac)
+    let button = RowButton.for(item)
+    #expect(button?.action == .moveToDrive)
+    #expect(button?.title == "Move to the drive…")
+    #expect(button?.spokenTitle == "Move GoLand to the drive")
+  }
+
+  @Test func anAppOnlyOnTheDriveOpens() {
+    let item = LibraryApp(name: "GoLand", installed: nil, drive: menuApp("GoLand"), place: .drive)
+    #expect(RowButton.for(item)?.action == .launch)
+    #expect(RowButton.for(item)?.title == "Open")
+    #expect(RowButton.for(item)?.spokenTitle == "Open GoLand")
+  }
+
+  @Test func aCopyNotCheckedYetIsCheckedFirst() {
+    let item = LibraryApp(name: "GoLand", installed: installedApp("GoLand"), drive: menuApp("GoLand"), place: .both)
+    #expect(RowButton.for(item)?.action == .check)
+    #expect(RowButton.for(item)?.title == "Check the copy")
+    #expect(RowButton.for(item)?.spokenTitle == "Check the copy of GoLand")
+    let noSums = LibraryApp(
+      name: "GoLand", installed: installedApp("GoLand"), drive: menuApp("GoLand", fingerprint: false), place: .both)
+    #expect(RowButton.for(noSums)?.action == .fullCheck)
+  }
+
+  @Test func aCheckedCopyLetsTheOriginalGo() {
+    let item = LibraryApp(name: "GoLand", installed: installedApp("GoLand"), drive: checked("GoLand"), place: .both)
+    #expect(RowButton.for(item)?.action == .uninstall)
+    #expect(RowButton.for(item)?.title == "Remove the original…")
+    #expect(RowButton.for(item)?.spokenTitle == "Remove the original of GoLand")
+  }
+
+  @Test func aFailedCheckAsksForAnotherCheck() {
+    let item = LibraryApp(
+      name: "GoLand", installed: installedApp("GoLand"), drive: checked("GoLand", failed: true), place: .both)
+    #expect(RowButton.for(item)?.action == .check)
+  }
+
+  @Test func aMovingAppHasNoButton() {
+    let item = LibraryApp(name: "GoLand", installed: installedApp("GoLand"), drive: nil, place: .moving)
+    #expect(RowButton.for(item) == nil)
+  }
+
+  @Test func theButtonRunsOnlyWhenItsMenuItemIsEnabled() {
+    let item = LibraryApp(name: "GoLand", installed: nil, drive: menuApp("GoLand"), place: .drive)
+    let button = RowButton.for(item)
+    #expect(button?.isEnabled(in: AppMenu.sections(for: item, isBusy: false, moveBlocker: nil)) == true)
+    #expect(button?.isEnabled(in: AppMenu.sections(for: item, isBusy: true, moveBlocker: nil)) == false)
+    let open = LibraryApp(name: "GoLand", installed: installedApp("GoLand"), drive: menuApp("GoLand", mounted: true), place: .both)
+    #expect(RowButton.for(open)?.isEnabled(in: AppMenu.sections(for: open, isBusy: false, moveBlocker: nil)) == false)
+    let mac = LibraryApp(name: "GoLand", installed: installedApp("GoLand"), drive: nil, place: .mac)
+    #expect(RowButton.for(mac)?.isEnabled(in: AppMenu.sections(for: mac, isBusy: false, moveBlocker: "Quit it")) == false)
+  }
+}

@@ -232,3 +232,40 @@ public enum Diagnostics {
     return (header + log.suffix(logLines).map { redact($0, secrets: secrets) }).joined(separator: "\n")
   }
 }
+
+public struct RowButton: Equatable, Sendable {
+  public let action: AppAction
+  public let title: String
+  public let spokenTitle: String
+
+  public static func `for`(_ item: LibraryApp) -> RowButton? {
+    switch item.place {
+    case .moving: return nil
+    case .mac:
+      return RowButton(
+        action: .moveToDrive, title: String(localized: "Move to the drive…"),
+        spokenTitle: String(localized: "Move \(item.name) to the drive"))
+    case .drive, .both:
+      guard let app = item.drive else { return nil }
+      return self.for(app, name: item.name, hasOriginal: item.installed != nil)
+    }
+  }
+
+  public static func `for`(_ app: DriveApp, name: String, hasOriginal: Bool) -> RowButton {
+    if !hasOriginal {
+      return RowButton(action: .launch, title: String(localized: "Open"), spokenTitle: String(localized: "Open \(name)"))
+    }
+    if app.lastCheck != nil && app.failedCheck == nil {
+      return RowButton(
+        action: .uninstall, title: String(localized: "Remove the original…"),
+        spokenTitle: String(localized: "Remove the original of \(name)"))
+    }
+    return RowButton(
+      action: app.hasFingerprint ? .check : .fullCheck, title: String(localized: "Check the copy"),
+      spokenTitle: String(localized: "Check the copy of \(name)"))
+  }
+
+  public func isEnabled(in sections: [[AppMenuItem]]) -> Bool {
+    sections.joined().first { $0.action == action }?.isEnabled == true
+  }
+}
