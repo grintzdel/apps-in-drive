@@ -4,6 +4,7 @@ import Observation
 
 enum Pane: Hashable {
   case library, storage, settings
+  case drive(String)
 }
 
 enum AppConfirmation: Identifiable {
@@ -34,6 +35,11 @@ final class Navigation {
   var uninstalling: Uninstall?
   var confirming: AppConfirmation?
 
+  var driveFilter: String? {
+    if case .drive(let id) = pane { return id }
+    return nil
+  }
+
   func show(_ pane: Pane) {
     detail = nil
     showsSetup = false
@@ -61,7 +67,7 @@ struct AppActions {
 
   func sections(for item: LibraryApp?) -> [[AppMenuItem]] {
     AppMenu.sections(
-      for: item, isBusy: item?.isBusy(drive.busyNames) ?? false,
+      for: item, isBusy: (item?.isBusy(drive.busyNames) ?? false) || item?.drive.map(drive.isUnreachable) == true,
       moveBlocker: item?.installed.flatMap(moveBlocker))
   }
 

@@ -152,13 +152,16 @@ public struct MenuBarMenu: Equatable, Sendable {
   public let percent: Int?
 
   public static func make(
-    apps: [DriveApp], tasks: [MenuBarTask], unseenFailure: FinishedTask?, hasNoDrive: Bool, isUnreachable: Bool
+    apps: [DriveApp], tasks: [MenuBarTask], unseenFailure: FinishedTask?, hasNoDrive: Bool, isUnreachable: Bool,
+    unreachableDrives: Set<String> = []
   ) -> MenuBarMenu {
     let byName = { (a: DriveApp, b: DriveApp) in
       a.displayName.localizedStandardCompare(b.displayName) == .orderedAscending
     }
     let inUse = apps.filter(\.isMounted).sorted(by: byName)
-    let launchable = apps.filter { !$0.isMounted && (!isUnreachable || $0.keepsWholeApp) }
+    let launchable = apps.filter {
+      !$0.isMounted && (!isUnreachable || $0.keepsWholeApp) && !unreachableDrives.contains($0.drive)
+    }
     let recent = launchable.sorted { a, b in
       switch (a.lastUsed, b.lastUsed) {
       case let (x?, y?) where x != y: x > y

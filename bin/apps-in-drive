@@ -2671,7 +2671,8 @@ drives_list() {
       mounted=0
       if uses_rclone && is_mounted "$APPS_IN_DRIVE_ROOT"; then mounted=1; fi
       if [ "${1:-}" = --porcelain ]; then
-        printf '%s\t%s\t%s\t%s\t%s\n' "$id" "$PROVIDER" "$(drive_label)" "$APPS_IN_DRIVE_CACHE_MAX" "$mounted"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$PROVIDER" "$(drive_label)" "$APPS_IN_DRIVE_CACHE_MAX" "$mounted" \
+          "$(drive_conf_get name | tr '\t' ' ')"
       else
         printf '%-16s %-7s %s\n' "$id" "$PROVIDER" "$(drive_label)"
       fi

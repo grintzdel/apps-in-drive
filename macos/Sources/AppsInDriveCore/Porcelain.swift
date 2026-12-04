@@ -42,13 +42,15 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
   public let failedCheckFiles: Int?
   public let lastUsed: Date?
   public let shrinkPending: Bool
+  public private(set) var drive: String
 
   public init(
     name: String, appFile: String, version: String, driveKB: Int64, localKB: Int64, shadowKB: Int64,
     isMounted: Bool, link: String?, launcher: String?, bundleID: String?, lastCheck: String? = nil,
     hasFingerprint: Bool = false, keepsWholeApp: Bool = false, writeLock: WriteLock? = nil, cacheLimitKB: Int64? = nil,
     lastLaunchSeconds: Double? = nil, lastDownloadedKB: Int64? = nil, previousVersionKB: Int64? = nil,
-    failedCheck: String? = nil, failedCheckFiles: Int? = nil, lastUsed: Date? = nil, shrinkPending: Bool = false
+    failedCheck: String? = nil, failedCheckFiles: Int? = nil, lastUsed: Date? = nil, shrinkPending: Bool = false,
+    drive: String = DriveInfo.mainID
   ) {
     self.name = name
     self.appFile = appFile
@@ -72,6 +74,13 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
     self.failedCheckFiles = failedCheckFiles
     self.lastUsed = lastUsed
     self.shrinkPending = shrinkPending
+    self.drive = drive
+  }
+
+  public func on(_ drive: String) -> DriveApp {
+    var copy = self
+    copy.drive = drive
+    return copy
   }
 
   public var hasPreviousVersion: Bool { previousVersionKB != nil }

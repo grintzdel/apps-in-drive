@@ -316,8 +316,8 @@ Other commands:
 - `stop` unmounts the rclone drives.
 - Several drives: `--drive <drive> use <remote:path>` adds a drive next to the main one, and `--drive <drive>` before
   any command runs it on that drive. A command on an app finds the app's drive on its own, so only `pack`, `list`,
-  `check` and `use` need the option. App names are unique across drives. `drives` lists the drives, and
-  `drives remove <drive>` forgets one on this Mac, once no app of this Mac is on it; what it stores is not touched.
+  `check` and `use` need the option. App names are unique across drives. `drives` lists the drives (a `name=` line in a
+  drive's `drive.conf` gives the name the app shows), and `drives remove <drive>` forgets one on this Mac, once no app of this Mac is on it; what it stores is not touched.
   `move <name> --to <drive>` copies an app to another drive through this Mac, checks the copy against the image's
   checksums, switches the app to it, then removes the old copy. Until the check passes the app stays where it was; if
   a step stops, running the same command again resumes it; `move <name> --cancel` drops a move that stopped before the

@@ -1370,6 +1370,8 @@ if [ "$BACKEND" = rclone ]; then
   check "adding a drive leaves the main drive as it was" grep -qx "remote=$WORK/remote" "$APPS_IN_DRIVE_HOME/drive.conf"
   check "drives lists the main drive" drives_has "main	rclone	$WORK/remote"
   check "drives lists the second drive" drives_has "spare	rclone	$WORK/remote-b"
+  printf 'name=Spare drive\n' >>"$SPARE/drive.conf"
+  check "drives gives the name of a drive" sh -c '"$0" drives --porcelain | grep "^spare	" | cut -f6 | grep -qx "Spare drive"' "$BIN"
   ditto "$SRC" "$WORK/src3/Spare.app"
   check "pack with --drive stores the app on that drive" "$BIN" --drive spare pack "$WORK/src3/Spare.app" --band-mb 1
   check "the app is in the second drive's remote" test -f "$WORK/remote-b/spare/apps-in-drive.conf"

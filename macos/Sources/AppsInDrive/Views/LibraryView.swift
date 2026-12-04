@@ -46,10 +46,12 @@ struct LibraryView: View {
     let items = items
     let counts = Library.counts(items, busy: busy)
     let shown = Library.visible(
-      items, filter: filter, query: query, sort: sortBySize ? .sizeHere(macApps.sizes) : .name, busy: busy)
+      items, filter: filter, query: query, sort: sortBySize ? .sizeHere(macApps.sizes) : .name, busy: busy,
+      drive: nav.driveFilter)
     VStack(spacing: 0) {
       chips(counts)
       Divider()
+      unreachableBanner
       ScrollViewReader { proxy in
         List(shown, selection: $nav.selection) { item in row(item) }
           .contextMenu(forSelectionType: String.self) { ids in
@@ -72,6 +74,14 @@ struct LibraryView: View {
     .navigationTitle("Library")
     .searchable(text: $query, placement: .toolbar, prompt: "Search apps")
     .toolbar {
+      if drive.hasSeveralDrives {
+        Picker("Drive", selection: driveChoice) {
+          Text("All drives").tag(String?.none)
+          ForEach(drive.drives) { Text($0.displayName).tag(String?.some($0.id)) }
+        }
+        .pickerStyle(.menu)
+        .fixedSize()
+      }
       Picker("Sort by", selection: $sortBySize) {
         Text("Name").tag(false)
         Text("Size on this Mac").tag(true)
@@ -87,6 +97,27 @@ struct LibraryView: View {
       } label: {
         Label("Refresh", systemImage: "arrow.clockwise")
       }
+    }
+  }
+
+  private var driveChoice: Binding<String?> {
+    Binding(get: { nav.driveFilter }, set: { nav.pane = $0.map(Pane.drive) ?? .library })
+  }
+
+  @ViewBuilder private var unreachableBanner: some View {
+    let down = drive.drives.filter { drive.unreachable[$0.id] != nil && (nav.driveFilter ?? $0.id) == $0.id }
+    if let first = down.first, let detail = drive.unreachable[first.id] {
+      let names = drive.apps(on: first.id).map(\.displayName).joined(separator: ", ")
+      Banner(
+        .failed,
+        message: "\(first.displayName) does not answer"
+          + (names.isEmpty ? "." : ", so \(names) cannot open.") + " Your other drives work.",
+        details: detail
+      ) {
+        Button("Try again") { Task { await drive.refresh() } }
+      }
+      .padding(.horizontal, Spacing.xl)
+      .padding(.top, Spacing.m)
     }
   }
 
@@ -140,11 +171,13 @@ struct LibraryView: View {
       app: app, original: item.installed,
       activity: drive.activities[app.name], icon: drive.icon(for: app),
       menu: actions.sections(for: item),
-      cacheLimit: drive.summary.map { $0.kind != "icloud" } ?? false
+      cacheLimit: (drive.drive(of: app)?.provider ?? drive.summary?.kind).map { $0 != "icloud" } ?? false
         ? CacheLimitChoice(
           current: app.cacheLimitKB, isDisabled: app.keepsWholeApp || drive.activities[app.name] != nil,
           set: { drive.setCacheLimit($0, for: app) })
         : nil,
+      drive: drive.hasSeveralDrives ? drive.drive(of: app) : nil,
+      isUnreachable: drive.isUnreachable(app),
       onAction: { actions.perform($0, on: item) })
   }
 
