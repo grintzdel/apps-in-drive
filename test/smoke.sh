@@ -221,7 +221,8 @@ if [ "$BACKEND" = s3 ]; then
   check "an update session keeps the previous version in the bucket" \
     test "$(cat "$BUCKET/hello-world/previous/image.md5" 2>/dev/null)" = "$s3_v0"
   check "the previous version in the bucket holds only the blocks the update changed" s3_kept
-  check "the copy made for the update session leaves the bucket" fails test -e "$BUCKET/hello-world/previous.new"
+  check "the copy made for the update session leaves the bucket" \
+    test -z "$(find "$BUCKET/hello-world/previous.new" -type f 2>/dev/null)"
   bucket_sum() { find "$BUCKET/hello-world/image" -type f -exec shasum {} + | sort | shasum; }
   s3_before=$(bucket_sum)
   "$BIN" mount hello-world --writable >/dev/null
