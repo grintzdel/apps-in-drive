@@ -19,12 +19,14 @@ struct AppsInDriveApp: App {
         ActivityCommand(drive: drive)
       }
     }
-    MenuBarExtra("Apps in Drive", systemImage: "externaldrive") {
+    MenuBarExtra {
       MenuBarContent(
         apps: drive.apps,
         busy: Set(drive.activities.keys),
         onLaunch: drive.launch,
         onRefresh: { Task { await drive.refresh() } })
+    } label: {
+      Image(nsImage: MenuBarGlyph.image(drive.apps.contains(where: \.isMounted) ? .inUse : .idle))
     }
   }
 }
