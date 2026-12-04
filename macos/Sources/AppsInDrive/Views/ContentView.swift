@@ -51,12 +51,15 @@ struct ContentView: View {
         }
         detail
       }
+      .toolbar {
+        ToolbarItem(placement: .primaryAction) { ActivityButton(store: drive) }
+      }
     }
     .task {
-      if !drive.isConfigured { pane = .settings }
       async let driveRead: Void = drive.refresh()
       async let macScan: Void = macApps.reload()
       _ = await (driveRead, macScan)
+      if !drive.isConfigured { pane = .settings }
     }
     .sheet(item: $moving) { app in
       MoveSheet(
