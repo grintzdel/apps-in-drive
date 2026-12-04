@@ -21,14 +21,19 @@ public struct DriveSettings: Equatable, Sendable {
   public var bucket: String
   public var remote: String
   public var cacheMax: String
+  public var name: String?
 
-  public init(provider: Provider, endpoint: String, region: String, bucket: String, remote: String, cacheMax: String) {
+  public init(
+    provider: Provider, endpoint: String, region: String, bucket: String, remote: String, cacheMax: String,
+    name: String? = nil
+  ) {
     self.provider = provider
     self.endpoint = endpoint
     self.region = region
     self.bucket = bucket
     self.remote = remote
     self.cacheMax = cacheMax
+    self.name = name
   }
 
   public static let empty = DriveSettings(provider: .icloud, endpoint: "", region: "", bucket: "", remote: "", cacheMax: "20G")
@@ -45,14 +50,22 @@ public struct DriveSettings: Equatable, Sendable {
       region: values["region"] ?? "",
       bucket: values["bucket"] ?? "",
       remote: values["remote"] ?? "",
-      cacheMax: values["cache_max"] ?? "20G")
+      cacheMax: values["cache_max"] ?? "20G",
+      name: values["name"].flatMap { $0.isEmpty ? nil : $0 })
   }
 
   public var serialized: String {
     [
       "provider=\(provider.rawValue)", "endpoint=\(endpoint)", "region=\(region)",
       "bucket=\(bucket)", "remote=\(remote)", "cache_max=\(cacheMax)",
-    ].joined(separator: "\n") + "\n"
+    ].joined(separator: "\n") + "\n" + (cleanName.map { "name=\($0)\n" } ?? "")
+  }
+
+  private var cleanName: String? {
+    guard let name else { return nil }
+    let clean = name.components(separatedBy: .controlCharacters).joined(separator: " ")
+      .trimmingCharacters(in: .whitespaces)
+    return clean.isEmpty ? nil : clean
   }
 
   public var engineRemote: String? {

@@ -112,6 +112,17 @@ struct ContentView: View {
         ToolbarItem(placement: .primaryAction) { ActivityButton(store: drive) }
       }
     }
+    .sheet(isPresented: $nav.addsDrive) {
+      SetupView(
+        drive: drive, macApps: macApps,
+        onLater: { nav.addsDrive = false },
+        onDone: { message in
+          drive.notice = message
+          nav.addsDrive = false
+        },
+        addsDrive: true)
+        .frame(width: 900, height: 620)
+    }
     .sheet(item: $nav.moving) { app in
       MoveSheet(
         app: app,
@@ -198,13 +209,19 @@ struct ContentView: View {
     case .storage:
       StorageView(drive: drive)
     case .settings:
-      SettingsView(
-        settings: drive.settings,
-        hasKeys: drive.hasKeys,
-        onSave: drive.save,
-        onCheck: drive.checkConnection,
-        onImport: drive.importFromRclone,
-        onDeleteRemote: drive.deleteRcloneRemote)
+      if let info = drive.drives.first(where: { $0.id == nav.settingsDrive && $0.id != DriveInfo.mainID }) {
+        OtherDriveSettings(drive: drive, info: info, selection: $nav.settingsDrive, onAdd: { nav.addsDrive = true })
+      } else {
+        SettingsView(
+          settings: drive.settings,
+          hasKeys: drive.hasKeys,
+          onSave: drive.save,
+          onCheck: drive.checkConnection,
+          onImport: drive.importFromRclone,
+          onDeleteRemote: drive.deleteRcloneRemote,
+          drivesList: drive.drives.isEmpty
+            ? nil : DrivesListSection(drive: drive, selection: $nav.settingsDrive, onAdd: { nav.addsDrive = true }))
+      }
     }
   }
 }

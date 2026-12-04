@@ -211,7 +211,8 @@ public struct CheckReport: Equatable, Sendable {
     guard f.count >= 4, kinds.contains(f[0]) else { return nil }
     func value(_ i: Int) -> String? { i < f.count && !f[i].isEmpty ? f[i] : nil }
     return CheckReport(
-      kind: f[0], milliseconds: value(1).flatMap { Int($0) }, appCount: value(2).flatMap { Int($0) }, detail: f[3],
+      kind: f[0], milliseconds: value(1).flatMap { Int($0) }, appCount: value(2).flatMap { Int($0) },
+      detail: f[3].replacing(#/^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} [A-Z]+ ?: ?/#, with: ""),
       uploadBytesPerSecond: value(5).flatMap { Double($0) }, downloadBytesPerSecond: value(6).flatMap { Double($0) })
   }
 }

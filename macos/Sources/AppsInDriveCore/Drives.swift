@@ -106,3 +106,67 @@ public enum TimeLimit {
     }
   }
 }
+
+public enum DriveID {
+  public static func make(name: String, taken: Set<String>) -> String {
+    var base = Slug.make(name)
+    if base.isEmpty { base = "drive" }
+    var id = base
+    var number = 2
+    while id == DriveInfo.mainID || taken.contains(id) {
+      id = "\(base)-\(number)"
+      number += 1
+    }
+    return id
+  }
+}
+
+public enum DriveRemoval {
+  public static func blocker(id: String, appCount: Int) -> String? {
+    if id == DriveInfo.mainID { return "The main drive cannot be removed. Set up another one in its place instead." }
+    if appCount == 1 { return "Move its app to another drive first." }
+    if appCount > 1 { return "Move its \(appCount) apps to another drive first." }
+    return nil
+  }
+}
+
+extension CheckReport {
+  public var passed: Bool { kind == "ok" }
+
+  public var summary: String {
+    switch kind {
+    case "ok":
+      let apps = appCount.map { $0 == 0 ? "no apps yet" : $0 == 1 ? "1 app" : "\($0) apps" }
+      let parts = ["read and write", apps, milliseconds.map { "answered in \($0) ms" }].compactMap { $0 }
+      return "Connected: " + parts.joined(separator: ", ")
+    case "readonly": return "Read only: the keys cannot write"
+    case "keys": return "Keys refused"
+    case "nokeys": return "No keys on this Mac"
+    case "nobucket": return "Bucket not found"
+    case "unreachable": return "Does not answer"
+    case "offline": return "This Mac is offline"
+    default: return detail.isEmpty ? "The test stopped" : detail
+    }
+  }
+}
+
+extension SetupPlace {
+  public static var newDriveChoices: [SetupPlace] { allCases.filter { $0 != .icloud } }
+}
+
+extension DriveSettings {
+  public func sameStorage(as other: DriveSettings) -> Bool {
+    func trimmed(_ text: String) -> String {
+      var text = text.trimmingCharacters(in: .whitespaces).lowercased()
+      while text.hasSuffix("/") { text.removeLast() }
+      return text
+    }
+    switch (provider, other.provider) {
+    case (.r2, .r2), (.s3, .s3), (.r2, .s3), (.s3, .r2):
+      return trimmed(endpoint) == trimmed(other.endpoint) && bucket == other.bucket
+    case (.rclone, .rclone): return trimmed(remote) == trimmed(other.remote)
+    case (.icloud, .icloud): return true
+    default: return false
+    }
+  }
+}
