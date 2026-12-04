@@ -26,6 +26,10 @@ public struct StepProgressModel: Equatable, Sendable {
   public let numbers: String?
   public let stopped: Bool
 
+  public var spokenValue: String {
+    [stepLine, numbers].compactMap { $0 }.map(AppRowModel.spoken).joined(separator: ", ")
+  }
+
   public init(progress: MoveProgress, appName: String, stopped: Bool = false) {
     self.init(
       title: stopped ? String(localized: "Moving \(appName) stopped") : String(localized: "Moving \(appName) to the drive"),

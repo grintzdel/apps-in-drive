@@ -387,6 +387,16 @@
         }
       }
     },
+    "%@ is already open." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est déjà ouvert."
+          }
+        }
+      }
+    },
     "%@ is back to its previous version" : {
       "localizations" : {
         "fr" : {
@@ -1177,6 +1187,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, depuis %2$@"
+          }
+        }
+      }
+    },
+    "%@, version %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, version %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, version %2$@"
           }
         }
       }
@@ -2411,6 +2437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vérifier la copie"
+          }
+        }
+      }
+    },
+    "Check the copy of %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier la copie de %@"
           }
         }
       }
@@ -6109,6 +6145,16 @@
         }
       }
     },
+    "Remove the original of %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l’original de %@"
+          }
+        }
+      }
+    },
     "Remove the original…" : {
       "localizations" : {
         "fr" : {
@@ -6565,16 +6611,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher dans le Finder"
-          }
-        }
-      }
-    },
-    "Show info" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les infos"
           }
         }
       }
@@ -7897,6 +7933,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version"
+          }
+        }
+      }
+    },
+    "Wait for the current task to end." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attendez la fin de la tâche en cours."
           }
         }
       }

@@ -32,7 +32,8 @@ public struct StepProgress: View {
             ProgressView().progressViewStyle(.linear)
           }
         }
-        .accessibilityValue(model.numbers ?? model.stepLine)
+        .accessibilityLabel(model.title)
+        .accessibilityValue(model.spokenValue)
       }
       if let numbers = model.numbers {
         Text(numbers).font(.caption).foregroundStyle(Palette.inkMuted).monospacedDigit()
