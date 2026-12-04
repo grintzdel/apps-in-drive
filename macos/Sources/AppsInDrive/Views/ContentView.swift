@@ -51,6 +51,9 @@ struct ContentView: View {
         }
         detail
       }
+      .toolbar {
+        ToolbarItem(placement: .primaryAction) { ActivityButton(store: drive) }
+      }
     }
     .task {
       if !drive.isConfigured { pane = .settings }
