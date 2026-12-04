@@ -16,6 +16,9 @@ mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN" "$OUT/Contents/MacOS/AppsInDrive"
 cp "$HERE/../bin/apps-in-drive" "$OUT/Contents/Resources/apps-in-drive"
 cp "$HERE/icon/AppIcon.icns" "$OUT/Contents/Resources/AppIcon.icns"
+xcrun xcstringstool compile "$HERE/Sources/AppsInDrive/Resources/Localizable.xcstrings" --output-directory "$OUT/Contents/Resources"
+[ -f "$OUT/Contents/Resources/fr.lproj/Localizable.strings" ] || { echo "build.sh: the French strings were not built" >&2; exit 1; }
+mkdir -p "$OUT/Contents/Resources/en.lproj"
 cat >"$OUT/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -26,7 +29,7 @@ cat >"$OUT/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>$APP_NAME</string>
   <key>CFBundleDisplayName</key><string>$APP_NAME</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleLocalizations</key><array><string>en</string></array>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>fr</string></array>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD</string>

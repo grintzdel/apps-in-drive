@@ -386,6 +386,14 @@ extended attributes, content), the isolation of writes in the shadow file, updat
 checks, and on rclone the upload, the cache and its shrinking. It runs in a temporary folder, without iCloud or a real
 bucket. The same tests run on GitHub Actions for every change. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Languages
+
+The app is in English and French. Its strings live in `macos/Sources/AppsInDrive/Resources/Localizable.xcstrings`.
+After adding or changing a string in the app, run `macos/strings.sh`: it builds the app and brings the catalog in step
+with the strings the compiler finds. Then give each new string its French. A test fails while a string has no French
+or its French loses a placeholder, and CI fails while the catalog and the code differ. The command line stays in
+English.
+
 ## App icon
 
 `macos/icon/AppIcon.icns` is built from the two drawings in `macos/icon/draw.mjs`: the 1024 master, and a simplified

@@ -657,7 +657,11 @@ struct SetupView: View {
       VStack(alignment: .leading, spacing: 3) {
         Text("1. Copied into an image on this Mac. It needs \(Bytes.text(item.bytes)) free for a while: \(Bytes.text(freeBytes)) is free.")
         Text("2. The copy is checked.")
-        Text("3. Uploaded to \(draft.serviceName)\(upload.map { ": \($0) at \(TransferSpeed.text(bytesPerSecond: report?.uploadBytesPerSecond ?? 0)), the speed of the test" } ?? "").")
+        if let upload {
+          Text("3. Uploaded to \(draft.serviceName): \(upload) at \(TransferSpeed.text(bytesPerSecond: report?.uploadBytesPerSecond ?? 0)), the speed of the test.")
+        } else {
+          Text("3. Uploaded to \(draft.serviceName).")
+        }
         Text("4. The image on the drive is checked.")
       }
       .font(.callout)
@@ -678,8 +682,14 @@ struct SetupView: View {
         }
         GridRow {
           Text("On this Mac").foregroundStyle(Palette.inkMuted)
-          Text("\(item.app.name) stays installed. Quit it\(riot ? " and the Riot Client" : "") before the move starts. Once the image is checked, you can uninstall it here to free \(Bytes.text(item.bytes)).")
-            .fixedSize(horizontal: false, vertical: true)
+          Group {
+            if riot {
+              Text("\(item.app.name) stays installed. Quit it and the Riot Client before the move starts. Once the image is checked, you can uninstall it here to free \(Bytes.text(item.bytes)).")
+            } else {
+              Text("\(item.app.name) stays installed. Quit it before the move starts. Once the image is checked, you can uninstall it here to free \(Bytes.text(item.bytes)).")
+            }
+          }
+          .fixedSize(horizontal: false, vertical: true)
         }
       }
       .font(.callout)
