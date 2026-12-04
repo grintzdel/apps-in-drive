@@ -172,3 +172,43 @@ private func drive(_ id: String, _ name: String? = nil) -> DriveInfo {
     #expect(DriveMove.firstChoice(DriveMove.packTargets(drives: [drive("main")], unreachable: ["main"])) == nil)
   }
 }
+
+@Suite struct MoveJournalTests {
+  @Test func readsAJournalLeftByTheEngine() {
+    let journal = MoveJournal.parse("from=nas\nto=main\nstep=copy\npid=4242\n")
+    #expect(journal == MoveJournal(from: "nas", to: "main", step: .copy, pid: 4242))
+  }
+
+  @Test func aJournalWithoutAPidHasStopped() {
+    let journal = MoveJournal.parse("from=nas\nto=main\nstep=remove\n")
+    #expect(journal?.pid == nil)
+    #expect(journal?.hasStopped { _ in true } == true)
+  }
+
+  @Test func aJournalWhoseProcessIsGoneHasStopped() {
+    let journal = MoveJournal(from: "nas", to: "main", step: .copy, pid: 4242)
+    #expect(journal.hasStopped { _ in false })
+    #expect(!journal.hasStopped { $0 == 4242 })
+  }
+
+  @Test(arguments: ["", "from=nas\nstep=copy\n", "from=nas\nto=main\nstep=dance\n"])
+  func anIncompleteJournalIsIgnored(text: String) {
+    #expect(MoveJournal.parse(text) == nil)
+  }
+
+  @Test func aStopBeforeTheSwitchOffersToTryAgainOrDropTheCopy() {
+    let journal = MoveJournal(from: "nas", to: "main", step: .copy, pid: nil)
+    let progress = journal.progress(appName: "Steam", from: "Studio NAS", to: "Cloudflare R2")
+    #expect(progress.step == .copy)
+    #expect(DriveMove.failure(at: progress.step, appName: "Steam", from: "Studio NAS", to: "Cloudflare R2").canDropCopy)
+  }
+
+  @Test func aStopAfterTheSwitchOffersToRemoveTheOldCopy() {
+    let journal = MoveJournal(from: "nas", to: "main", step: .remove, pid: nil)
+    let progress = journal.progress(appName: "Steam", from: "Studio NAS", to: "Cloudflare R2")
+    #expect(progress.step == .remove)
+    #expect(
+      DriveMove.failure(at: progress.step, appName: "Steam", from: "Studio NAS", to: "Cloudflare R2").retryTitle
+        == "Remove the old copy")
+  }
+}

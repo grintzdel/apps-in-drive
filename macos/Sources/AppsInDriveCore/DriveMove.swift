@@ -104,3 +104,39 @@ public enum DriveMove {
     }
   }
 }
+
+public struct MoveJournal: Equatable, Sendable {
+  public let from: String
+  public let to: String
+  public let step: DriveMoveProgress.Step
+  public let pid: Int32?
+
+  public init(from: String, to: String, step: DriveMoveProgress.Step, pid: Int32?) {
+    self.from = from
+    self.to = to
+    self.step = step
+    self.pid = pid
+  }
+
+  public static func parse(_ text: String) -> MoveJournal? {
+    var values: [Substring: Substring] = [:]
+    for line in text.split(separator: "\n") {
+      guard let equals = line.firstIndex(of: "="), values[line[..<equals]] == nil else { continue }
+      values[line[..<equals]] = line[line.index(after: equals)...]
+    }
+    guard let from = values["from"], let to = values["to"],
+      let step = values["step"].flatMap({ DriveMoveProgress.Step(rawValue: String($0)) })
+    else { return nil }
+    return MoveJournal(from: String(from), to: String(to), step: step, pid: values["pid"].flatMap { Int32($0) })
+  }
+
+  public func hasStopped(isAlive: (Int32) -> Bool) -> Bool {
+    pid.map { !isAlive($0) } ?? true
+  }
+
+  public func progress(appName: String, from fromName: String, to toName: String) -> DriveMoveProgress {
+    var progress = DriveMoveProgress(appName: appName, from: fromName, to: toName)
+    progress.read("@\(step.rawValue)")
+    return progress
+  }
+}

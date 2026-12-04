@@ -23,6 +23,7 @@ final class DriveStore {
   private(set) var drives: [DriveInfo] = []
   private(set) var unreachable: [String: String] = [:]
   private(set) var stalledMoves: [String: StalledMove] = [:]
+  private(set) var emptyingDrive: String?
   private(set) var finishedMoves: [String: String] = [:]
   private(set) var healthReports: [String: CheckReport] = [:]
   private(set) var healthCheckedAt: Date?
@@ -134,6 +135,26 @@ final class DriveStore {
     }
     if !hasLoaded { loadSettings() }
     hasLoaded = true
+    pickUpStoppedMoves()
+  }
+
+  private func pickUpStoppedMoves() {
+    let state = home.appendingPathComponent("state")
+    let files = (try? FileManager.default.contentsOfDirectory(at: state, includingPropertiesForKeys: nil)) ?? []
+    for file in files where file.pathExtension == "move" {
+      let name = file.deletingPathExtension().lastPathComponent
+      guard stalledMoves[name] == nil, activities[name] == nil,
+        let journal = (try? String(contentsOf: file, encoding: .utf8)).flatMap(MoveJournal.parse),
+        journal.hasStopped(isAlive: { kill($0, 0) == 0 || errno == EPERM })
+      else { continue }
+      let appName = apps.first { $0.name == name }?.displayName ?? name
+      let from = drives.first { $0.id == journal.from }?.displayName ?? journal.from
+      let to = drives.first { $0.id == journal.to }?.displayName ?? journal.to
+      let progress = journal.progress(appName: appName, from: from, to: to)
+      stalledMoves[name] = StalledMove(
+        target: journal.to, progress: progress,
+        failure: DriveMove.failure(at: progress.step, appName: appName, from: from, to: to))
+    }
   }
 
   private struct Listing: Sendable {
@@ -378,32 +399,50 @@ final class DriveStore {
   }
 
   func relocate(_ app: DriveApp, to target: String) {
-    guard activities[app.name] == nil else { return }
+    Task { await relocation(of: app, to: target) }
+  }
+
+  @discardableResult private func relocation(of app: DriveApp, to target: String) async -> Bool {
+    guard activities[app.name] == nil else { return false }
     let from = drive(of: app)?.displayName ?? app.drive
     let to = drives.first { $0.id == target }?.displayName ?? target
     var progress = DriveMoveProgress(appName: app.displayName, from: from, to: to)
     stalledMoves[app.name] = nil
     finishedMoves[app.name] = nil
     start(app.name, .relocating(progress))
-    Task {
-      do {
-        for try await line in engine.lines(["move", app.name, "--to", target]) {
-          progress.read(line)
-          activities[app.name] = .relocating(progress)
-        }
-        finishedMoves[app.name] = target
-        notice = "\(app.displayName) is on \(to). What it needs on this Mac is downloaded again at the next launch."
-        finish(app.name, app: app.displayName, title: "\(app.displayName) is on \(to)",
-          text: "Its copy on \(from) is removed.", outcome: .done)
-      } catch {
-        let failure = DriveMove.failure(at: progress.step, appName: app.displayName, from: from, to: to)
-        stalledMoves[app.name] = StalledMove(target: target, progress: progress, failure: failure)
-        finish(app.name, app: app.displayName, title: failure.title, text: failure.text, outcome: .failed,
-          details: error.localizedDescription)
+    var moved = false
+    do {
+      for try await line in engine.lines(["move", app.name, "--to", target]) {
+        progress.read(line)
+        activities[app.name] = .relocating(progress)
       }
-      activities[app.name] = nil
-      await refresh()
+      moved = true
+      finishedMoves[app.name] = target
+      notice = "\(app.displayName) is on \(to). What it needs on this Mac is downloaded again at the next launch."
+      finish(app.name, app: app.displayName, title: "\(app.displayName) is on \(to)",
+        text: "Its copy on \(from) is removed.", outcome: .done)
+    } catch {
+      let failure = DriveMove.failure(at: progress.step, appName: app.displayName, from: from, to: to)
+      stalledMoves[app.name] = StalledMove(target: target, progress: progress, failure: failure)
+      finish(app.name, app: app.displayName, title: failure.title, text: failure.text, outcome: .failed,
+        details: error.localizedDescription)
     }
+    activities[app.name] = nil
+    await refresh()
+    return moved
+  }
+
+  func moveAppsAndRemove(_ id: String, to target: String) async {
+    guard emptyingDrive == nil else { return }
+    emptyingDrive = id
+    defer { emptyingDrive = nil }
+    for app in apps(on: id) {
+      guard await relocation(of: app, to: target) else {
+        error = "\(app.displayName) could not be moved, so the drive is not removed. Its other apps that moved stay where they are now."
+        return
+      }
+    }
+    await removeDrive(id)
   }
 
   func forgetFinishedMove(of app: DriveApp) {
@@ -538,12 +577,15 @@ final class DriveStore {
     DriveHealth.rows(drives: drives, apps: apps, reports: healthReports, unreachable: unreachable)
   }
 
-  func removeDrive(_ id: String) async {
+  func removeDrive(_ id: String, choice: DriveRemovalChoice? = nil) async {
     let name = drives.first { $0.id == id }?.displayName ?? id
     do {
-      _ = try await engine.output(["drives", "remove", id])
+      _ = try await engine.output(["drives", "remove", id] + (choice?.engineArguments ?? []))
       Keychain.deleteStorageKeys(drive: id)
-      notice = "\(name) is removed from this Mac. What is stored on it was not touched."
+      notice =
+        choice == .delete
+        ? "\(name) is removed from this Mac, and its apps are deleted from it."
+        : "\(name) is removed from this Mac. What is stored on it was not touched."
     } catch {
       self.error = error.localizedDescription
     }

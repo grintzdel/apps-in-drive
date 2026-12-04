@@ -69,17 +69,68 @@ import Testing
 }
 
 @Suite struct DriveRemovalTests {
+  private func held(_ name: String, mounted: Bool = false, shadowKB: Int64 = 0) -> DriveApp {
+    DriveApp(
+      name: name, appFile: "\(name.capitalized).app", version: "1.0", driveKB: 1_000, localKB: 0, shadowKB: shadowKB,
+      isMounted: mounted, link: nil, launcher: nil, bundleID: nil, hasFingerprint: true, keepsWholeApp: false,
+      writeLock: nil, previousVersionKB: nil
+    ).on("nas")
+  }
+
+  private let elsewhere = [
+    DriveMoveTarget(
+      drive: DriveInfo(id: "main", provider: "r2", location: "r2:apps", cacheMax: "20G", isMounted: true, name: nil), reason: nil)
+  ]
+
   @Test func theMainDriveCannotBeRemoved() {
-    #expect(DriveRemoval.blocker(id: "main", appCount: 0) == "The main drive cannot be removed. Set up another one in its place instead.")
+    #expect(DriveRemoval.blocker(id: "main") == "The main drive cannot be removed. Set up another one in its place instead.")
+    #expect(DriveRemoval.blocker(id: "nas") == nil)
   }
 
-  @Test func aDriveThatHoldsAppsWaitsForThemToMove() {
-    #expect(DriveRemoval.blocker(id: "nas", appCount: 1) == "Move its app to another drive first.")
-    #expect(DriveRemoval.blocker(id: "nas", appCount: 3) == "Move its 3 apps to another drive first.")
+  @Test func nothingIsPreselected() {
+    #expect(
+      DriveRemoval.confirmBlocker(choice: nil, apps: [held("steam")], targets: elsewhere, target: "main")
+        == "Choose what happens to its apps.")
   }
 
-  @Test func anEmptyDriveCanGo() {
-    #expect(DriveRemoval.blocker(id: "nas", appCount: 0) == nil)
+  @Test func anOpenAppIsNamedWhateverTheChoice() {
+    let apps = [held("steam", mounted: true), held("goland", mounted: true), held("xcode")]
+    for choice in DriveRemovalChoice.allCases {
+      #expect(
+        DriveRemoval.confirmBlocker(choice: choice, apps: apps, targets: elsewhere, target: "main")
+          == "Quit Steam and Goland first.")
+    }
+    #expect(
+      DriveRemoval.confirmBlocker(choice: nil, apps: [held("steam", mounted: true)], targets: elsewhere, target: nil)
+        == "Quit Steam first.")
+  }
+
+  @Test func movingNeedsADriveThatAnswers() {
+    let apps = [held("steam")]
+    #expect(DriveRemoval.confirmBlocker(choice: .move, apps: apps, targets: elsewhere, target: "main") == nil)
+    #expect(DriveRemoval.confirmBlocker(choice: .move, apps: apps, targets: elsewhere, target: nil) == "Choose a drive.")
+    let silent = [DriveMoveTarget(drive: elsewhere[0].drive, reason: "Does not answer")]
+    #expect(DriveRemoval.confirmBlocker(choice: .move, apps: apps, targets: silent, target: nil) == "No other drive answers.")
+  }
+
+  @Test func changesMadeOnThisMacStopAMoveOrAKeepButNotADelete() {
+    let apps = [held("steam", shadowKB: 12)]
+    let text = "Put the changes Steam made on this Mac on the drive first, or roll them back."
+    #expect(DriveRemoval.confirmBlocker(choice: .move, apps: apps, targets: elsewhere, target: "main") == text)
+    #expect(DriveRemoval.confirmBlocker(choice: .keep, apps: apps, targets: elsewhere, target: nil) == text)
+    #expect(DriveRemoval.confirmBlocker(choice: .delete, apps: apps, targets: elsewhere, target: nil) == nil)
+  }
+
+  @Test func eachChoiceTellsTheEngineWhatToDo() {
+    #expect(DriveRemovalChoice.keep.engineArguments == ["--keep-apps"])
+    #expect(DriveRemovalChoice.delete.engineArguments == ["--delete-apps"])
+    #expect(DriveRemovalChoice.move.engineArguments == [])
+  }
+
+  @Test func theConfirmButtonSaysWhatHappens() {
+    #expect(DriveRemovalChoice.move.confirmTitle(appCount: 2) == "Move 2 Apps and Remove")
+    #expect(DriveRemovalChoice.keep.confirmTitle(appCount: 1) == "Remove Drive")
+    #expect(DriveRemovalChoice.delete.confirmTitle(appCount: 1) == "Delete 1 App and Remove")
   }
 }
 
