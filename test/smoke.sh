@@ -1348,5 +1348,47 @@ if [ "$BACKEND" = rclone ]; then
   check "removing a drive deletes its settings and cache on this Mac" fails test -e "$APPS_IN_DRIVE_HOME/drives/empty"
   check "removing a drive leaves what is stored on it" test -d "$WORK/remote-c"
 fi
+if [ "$BACKEND" = rclone ]; then
+  SPARE="$APPS_IN_DRIVE_HOME/drives/spare"
+  mounted_at() { mount | grep -qF " on $1 ("; }
+  drives_has() { "$BIN" drives --porcelain | cut -f1-3 | grep -qxF "$1"; }
+  lists_on() { "$BIN" "$@" list --porcelain | cut -f1 | grep -qx spare; }
+  mkdir -p "$WORK/remote-b" "$WORK/remote-c"
+  check "use with --drive adds a second drive" "$BIN" --drive spare use "$WORK/remote-b"
+  check "the second drive keeps its settings in its own folder" grep -qx "remote=$WORK/remote-b" "$SPARE/drive.conf"
+  check "adding a drive leaves the main drive as it was" grep -qx "remote=$WORK/remote" "$APPS_IN_DRIVE_HOME/drive.conf"
+  check "drives lists the main drive" drives_has "main	rclone	$WORK/remote"
+  check "drives lists the second drive" drives_has "spare	rclone	$WORK/remote-b"
+  ditto "$SRC" "$WORK/src3/Spare.app"
+  check "pack with --drive stores the app on that drive" "$BIN" --drive spare pack "$WORK/src3/Spare.app" --band-mb 1
+  check "the app is in the second drive's remote" test -f "$WORK/remote-b/spare/apps-in-drive.conf"
+  check "the app is not in the main drive's remote" fails test -e "$WORK/remote/spare"
+  check "list shows the main drive's apps only" fails lists_on
+  check "list with --drive shows that drive's apps" lists_on --drive spare
+  MNT_B=$("$BIN" mount spare)
+  check "an app opens from its own drive without --drive" \
+    cmp -s "$SRC/Contents/Resources/blob.bin" "$MNT_B/Spare.app/Contents/Resources/blob.bin"
+  check "the second drive has its own mount" mounted_at "$SPARE/drive"
+  check "the second drive has its own cache" test -d "$SPARE/cache/vfs"
+  "$BIN" mount hello-world >/dev/null
+  check "both drives are mounted at once" sh -c 'mount | grep -qF " on $0 (" && mount | grep -qF " on $1 ("' \
+    "$APPS_IN_DRIVE_ROOT" "$SPARE/drive"
+  "$BIN" eject hello-world >/dev/null
+  check "status finds the app on its drive" "$BIN" status spare
+  "$BIN" eject spare >/dev/null
+  check "pack refuses a name used on another drive" fails "$BIN" pack "$WORK/src3/Spare.app" --band-mb 1
+  check "an unknown drive is refused" fails "$BIN" --drive nope list
+  check "a drive name is lowercase letters, digits and dashes" fails "$BIN" --drive ../x use "$WORK/remote-c"
+  check "iCloud Drive can only be the main drive" fails "$BIN" --drive cloud use icloud
+  check "the main drive cannot be removed" fails "$BIN" drives remove main
+  check "a drive that holds apps cannot be removed" fails "$BIN" drives remove spare
+  check "stop stops every drive" "$BIN" stop
+  check "no drive stays mounted after stop" fails sh -c 'mount | grep -qF " on $0 (" || mount | grep -qF " on $1 ("' \
+    "$APPS_IN_DRIVE_ROOT" "$SPARE/drive"
+  "$BIN" --drive empty use "$WORK/remote-c" >/dev/null 2>&1
+  check "a drive without apps can be removed" "$BIN" drives remove empty
+  check "removing a drive deletes its settings and cache on this Mac" fails test -e "$APPS_IN_DRIVE_HOME/drives/empty"
+  check "removing a drive leaves what is stored on it" test -d "$WORK/remote-c"
+fi
 check "unknown app is reported" fails "$BIN" mount nope
 echo "$pass checks passed"
