@@ -1,30 +1,38 @@
 import SwiftUI
 
 public struct StatusBadge: View {
-  let status: AppStatus
+  let word: String
+  let symbol: String
+  let tone: Tone
   let detail: String?
   let showsSymbol: Bool
 
   public init(_ status: AppStatus, detail: String? = nil, showsSymbol: Bool = true) {
-    self.status = status
+    self.init(word: status.word, symbol: status.symbol, tone: status.tone, detail: detail, showsSymbol: showsSymbol)
+  }
+
+  public init(word: String, symbol: String, tone: Tone, detail: String? = nil, showsSymbol: Bool = true) {
+    self.word = word
+    self.symbol = symbol
+    self.tone = tone
     self.detail = detail
     self.showsSymbol = showsSymbol
   }
 
   public var body: some View {
     HStack(spacing: Spacing.xs) {
-      if showsSymbol { Image(systemName: status.symbol).accessibilityHidden(true) }
-      Text(status.word)
+      if showsSymbol { Image(systemName: symbol).accessibilityHidden(true) }
+      Text(word)
     }
     .font(.captionStrong)
-    .foregroundStyle(status.tone.foreground.color)
+    .foregroundStyle(tone.foreground.color)
     .padding(.horizontal, Spacing.s)
     .padding(.vertical, Spacing.xxs)
-    .background(status.tone.ground.color, in: Capsule())
+    .background(tone.ground.color, in: Capsule())
     .fixedSize()
     .help(detail ?? "")
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(status.word)
+    .accessibilityLabel(word)
     .accessibilityValue(detail ?? "")
   }
 }
