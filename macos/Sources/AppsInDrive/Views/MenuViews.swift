@@ -1,5 +1,6 @@
 import AppKit
 import AppsInDriveCore
+import AppsInDriveUI
 import SwiftUI
 
 struct CacheLimitChoice {
@@ -207,7 +208,11 @@ struct MenuBarLabel: View {
   var body: some View {
     let menu = drive.menuBarMenu
     HStack(spacing: 4) {
-      Image(systemName: menu.icon.rawValue)
+      switch menu.icon {
+      case .idle: Image(nsImage: MenuBarGlyph.image(.idle))
+      case .inUse: Image(nsImage: MenuBarGlyph.image(.inUse))
+      case .attention: Image(systemName: menu.icon.rawValue)
+      }
       if let percent = menu.percent { Text("\(percent)%").monospacedDigit() }
     }
     .accessibilityLabel(menu.icon == .attention ? "Apps in Drive, something needs attention" : "Apps in Drive")
