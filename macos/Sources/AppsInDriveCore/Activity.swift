@@ -107,3 +107,33 @@ public enum ActivityTime {
     return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
   }
 }
+
+public enum LaunchActivity {
+  public static func title(app: String, label: String?) -> String {
+    isFirstLaunch(label) ? "First launch of \(app)" : "Opening \(app)"
+  }
+
+  public static func finished(app: String, label: String?, bytes: Int64) -> (title: String, text: String) {
+    if isFirstLaunch(label) {
+      return ("\(app) opened for the first time", "All \(Bytes.text(bytes)) are on this Mac and it is open.")
+    }
+    return ("\(app) is open", "What it reads first is on this Mac (\(Bytes.text(bytes))).")
+  }
+
+  public static func isFirstLaunch(_ label: String?) -> Bool { label?.hasPrefix("First launch") ?? false }
+}
+
+public enum ActivityButtonText {
+  public static func text(seconds: Int?, running: Bool) -> String {
+    guard running else { return "Activity" }
+    guard seconds != nil else { return "estimating…" }
+    let text = TimeLeft.text(seconds: seconds)
+    return text.hasSuffix(" left") ? String(text.dropLast(" left".count)) : text
+  }
+}
+
+public enum TransferSpeed {
+  public static func text(bytesPerSecond: Double) -> String {
+    String(format: "%.1f MB/s", bytesPerSecond / 1_000_000)
+  }
+}

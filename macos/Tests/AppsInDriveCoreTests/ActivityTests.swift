@@ -111,3 +111,45 @@ import Testing
     #expect(TimeLeft.text(seconds: 11 * 3600) == "more than 10 h left")
   }
 }
+
+@Suite struct LaunchActivityTests {
+  @Test func namesAFirstLaunch() {
+    #expect(LaunchActivity.title(app: "League of Legends", label: "First launch on this Mac (macOS checks the whole app)")
+      == "First launch of League of Legends")
+    #expect(LaunchActivity.title(app: "GoLand", label: "Prefetching startup bands") == "Opening GoLand")
+    #expect(LaunchActivity.title(app: "GoLand", label: nil) == "Opening GoLand")
+  }
+
+  @Test func saysWhatAFirstLaunchLeftOnThisMac() {
+    let end = LaunchActivity.finished(app: "League of Legends", label: "First launch on this Mac (macOS checks the whole app)", bytes: 39_500_000_000)
+    #expect(end.title == "League of Legends opened for the first time")
+    #expect(end.text == "All \(Bytes.text(39_500_000_000)) are on this Mac and it is open.")
+  }
+
+  @Test func saysWhatAnotherLaunchDownloaded() {
+    let end = LaunchActivity.finished(app: "GoLand", label: "Prefetching startup bands", bytes: 300_000_000)
+    #expect(end.title == "GoLand is open")
+    #expect(end.text == "What it reads first is on this Mac (\(Bytes.text(300_000_000))).")
+  }
+
+  @Test func theToolbarShowsTheShortTimeLeft() {
+    #expect(ActivityButtonText.text(seconds: 33 * 60, running: true) == "about 35 min")
+    #expect(ActivityButtonText.text(seconds: nil, running: true) == "estimating…")
+    #expect(ActivityButtonText.text(seconds: nil, running: false) == "Activity")
+  }
+}
+
+@Suite struct TransferSpeedTests {
+  @Test func measuresTheSpeedOverTheLastSamples() {
+    var progress = DownloadProgress()
+    let start = Date(timeIntervalSince1970: 1_000_000)
+    progress.record(done: 0, total: 1_000_000_000, at: start)
+    progress.record(done: 180_000_000, total: 1_000_000_000, at: start.addingTimeInterval(10))
+    #expect(progress.bytesPerSecond == 18_000_000)
+    #expect(DownloadProgress().bytesPerSecond == nil)
+  }
+
+  @Test func writesTheSpeedWithOneDecimal() {
+    #expect(TransferSpeed.text(bytesPerSecond: 18_340_000) == "18.3 MB/s")
+  }
+}

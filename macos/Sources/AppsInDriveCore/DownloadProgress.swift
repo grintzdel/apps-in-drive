@@ -21,6 +21,13 @@ public struct DownloadProgress: Equatable, Sendable {
   public var fraction: Double? { totalBytes > 0 ? Double(doneBytes) / Double(totalBytes) : nil }
   public var secondsLeft: Int? { shown.map { Int($0.rounded()) } }
 
+  public var bytesPerSecond: Double? {
+    guard let first = samples.first, let last = samples.last else { return nil }
+    let span = last.at.timeIntervalSince(first.at)
+    guard span > 0, last.bytes > first.bytes else { return nil }
+    return Double(last.bytes - first.bytes) / span
+  }
+
   @discardableResult
   public mutating func read(_ line: String, at now: Date = Date()) -> Bool {
     guard let (done, total) = Self.parse(line) else { return false }
