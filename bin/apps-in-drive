@@ -118,6 +118,7 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive --drive <drive> use <remote:path>           adds another drive, or changes it
   apps-in-drive --drive <drive> <command>                   runs a command on that drive (default: the app's own drive,
                                                             or the main drive)
+  apps-in-drive move <name> --to <drive>                    moves an app to another drive (copy, check, switch, remove)
   apps-in-drive drives [--porcelain]                        lists the drives
   apps-in-drive drives remove <drive>                       forgets a drive on this Mac (what is stored on it stays)
   apps-in-drive run <name> --update                         update session: writes into the image on the drive
@@ -529,12 +530,8 @@ link_record() { printf '%s/state/%s.link' "$APPS_IN_DRIVE_HOME" "$1"; }
 drive_record() { printf '%s/state/%s.drive' "$APPS_IN_DRIVE_HOME" "$1"; }
 drive_of() { if [ -f "$(drive_record "$1")" ]; then cat "$(drive_record "$1")"; else printf main; fi; }
 on_this_drive() { [ "$(drive_of "$1")" = "$DRIVE_ID" ]; }
-adopt_app() { [ "$DRIVE_ID" = main ] || [ -f "$(drive_record "$1")" ] || record_drive "$1"; }
-record_drive() {
-  if [ "$DRIVE_ID" = main ]; then rm -f "$(drive_record "$1")"; else
-    mkdir -p "$APPS_IN_DRIVE_HOME/state" && printf '%s\n' "$DRIVE_ID" >"$(drive_record "$1")"
-  fi
-}
+adopt_app() { [ -f "$(drive_record "$1")" ] || record_drive "$1"; }
+record_drive() { mkdir -p "$APPS_IN_DRIVE_HOME/state" && printf '%s\n' "$DRIVE_ID" >"$(drive_record "$1")"; }
 
 cache_rel() {
   local remote=${APPS_IN_DRIVE_REMOTE%%:*} dir newest=""
@@ -2297,9 +2294,10 @@ cmd_list() {
   local conf name found=0
   for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
-    found=1
     name=$(basename "$(dirname "$conf")")
     adopt_app "$name"
+    on_this_drive "$name" || continue
+    found=1
     local state="—" limit
     is_mounted "$(mount_point "$name")" && state="mounted"
     limit=$(cache_limit "$name")
@@ -2359,6 +2357,101 @@ cmd_stop() {
     (load_drive "$id" && stop_idle_drive && drive_unlock) || rc=1
   done
   return "$rc"
+}
+
+move_journal() { printf '%s/state/%s.move' "$APPS_IN_DRIVE_HOME" "$1"; }
+journal_get() { sed -n "s/^$2=//p" "$(move_journal "$1")" 2>/dev/null | head -n 1; }
+journal_put() { printf 'from=%s\nto=%s\nstep=%s\n' "$2" "$3" "$4" >"$(move_journal "$1")"; }
+
+move_copy() {
+  local name=$1 src=$2 dst
+  dst=$(app_store "$name")
+  command -v rclone >/dev/null || die "rclone not found (brew install rclone)"
+  if uses_rclone; then require_rclone; fi
+  [ "$(journal_get "$name" step)" = copy ] || ! name_taken "$name" || die "\"$name\" already exists on the drive \"$DRIVE_ID\""
+  journal_put "$name" "$3" "$DRIVE_ID" copy
+  rclone copy "$src" "$dst" --exclude 'write.lock*' --transfers "$APPS_IN_DRIVE_PARALLEL" \
+    --stats 2s --stats-one-line --stats-log-level NOTICE ||
+    die "the copy to \"$DRIVE_ID\" stopped: \"$name\" stays on \"$3\", run the move again to resume it"
+}
+
+move_check() {
+  local name=$1 src=$2 rc=0
+  check_image "$name" || rc=$?
+  if [ "$rc" = 2 ]; then
+    rc=0
+    rclone check "$src/image" "$(image_store "$name")" --one-way >/dev/null 2>&1 || rc=1
+  fi
+  if [ "$rc" != 0 ]; then
+    rm -f "$(check_failed_record "$name")"
+    die "the copy on \"$DRIVE_ID\" does not match the app (${CHECK_BAD:-some} file(s)): \"$name\" stays on \"$3\", run the move again"
+  fi
+  if uses_rclone && is_mounted "$APPS_IN_DRIVE_ROOT"; then
+    force_nfs_listing_refresh
+    force_nfs_listing_refresh "$(app_dir "$name")"
+  fi
+}
+
+move_switch() {
+  record_drive "$1"
+  journal_put "$1" "$2" "$DRIVE_ID" remove
+}
+
+move_remove() {
+  local name=$1
+  [ ! -f "$(lock_record "$name")" ] || lock_release "$name"
+  if uses_rclone; then
+    require_rclone
+    rclone purge "$APPS_IN_DRIVE_REMOTE/$name" 2>/dev/null || return 1
+    if is_mounted "$APPS_IN_DRIVE_ROOT"; then force_nfs_listing_refresh; fi
+    if hold_drive_stopped; then
+      forget_cached_image "$name"
+      drive_unlock
+    fi
+  else
+    rm -rf -- "$(app_dir "$name")" || return 1
+  fi
+}
+
+cmd_move() {
+  local name="" to="" from src rc=0
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --to) to=${2:-}; shift 2 || die "usage: apps-in-drive move <name> --to <drive>" ;;
+      -*) die "unknown option: $1" ;;
+      *) name=$1; shift ;;
+    esac
+  done
+  [ -n "$name" ] && [ -n "$to" ] || die "usage: apps-in-drive move <name> --to <drive>"
+  valid_drive_id "$to" && { [ "$to" = main ] || [ -f "$(drive_folder "$to")/drive.conf" ]; } ||
+    die "no drive named \"$to\" (apps-in-drive drives)"
+  require_packed "$name"
+  ! is_mounted "$(mount_point "$name")" || die "\"$name\" is open: eject it before moving it"
+  if [ -f "$(move_journal "$name")" ] && [ "$(journal_get "$name" step)" = remove ] && [ "$DRIVE_ID" = "$to" ]; then
+    from=$(journal_get "$name" from)
+  else
+    [ "$to" != "$DRIVE_ID" ] || die "\"$name\" is already on the drive \"$to\""
+    [ ! -f "$(move_journal "$name")" ] || [ "$(journal_get "$name" to)" = "$to" ] ||
+      die "a move of \"$name\" to \"$(journal_get "$name" to)\" did not finish: run it again first"
+    from=$DRIVE_ID
+    src=$(app_store "$name")
+    if uses_rclone; then require_rclone; fi
+    lock_acquire "$name"
+    step copy
+    info "Copying \"$name\" from \"$from\" to \"$to\"…"
+    (load_drive "$to"; move_copy "$name" "$src" "$from")
+    step check
+    info "Checking the copy…"
+    (load_drive "$to"; move_check "$name" "$src" "$from")
+    step switch
+    (load_drive "$to"; move_switch "$name" "$from")
+    info "\"$name\" now opens from \"$to\""
+  fi
+  step remove
+  (load_drive "$from"; move_remove "$name") || rc=$?
+  [ "$rc" = 0 ] || die "\"$name\" is on \"$to\", but its old copy on \"$from\" could not be removed: run the move again"
+  rm -f "$(move_journal "$name")"
+  info "\"$name\" moved from \"$from\" to \"$to\""
 }
 
 drive_ids() {
@@ -2481,11 +2574,12 @@ list_porcelain() {
     [ -f "$conf" ] || continue
     name=$(basename "$(dirname "$conf")")
     adopt_app "$name"
+    on_this_drive "$name" || continue
     mnt=0
     is_mounted "$(mount_point "$name")" && mnt=1
     shadow_kb=0
     [ -e "$(shadow_file "$name")" ] && shadow_kb=$(du -sk "$(shadow_file "$name")" | cut -f1)
-    drive_kb=$(find "$(bands_dir "$name")" -type f -exec stat -f '%z' {} + 2>/dev/null | awk '{ s += $1 } END { printf "%d", s / 1024 }')
+    drive_kb=$({ find "$(bands_dir "$name")" -type f -exec stat -f '%z' {} + 2>/dev/null || true; } | awk '{ s += $1 } END { printf "%d", s / 1024 }')
     link=""
     [ -f "$(link_record "$name")" ] && link=$(cat "$(link_record "$name")")
     checked=""
@@ -2525,7 +2619,7 @@ main() {
   [ $# -gt 0 ] && shift
   if [ -z "$drive" ]; then
     case $cmd in
-      mount | eject | run | evict | link | prefetch | status | stats | set | verify | unlock | rollback | keep-changes)
+      mount | eject | run | evict | link | prefetch | status | stats | set | verify | unlock | rollback | keep-changes | move)
         if valid_drive_id "${1:-}"; then drive=$(drive_of "$1"); fi ;;
     esac
   fi
@@ -2544,7 +2638,10 @@ main() {
     drive) cmd_drive "$@"; return 0 ;;
     migrate) cmd_migrate; return 0 ;;
     stats) cmd_stats "$@"; return 0 ;;
-    pack | mount | eject | run | evict | link | prefetch | status | list | set | verify | unlock | rollback | keep-changes) ensure_drive; migrate_app_settings ;;
+    pack | mount | eject | run | evict | link | prefetch | status | list | set | verify | unlock | rollback | keep-changes | move)
+      ensure_drive
+      migrate_app_settings
+      ;;
     *) usage >&2; exit 1 ;;
   esac
   case $cmd in
@@ -2561,6 +2658,7 @@ main() {
     unlock) cmd_unlock "$@" ;;
     rollback) cmd_rollback "$@" ;;
     keep-changes) cmd_keep_changes "$@" ;;
+    move) cmd_move "$@" ;;
     list) if [ "${1:-}" = --porcelain ]; then list_porcelain; else cmd_list; fi ;;
   esac
 }
