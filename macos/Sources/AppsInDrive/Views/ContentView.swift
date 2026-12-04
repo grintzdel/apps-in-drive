@@ -53,10 +53,10 @@ struct ContentView: View {
       }
     }
     .task {
-      if !drive.isConfigured { pane = .settings }
       async let driveRead: Void = drive.refresh()
       async let macScan: Void = macApps.reload()
       _ = await (driveRead, macScan)
+      if !drive.isConfigured { pane = .settings }
     }
     .sheet(item: $moving) { app in
       MoveSheet(

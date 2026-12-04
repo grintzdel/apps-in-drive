@@ -35,7 +35,10 @@ final class DriveStore {
 
   var listLoaded: Bool { list.isKnown }
   var driveKB: Int64 { apps.reduce(0) { $0 + $1.driveKB + ($1.previousVersionKB ?? 0) } }
-  var isConfigured: Bool { settings.provider == .icloud || settings.provider == .rclone || hasKeys }
+  var isConfigured: Bool {
+    guard summary?.hasDrive ?? true else { return false }
+    return settings.provider == .icloud || settings.provider == .rclone || hasKeys
+  }
 
   func loadSettings() {
     if let text = try? String(contentsOf: home.appendingPathComponent("drive.conf"), encoding: .utf8) {
