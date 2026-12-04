@@ -34,6 +34,7 @@ final class Navigation {
   var addsDrive = false
   var settingsDrive = DriveInfo.mainID
   var moving: InstalledApp?
+  var relocating: DriveApp?
   var uninstalling: Uninstall?
   var confirming: AppConfirmation?
 
@@ -70,7 +71,7 @@ struct AppActions {
   func sections(for item: LibraryApp?) -> [[AppMenuItem]] {
     AppMenu.sections(
       for: item, isBusy: (item?.isBusy(drive.busyNames) ?? false) || item?.drive.map(drive.isUnreachable) == true,
-      moveBlocker: item?.installed.flatMap(moveBlocker))
+      moveBlocker: item?.installed.flatMap(moveBlocker), otherDrive: item?.drive.map(drive.otherDrive) ?? .none)
   }
 
   func moveBlocker(_ app: InstalledApp) -> String? {
@@ -108,6 +109,7 @@ struct AppActions {
       }
     case (.openDirectly, let app?): drive.setLauncher(nil, for: app)
     case (.moveToDrive, nil): nav.moving = installed
+    case (.moveToOtherDrive, let app?): nav.relocating = app
     case (.uninstall, let app?):
       if let installed { nav.uninstalling = Uninstall(app: installed, copy: app) }
     case (.showInFinder, _):

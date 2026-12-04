@@ -1,0 +1,155 @@
+import Foundation
+import Testing
+
+@testable import AppsInDriveCore
+
+private func drive(_ id: String, _ name: String? = nil) -> DriveInfo {
+  DriveInfo(id: id, provider: "rclone", location: "\(id):apps", cacheMax: "20G", isMounted: false, name: name)
+}
+
+@Suite struct DriveMoveProgressTests {
+  private func progress(_ lines: [String]) -> DriveMoveProgress {
+    var progress = DriveMoveProgress(appName: "GoLand", from: "R2 personal", to: "Work NAS")
+    for line in lines { progress.read(line) }
+    return progress
+  }
+
+  @Test func startsWithTheCopy() {
+    #expect(progress([]).step == .copy)
+    #expect(progress([]).stepLine == "Step 1 of 4 · Copying to Work NAS")
+  }
+
+  @Test func followsTheEngineSteps() {
+    #expect(progress(["@copy", "@check"]).step == .check)
+    #expect(progress(["@switch"]).stepLine == "Step 3 of 4 · Switching GoLand to Work NAS")
+    #expect(progress(["@remove"]).stepLine == "Step 4 of 4 · Removing the copy on R2 personal")
+  }
+
+  @Test func namesEveryStep() {
+    let move = progress([])
+    #expect(DriveMoveProgress.Step.allCases.map(move.title) == [
+      "Copying to Work NAS", "Checking the copy on Work NAS", "Switching GoLand to Work NAS",
+      "Removing the copy on R2 personal",
+    ])
+  }
+
+  @Test func readsTheCopyFractionFromRclone() {
+    let line = "2026/12/04 14:00:00 NOTICE: 1.2 GiB / 4 GiB, 30%, 40 MiB/s, ETA 1m"
+    #expect(progress(["@copy", line]).fraction == 0.3)
+    #expect(progress(["@copy", line, "@check"]).fraction == nil)
+    #expect(progress(["@check", line]).fraction == nil)
+  }
+
+  @Test func ignoresStepsItDoesNotKnow() {
+    #expect(progress(["@check", "@upload"]).step == .check)
+  }
+}
+
+@Suite struct DriveMoveTargetTests {
+  @Test func everyOtherDriveThatAnswersCanTakeTheApp() {
+    let targets = DriveMove.targets(
+      from: "main", drives: [drive("main"), drive("nas", "Work NAS"), drive("old", "Old NAS")], unreachable: ["old"])
+    #expect(targets.map(\.drive.id) == ["nas", "old"])
+    #expect(targets.map(\.reason) == [nil, "Does not answer"])
+  }
+
+  @Test func theDriveItIsOnIsNotATarget() {
+    let targets = DriveMove.targets(from: "nas", drives: [drive("main"), drive("nas")], unreachable: [])
+    #expect(targets.map(\.drive.id) == ["main"])
+  }
+}
+
+@Suite struct DriveMoveBlockerTests {
+  private let ready = [DriveMoveTarget(drive: drive("nas", "Work NAS"), reason: nil)]
+
+  @Test func anAppAtRestWithAnotherDriveCanMove() {
+    #expect(DriveMove.blocker(menuApp("GoLand"), targets: ready) == nil)
+  }
+
+  @Test func anOpenAppMustBeQuitFirst() {
+    #expect(DriveMove.blocker(menuApp("GoLand", mounted: true), targets: ready) == "Quit GoLand first.")
+  }
+
+  @Test func changesOnThisMacMustGoToTheDriveFirst() {
+    #expect(
+      DriveMove.blocker(menuApp("GoLand", shadowKB: 2_000), targets: ready)
+        == "Put this Mac's changes on the drive first, or roll them back.")
+  }
+
+  @Test func noOtherDriveThatAnswersBlocksTheMove() {
+    let targets = [DriveMoveTarget(drive: drive("old"), reason: "Does not answer")]
+    #expect(DriveMove.blocker(menuApp("GoLand"), targets: targets) == "No other drive answers.")
+    #expect(DriveMove.blocker(menuApp("GoLand"), targets: []) == "No other drive answers.")
+  }
+}
+
+@Suite struct DriveMoveFailureTests {
+  @Test func aStopBeforeTheSwitchLeavesTheAppWhereItWas() {
+    let failure = DriveMove.failure(at: .check, appName: "GoLand", from: "R2 personal", to: "Work NAS")
+    #expect(failure.title == "Moving GoLand stopped")
+    #expect(failure.text == "GoLand stays on R2 personal and opens from there as before.")
+    #expect(failure.canDropCopy)
+    #expect(failure.retryTitle == "Try again")
+    #expect(failure.dropTitle == "Remove the copy on Work NAS")
+  }
+
+  @Test func aStopAfterTheSwitchLeavesOnlyTheOldCopy() {
+    let failure = DriveMove.failure(at: .remove, appName: "GoLand", from: "R2 personal", to: "Work NAS")
+    #expect(failure.title == "GoLand is on Work NAS")
+    #expect(failure.text == "Its old copy on R2 personal could not be removed. Nothing is lost.")
+    #expect(!failure.canDropCopy)
+    #expect(failure.retryTitle == "Remove the old copy")
+  }
+
+  @Test func aStopAtTheSwitchIsFinishedByRunningTheMoveAgain() {
+    let failure = DriveMove.failure(at: .switch, appName: "GoLand", from: "R2 personal", to: "Work NAS")
+    #expect(!failure.canDropCopy)
+    #expect(failure.retryTitle == "Try again")
+  }
+}
+
+@Suite struct OtherDriveMenuTests {
+  private func app(mounted: Bool = false) -> LibraryApp {
+    LibraryApp(name: "GoLand", installed: nil, drive: menuApp("GoLand", mounted: mounted), place: .drive)
+  }
+
+  private func item(_ sections: [[AppMenuItem]]) -> AppMenuItem? {
+    sections.joined().first { $0.action == .moveToOtherDrive }
+  }
+
+  @Test func withOneDriveTheItemIsHidden() {
+    #expect(item(AppMenu.sections(for: app(), isBusy: false, moveBlocker: nil)) == nil)
+  }
+
+  @Test func comesRightAfterKeepTheWholeApp() {
+    let checks = AppMenu.sections(for: app(), isBusy: false, moveBlocker: nil, otherDrive: .ready)[1].map(\.action)
+    let keep = checks.firstIndex(of: .keepWhole)!
+    #expect(checks[keep + 1] == .moveToOtherDrive)
+    #expect(item(AppMenu.sections(for: app(), isBusy: false, moveBlocker: nil, otherDrive: .ready))?.isEnabled == true)
+  }
+
+  @Test func aBlockedMoveIsDisabledAndABusyAppToo() {
+    #expect(
+      item(AppMenu.sections(for: app(), isBusy: false, moveBlocker: nil, otherDrive: .blocked("No other drive answers.")))?
+        .isEnabled == false)
+    #expect(item(AppMenu.sections(for: app(), isBusy: true, moveBlocker: nil, otherDrive: .ready))?.isEnabled == false)
+  }
+
+  @Test func readsMoveToAnotherDrive() {
+    #expect(
+      item(AppMenu.sections(for: app(), isBusy: false, moveBlocker: nil, otherDrive: .ready))?.title
+        == "Move to Another Drive…")
+  }
+}
+
+@Suite struct DriveMoveMenuBarTests {
+  @Test func describesAMoveBetweenDrives() {
+    var move = DriveMoveProgress(appName: "GoLand", from: "R2 personal", to: "Work NAS")
+    move.read("@copy")
+    move.read("2026/12/04 14:00:00 NOTICE: 1 GiB / 4 GiB, 25%, 40 MiB/s, ETA 1m")
+    let task = MenuBarTask.relocating(key: "goland", progress: move)
+    #expect(task.title == "Moving GoLand to Work NAS")
+    #expect(task.subtitle == "Step 1 of 4 · 25%")
+    #expect(task.fraction == 0.25)
+  }
+}

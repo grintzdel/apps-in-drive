@@ -57,6 +57,7 @@ struct LibraryView: View {
       chips(counts)
       Divider()
       unreachableBanner
+      stalledMoveBanner
       ScrollViewReader { proxy in
         List(shown, selection: $nav.selection) { item in row(item) }
           .contextMenu(forSelectionType: String.self) { ids in
@@ -103,6 +104,19 @@ struct LibraryView: View {
 
   private var driveChoice: Binding<String?> {
     Binding(get: { nav.driveFilter }, set: { nav.pane = $0.map(Pane.drive) ?? .library })
+  }
+
+  @ViewBuilder private var stalledMoveBanner: some View {
+    if let (name, stalled) = drive.stalledMoves.sorted(by: { $0.key < $1.key }).first,
+      let app = drive.apps.first(where: { $0.name == name })
+    {
+      Banner(.attention, message: "\(stalled.failure.title). \(stalled.failure.text)") {
+        Button(stalled.failure.retryTitle) { drive.relocate(app, to: stalled.target) }
+        Button("Show…") { nav.relocating = app }
+      }
+      .padding(.horizontal, Spacing.xl)
+      .padding(.top, Spacing.m)
+    }
   }
 
   @ViewBuilder private var unreachableBanner: some View {

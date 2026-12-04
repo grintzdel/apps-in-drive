@@ -135,6 +135,9 @@ struct ContentView: View {
           nav.show(.library)
         })
     }
+    .sheet(item: $nav.relocating) { app in
+      RelocateSheet(drive: drive, app: app, onClose: { nav.relocating = nil })
+    }
     .sheet(item: $nav.uninstalling) { item in
       UninstallSheet(
         app: item.app,

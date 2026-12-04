@@ -20,7 +20,7 @@ import Testing
   @Test func marksStepsDoneCurrentAndLater() {
     let model = StepProgressModel(progress: progress(["@check"]), appName: "GoLand")
     #expect(model.steps.map(\.state) == [.done, .current, .later, .later])
-    #expect(model.steps.map(\.step) == MoveProgress.Step.allCases)
+    #expect(model.steps.map(\.title) == MoveProgress.Step.allCases.map(\.title))
   }
 
   @Test func aStoppedMoveMarksTheStepItStoppedAt() {
@@ -45,6 +45,28 @@ import Testing
       "Copying the app into an image, done", "Checking the copy, in progress",
       "Uploading to the drive, not started", "Checking the image on the drive, not started",
     ])
+  }
+
+  @Test func aMoveBetweenDrivesNamesBothDrives() {
+    var move = DriveMoveProgress(appName: "GoLand", from: "R2 personal", to: "Work NAS")
+    move.read("@check")
+    let model = StepProgressModel(move: move)
+    #expect(model.title == "Moving GoLand to Work NAS")
+    #expect(model.stepLine == "Step 2 of 4 · Checking the copy on Work NAS")
+    #expect(model.steps.map(\.state) == [.done, .current, .later, .later])
+    #expect(model.steps.last?.accessibilityLabel == "Removing the copy on R2 personal, not started")
+  }
+
+  @Test func aStoppedMoveBetweenDrivesSaysSo() {
+    var move = DriveMoveProgress(appName: "GoLand", from: "R2 personal", to: "Work NAS")
+    move.read("@copy")
+    move.read("2026/12/04 14:00:00 NOTICE: 1 GiB / 4 GiB, 25%, 40 MiB/s, ETA 1m")
+    let model = StepProgressModel(move: move, stopped: true)
+    #expect(model.title == "Moving GoLand stopped")
+    #expect(model.steps.first?.state == .stopped)
+    #expect(model.fraction == nil)
+    let running = StepProgressModel(move: move)
+    #expect(running.fraction == 0.25)
   }
 }
 

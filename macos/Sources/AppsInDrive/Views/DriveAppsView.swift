@@ -94,6 +94,7 @@ struct DriveAppRow: View {
           }
         }
         if case .working(let label, let detail) = activity { ActivityLine(label: label, detail: detail) }
+        if case .relocating(let progress) = activity { StepProgress(StepProgressModel(move: progress)) }
         if case .opening(false, let download?, let label) = activity { DownloadLine(download: download, label: label) }
       }
       Spacer()

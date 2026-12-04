@@ -2,7 +2,7 @@ import Foundation
 
 public enum AppAction: Hashable, Sendable {
   case launch, showInfo, check, fullCheck, update, keepChanges, rollback, eject, freeUpSpace, keepWhole
-  case chooseLauncher, openDirectly, moveToDrive, uninstall, showInFinder
+  case chooseLauncher, openDirectly, moveToDrive, moveToOtherDrive, uninstall, showInFinder
 }
 
 public struct AppMenuItem: Equatable, Sendable {
@@ -20,7 +20,9 @@ public struct AppMenuItem: Equatable, Sendable {
 }
 
 public enum AppMenu {
-  public static func sections(for item: LibraryApp?, isBusy: Bool, moveBlocker: String?) -> [[AppMenuItem]] {
+  public static func sections(
+    for item: LibraryApp?, isBusy: Bool, moveBlocker: String?, otherDrive: OtherDrive = .none
+  ) -> [[AppMenuItem]] {
     guard let item else {
       return [[AppMenuItem(.launch, "Launch", enabled: false), AppMenuItem(.showInfo, "Show Info", enabled: false)]]
     }
@@ -55,6 +57,9 @@ public enum AppMenu {
     checks.append(
       AppMenuItem(.freeUpSpace, open ? "Free Up Space" + quitFirst : "Free Up Space on This Mac", enabled: free && !open))
     checks.append(AppMenuItem(.keepWhole, "Keep the Whole App on This Mac", enabled: free, isOn: app.keepsWholeApp))
+    if otherDrive != .none {
+      checks.append(AppMenuItem(.moveToOtherDrive, "Move to Another Drive…", enabled: free && otherDrive == .ready))
+    }
     var launcher = [AppMenuItem(.chooseLauncher, "Choose the App That Opens It…", enabled: free)]
     if app.launcher != nil { launcher.append(AppMenuItem(.openDirectly, "Open It Directly", enabled: free)) }
     var place = [
@@ -105,6 +110,14 @@ public struct MenuBarTask: Equatable, Sendable {
     return MenuBarTask(
       key: key, title: "Moving \(app) to the drive", subtitle: parts.joined(separator: " · "),
       fraction: progress.fraction, secondsLeft: progress.transfer?.secondsLeft)
+  }
+
+  public static func relocating(key: String, progress: DriveMoveProgress) -> MenuBarTask {
+    var parts = ["Step \(progress.step.number) of \(DriveMoveProgress.Step.allCases.count)"]
+    if let fraction = progress.fraction { parts.append("\(Int(fraction * 100))%") }
+    return MenuBarTask(
+      key: key, title: "Moving \(progress.appName) to \(progress.to)", subtitle: parts.joined(separator: " · "),
+      fraction: progress.fraction, secondsLeft: nil)
   }
 
   public static func opening(key: String, app: String, label: String?, download: DownloadProgress?) -> MenuBarTask {
