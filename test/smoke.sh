@@ -1340,6 +1340,18 @@ if [ "$BACKEND" = rclone ]; then
   check "an app moved back is on its first drive again" \
     sh -c 'test -f "$0/spare/apps-in-drive.conf" && ! test -e "$1/spare"' "$WORK/remote-b" "$WORK/remote"
   check "the app moved back opens from its first drive" lists_on --drive spare
+  check "cancel refuses an app with no move under way" fails "$BIN" move spare --cancel
+  chmod 555 "$WORK/remote"
+  check "a move whose copy cannot be written stops" fails "$BIN" move spare --to main
+  chmod 755 "$WORK/remote"
+  check "the stopped move is kept to resume or cancel" test -f "$APPS_IN_DRIVE_HOME/state/spare.move"
+  mkdir -p "$WORK/remote/spare/image"
+  echo partial >"$WORK/remote/spare/image/partial"
+  check "cancel drops a move that did not finish" "$BIN" move spare --cancel
+  check "cancel forgets the move" fails test -e "$APPS_IN_DRIVE_HOME/state/spare.move"
+  check "cancel releases the write lock of the app" fails test -e "$WORK/remote-b/spare/write.lock"
+  check "cancel leaves no copy on the other drive" fails test -e "$WORK/remote/spare"
+  check "after a cancel the app stays on its drive" lists_on --drive spare
   check "stop stops every drive" "$BIN" stop
   check "no drive stays mounted after stop" fails sh -c 'mount | grep -qF " on $0 (" || mount | grep -qF " on $1 ("' \
     "$APPS_IN_DRIVE_ROOT" "$SPARE/drive"

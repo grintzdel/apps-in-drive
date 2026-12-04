@@ -307,8 +307,8 @@ Other commands:
   `drives remove <drive>` forgets one on this Mac, once no app of this Mac is on it; what it stores is not touched.
   `move <name> --to <drive>` copies an app to another drive through this Mac, checks the copy against the image's
   checksums, switches the app to it, then removes the old copy. Until the check passes the app stays where it was; if
-  a step stops, running the same command again resumes it. The app must be ejected, and what this Mac kept of it is
-  downloaded again from the new drive.
+  a step stops, running the same command again resumes it; `move <name> --cancel` drops a move that stopped before the
+  switch, with its copy. The app must be ejected, and what this Mac kept of it is downloaded again from the new drive.
   An R2 or S3 drive other than the main one keeps its keys in the keychain under `<drive>/access_key_id` and
   `<drive>/secret_access_key`, or in `APPS_IN_DRIVE_<DRIVE>_ACCESS_KEY_ID` and `APPS_IN_DRIVE_<DRIVE>_SECRET_ACCESS_KEY`.
 - `migrate` finishes moving the data of an older version (AppDrive) to the current names. It runs on its own with
