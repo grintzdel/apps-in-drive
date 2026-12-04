@@ -68,6 +68,7 @@ struct OtherDriveSettings: View {
   var body: some View {
     Form {
       DrivesListSection(drive: drive, selection: $selection, onAdd: onAdd)
+      DriveHealthSection(drive: drive)
       Section(info.displayName) {
         TextField("Name", text: $name)
           .onSubmit { Task { await drive.rename(info.id, to: name) } }

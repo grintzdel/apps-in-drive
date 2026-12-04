@@ -1372,6 +1372,13 @@ if [ "$BACKEND" = rclone ]; then
   check "drives lists the second drive" drives_has "spare	rclone	$WORK/remote-b"
   printf 'name=Spare drive\n' >>"$SPARE/drive.conf"
   check "drives gives the name of a drive" sh -c '"$0" drives --porcelain | grep "^spare	" | cut -f6 | grep -qx "Spare drive"' "$BIN"
+  mkdir -p "$APPS_IN_DRIVE_HOME/drives/b2"
+  printf 'provider=s3\nendpoint=https://s3.eu-central-003.backblazeb2.com\nbucket=apps\n' >"$APPS_IN_DRIVE_HOME/drives/b2/drive.conf"
+  check "drives gives the storage service of a drive" \
+    sh -c '"$0" drives --porcelain | grep "^b2	" | cut -f7 | grep -qx backblaze' "$BIN"
+  check "drives gives no storage service for a local folder" \
+    sh -c 'test -z "$("$0" drives --porcelain | grep "^spare	" | cut -f7)"' "$BIN"
+  rm -rf "$APPS_IN_DRIVE_HOME/drives/b2"
   ditto "$SRC" "$WORK/src3/Spare.app"
   check "pack with --drive stores the app on that drive" "$BIN" --drive spare pack "$WORK/src3/Spare.app" --band-mb 1
   check "the app is in the second drive's remote" test -f "$WORK/remote-b/spare/apps-in-drive.conf"

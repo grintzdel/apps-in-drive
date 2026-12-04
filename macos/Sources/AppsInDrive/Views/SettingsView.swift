@@ -22,7 +22,10 @@ struct SettingsView: View {
 
   var body: some View {
     Form {
-      if let drivesList { drivesList }
+      if let drivesList {
+        drivesList
+        DriveHealthSection(drive: drivesList.drive)
+      }
       Section {
         Picker("App storage", selection: $draft.provider) {
           ForEach(Provider.allCases) { Text($0.label).tag($0) }

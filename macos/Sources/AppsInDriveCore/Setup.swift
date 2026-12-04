@@ -188,13 +188,15 @@ public struct CheckReport: Equatable, Sendable {
   public var milliseconds: Int?
   public var appCount: Int?
   public var detail: String
+  public var leftovers: [String]
   public var uploadBytesPerSecond: Double?
   public var downloadBytesPerSecond: Double?
 
   public init(
-    kind: String, milliseconds: Int? = nil, appCount: Int? = nil, detail: String = "",
+    kind: String, milliseconds: Int? = nil, appCount: Int? = nil, detail: String = "", leftovers: [String] = [],
     uploadBytesPerSecond: Double? = nil, downloadBytesPerSecond: Double? = nil
   ) {
+    self.leftovers = leftovers
     self.kind = kind
     self.milliseconds = milliseconds
     self.appCount = appCount
@@ -213,6 +215,7 @@ public struct CheckReport: Equatable, Sendable {
     return CheckReport(
       kind: f[0], milliseconds: value(1).flatMap { Int($0) }, appCount: value(2).flatMap { Int($0) },
       detail: f[3].replacing(#/^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} [A-Z]+ ?: ?/#, with: ""),
+      leftovers: value(4).map { $0.split(separator: ",").map(String.init) } ?? [],
       uploadBytesPerSecond: value(5).flatMap { Double($0) }, downloadBytesPerSecond: value(6).flatMap { Double($0) })
   }
 }

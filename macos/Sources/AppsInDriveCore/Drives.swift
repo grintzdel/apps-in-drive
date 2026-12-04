@@ -9,14 +9,19 @@ public struct DriveInfo: Equatable, Identifiable, Sendable {
   public let cacheMax: String
   public let isMounted: Bool
   public let name: String?
+  public let storage: String?
 
-  public init(id: String, provider: String, location: String, cacheMax: String, isMounted: Bool, name: String?) {
+  public init(
+    id: String, provider: String, location: String, cacheMax: String, isMounted: Bool, name: String?,
+    storage: String? = nil
+  ) {
     self.id = id
     self.provider = provider
     self.location = location
     self.cacheMax = cacheMax
     self.isMounted = isMounted
     self.name = name
+    self.storage = storage
   }
 
   public var displayName: String {
@@ -46,8 +51,10 @@ extension Porcelain {
     output.split(separator: "\n").compactMap { line in
       let f = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
       guard f.count >= 5, f[1] != "none" else { return nil }
-      let name = f.count > 5 && !f[5].isEmpty ? f[5] : nil
-      return DriveInfo(id: f[0], provider: f[1], location: f[2], cacheMax: f[3], isMounted: f[4] == "1", name: name)
+      func value(_ i: Int) -> String? { i < f.count && !f[i].isEmpty ? f[i] : nil }
+      return DriveInfo(
+        id: f[0], provider: f[1], location: f[2], cacheMax: f[3], isMounted: f[4] == "1", name: value(5),
+        storage: value(6))
     }
   }
 }
