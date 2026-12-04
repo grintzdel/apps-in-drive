@@ -644,6 +644,14 @@ import Testing
     #expect(StorageCost.text(storage: "other", kb: gb) == nil)
   }
 
+  @Test func pricesOneAppAtListPriceWithoutTheFreeTier() {
+    let us = Locale(identifier: "en_US")
+    #expect(StorageCost.appText(storage: "cloudflare", kb: 8 * gb, locale: us) == "≈ $0.12/month")
+    #expect(StorageCost.appText(storage: "wasabi", kb: 50 * gb, locale: us) == "≈ $0.40/month")
+    #expect(StorageCost.appText(storage: "aws", kb: gb / 10, locale: us) == "under $0.01/month")
+    #expect(StorageCost.appText(storage: "other", kb: gb) == nil)
+  }
+
   @Test func writesThePriceTheWayTheLocaleDoes() {
     let text = StorageCost.text(storage: "backblaze", kb: 195_312_500, locale: Locale(identifier: "fr_FR")) ?? ""
     #expect(text.contains("1,39"))

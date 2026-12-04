@@ -203,6 +203,23 @@ final class DriveStore {
     }
   }
 
+  func unlock(_ app: DriveApp) {
+    perform(app.name, label: "Removing the write lock of \(app.displayName)…", ["unlock", app.name]) { _ in
+      self.notice = "The write lock on \(app.displayName) is removed. It can be updated from this Mac."
+    }
+  }
+
+  func remove(_ app: DriveApp) {
+    perform(app.name, label: "Removing \(app.displayName) from the drive…", ["remove", app.name]) { _ in
+      self.notice = "\(app.displayName) is no longer on the drive, for every Mac."
+    }
+  }
+
+  func sessions(for app: DriveApp) async -> [AppSession] {
+    guard let output = try? await engine.output(["stats", app.name, "--porcelain"]) else { return [] }
+    return SessionHistory.parse(output)
+  }
+
   func setLauncher(_ launcher: URL?, for app: DriveApp) {
     perform(app, label: "Setting the launcher…", done: "The launcher of \(app.displayName) is set",
       failed: "Setting the launcher of \(app.displayName) stopped", ["set", app.name, "launch", launcher?.path ?? ""])
