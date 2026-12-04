@@ -1352,6 +1352,47 @@ if [ "$BACKEND" = rclone ]; then
   check "cancel releases the write lock of the app" fails test -e "$WORK/remote-b/spare/write.lock"
   check "cancel leaves no copy on the other drive" fails test -e "$WORK/remote/spare"
   check "after a cancel the app stays on its drive" lists_on --drive spare
+  check "use refuses a drive on storage another drive already uses" fails "$BIN" --drive twin use "$WORK/remote-b/"
+  mkdir -p "$APPS_IN_DRIVE_HOME/drives/twin" "$APPS_IN_DRIVE_HOME/drives/odd"
+  printf 'provider=rclone\nremote=%s\n' "$WORK/remote-b" >"$APPS_IN_DRIVE_HOME/drives/twin/drive.conf"
+  check "move refuses a drive on the same storage as the app's drive" fails "$BIN" move spare --to twin
+  check "a move refused for the same storage leaves the app in place" test -f "$WORK/remote-b/spare/apps-in-drive.conf"
+  rm -rf "$APPS_IN_DRIVE_HOME/drives/twin"
+  printf 'provider=icloud\n' >"$APPS_IN_DRIVE_HOME/drives/odd/drive.conf"
+  check "a drive other than the main one cannot fall back to iCloud Drive" fails "$BIN" --drive odd list
+  rm -rf "$APPS_IN_DRIVE_HOME/drives/odd"
+  sleep 300 &
+  mover=$!
+  printf 'from=spare\nto=main\nstep=copy\npid=%s\n' "$mover" >"$APPS_IN_DRIVE_HOME/state/spare.move"
+  check "an app cannot open while a move copies it" fails "$BIN" mount spare
+  kill "$mover"
+  wait "$mover" 2>/dev/null || true
+  check "an app opens again once the move that copied it stopped" "$BIN" mount spare
+  "$BIN" eject spare >/dev/null
+  "$BIN" move spare --cancel >/dev/null 2>&1
+  rm -f "$APPS_IN_DRIVE_HOME/state/hello-world.drive"
+  chmod 555 "$WORK/remote-b"
+  "$BIN" move hello-world --to spare >/dev/null 2>&1 || true
+  chmod 755 "$WORK/remote-b"
+  mkdir -p "$WORK/remote-b/hello-world"
+  printf 'app=Hello World.app\n' >"$WORK/remote-b/hello-world/apps-in-drive.conf"
+  "$BIN" --drive spare list >/dev/null 2>&1
+  check "a drive with an unfinished copy does not claim the app" test "$(cat "$APPS_IN_DRIVE_HOME/state/hello-world.drive")" = main
+  check "the unfinished move of an app with no record can be cancelled" "$BIN" move hello-world --cancel
+  check "cancel removes the unfinished copy" fails test -e "$WORK/remote-b/hello-world"
+  ditto "$WORK/remote-b/spare" "$WORK/remote/spare"
+  printf 'from=spare\nto=main\nstep=remove\n' >"$APPS_IN_DRIVE_HOME/state/spare.move"
+  check "a move stopped between the journal and the record finishes" "$BIN" move spare --to main
+  check "the finished move left the app on the new drive only" \
+    sh -c 'test -f "$0/spare/apps-in-drive.conf" && ! test -e "$1/spare"' "$WORK/remote" "$WORK/remote-b"
+  check "the finished move recorded the new drive" test "$(cat "$APPS_IN_DRIVE_HOME/state/spare.drive")" = main
+  printf 'from=spare\nto=main\nstep=remove\n' >"$APPS_IN_DRIVE_HOME/state/spare.move"
+  check "a move whose old copy is already gone finishes" "$BIN" move spare --to main
+  check "the finished move is forgotten" fails test -e "$APPS_IN_DRIVE_HOME/state/spare.move"
+  printf 'spare\n' >"$APPS_IN_DRIVE_HOME/state/spare.drive"
+  "$BIN" list --porcelain >/dev/null
+  check "list corrects a record left by a move made on another Mac" test "$(cat "$APPS_IN_DRIVE_HOME/state/spare.drive")" = main
+  "$BIN" move spare --to spare >/dev/null 2>&1
   check "stop stops every drive" "$BIN" stop
   check "no drive stays mounted after stop" fails sh -c 'mount | grep -qF " on $0 (" || mount | grep -qF " on $1 ("' \
     "$APPS_IN_DRIVE_ROOT" "$SPARE/drive"

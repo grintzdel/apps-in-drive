@@ -59,8 +59,10 @@ load_drive() {
     case $PROVIDER in
       r2 | s3) APPS_IN_DRIVE_REMOTE="$(rclone_name):$(drive_conf_get bucket)" ;;
       rclone) APPS_IN_DRIVE_REMOTE=$(drive_conf_get remote) ;;
-      *) PROVIDER=icloud ;;
+      *) if [ "$DRIVE_ID" = main ]; then PROVIDER=icloud; else PROVIDER=invalid; fi ;;
     esac
+  elif [ "$DRIVE_ID" != main ]; then
+    PROVIDER=invalid
   elif [ "$DRIVE_ID" = main ] && [ -f "$APPS_IN_DRIVE_HOME/remote" ]; then
     PROVIDER=rclone
     APPS_IN_DRIVE_REMOTE=$(cat "$APPS_IN_DRIVE_HOME/remote")
@@ -68,6 +70,8 @@ load_drive() {
   APPS_IN_DRIVE_REMOTE=${APPS_IN_DRIVE_REMOTE%/}
   if [ -n "$APPS_IN_DRIVE_REMOTE" ]; then
     APPS_IN_DRIVE_ROOT="$DRIVE_DIR/drive"
+  elif [ "$PROVIDER" = invalid ]; then
+    APPS_IN_DRIVE_ROOT=""
   elif [ "$DRIVE_ID" = main ] && [ -n "$ENV_ROOT" ]; then
     APPS_IN_DRIVE_ROOT=$ENV_ROOT
   else
@@ -531,7 +535,32 @@ link_record() { printf '%s/state/%s.link' "$APPS_IN_DRIVE_HOME" "$1"; }
 drive_record() { printf '%s/state/%s.drive' "$APPS_IN_DRIVE_HOME" "$1"; }
 drive_of() { if [ -f "$(drive_record "$1")" ]; then cat "$(drive_record "$1")"; else printf main; fi; }
 on_this_drive() { [ "$(drive_of "$1")" = "$DRIVE_ID" ]; }
-adopt_app() { [ -f "$(drive_record "$1")" ] || record_drive "$1"; }
+claim_app() {
+  local recorded
+  [ -f "$(drive_record "$1")" ] || { record_drive "$1"; return 0; }
+  recorded=$(drive_of "$1")
+  [ "$recorded" != "$DRIVE_ID" ] || return 0
+  [ ! -f "$(move_journal "$1")" ] || return 1
+  ! drive_holds "$recorded" "$1" || return 1
+  record_drive "$1"
+}
+
+drive_holds() {
+  [ "$1" = main ] || [ -f "$(drive_folder "$1")/drive.conf" ] || return 1
+  (
+    load_drive "$1"
+    [ "$PROVIDER" != invalid ] || exit 1
+    if ! uses_rclone; then test -f "$(conf_file "$2")"; exit; fi
+    require_rclone
+    rc=0
+    held=$(rclone lsf --contimeout 5s --timeout 10s --low-level-retries 1 --retries 1 "$APPS_IN_DRIVE_REMOTE/$2" 2>/dev/null) || rc=$?
+    case $rc in
+      0) printf '%s\n' "$held" | grep -qx 'apps-in-drive.conf' ;;
+      3) exit 1 ;;
+      *) exit 0 ;;
+    esac
+  )
+}
 record_drive() { mkdir -p "$APPS_IN_DRIVE_HOME/state" && printf '%s\n' "$DRIVE_ID" >"$(drive_record "$1")"; }
 
 cache_rel() {
@@ -654,6 +683,10 @@ ensure_drive() {
   uses_rclone || return 0
   is_mounted "$APPS_IN_DRIVE_ROOT" || require_rclone
   drive_lock
+  if [ "$DRIVE_ID" != main ] && [ ! -f "$DRIVE_CONF" ]; then
+    drive_unlock
+    die "the drive \"$DRIVE_ID\" was removed from this Mac"
+  fi
   mkdir -p "$(users_dir)"
   : >"$(users_dir)/$$"
   if ! is_mounted "$APPS_IN_DRIVE_ROOT"; then start_drive; fi
@@ -2296,8 +2329,7 @@ cmd_list() {
   for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
     name=$(basename "$(dirname "$conf")")
-    adopt_app "$name"
-    on_this_drive "$name" || continue
+    claim_app "$name" || continue
     found=1
     local state="—" limit
     is_mounted "$(mount_point "$name")" && state="mounted"
@@ -2309,7 +2341,7 @@ cmd_list() {
 }
 
 cmd_use() {
-  local target=${1:-} marker
+  local target=${1:-} marker user
   case $target in
     '')
       if uses_rclone; then info "drive: $APPS_IN_DRIVE_REMOTE (local cache max $APPS_IN_DRIVE_CACHE_MAX)"; else info "drive: iCloud Drive ($APPS_IN_DRIVE_ROOT)"; fi
@@ -2322,6 +2354,9 @@ cmd_use() {
       ;;
     *) die "usage: apps-in-drive use <remote:path> | icloud" ;;
   esac
+  if [ "$target" != icloud ] && user=$(storage_user "$(remote_storage "$target")"); then
+    die "$target is already the storage of the drive \"$user\""
+  fi
   stop_idle_drive
   if uses_rclone; then apply_pending_shrinks; fi
   for marker in "$APPS_IN_DRIVE_HOME"/state/*.shrink; do
@@ -2362,7 +2397,22 @@ cmd_stop() {
 
 move_journal() { printf '%s/state/%s.move' "$APPS_IN_DRIVE_HOME" "$1"; }
 journal_get() { sed -n "s/^$2=//p" "$(move_journal "$1")" 2>/dev/null | head -n 1; }
-journal_put() { printf 'from=%s\nto=%s\nstep=%s\n' "$2" "$3" "$4" >"$(move_journal "$1")"; }
+journal_put() { printf 'from=%s\nto=%s\nstep=%s\npid=%s\n' "$2" "$3" "$4" "$$" >"$(move_journal "$1")"; }
+move_under_way() {
+  local pid
+  [ -f "$(move_journal "$1")" ] && [ "$(journal_get "$1" step)" = copy ] || return 1
+  pid=$(journal_get "$1" pid)
+  [ -n "$pid" ] && [ "$pid" != "$$" ] && kill -0 "$pid" 2>/dev/null
+}
+
+move_lock_refresher() {
+  local name=$1 parent=$$ lock
+  while sleep "$LOCK_REFRESH" && kill -0 "$parent" 2>/dev/null; do
+    lock=$(lock_read "$name") || continue
+    lock_mine "$lock" || return 0
+    lock_put "$name" "$(printf '%s\n' "$lock" | sed "s/^refreshed=.*/refreshed=$(utc_now)/")" || true
+  done
+}
 
 move_copy() {
   local name=$1 src=$2 dst
@@ -2394,8 +2444,8 @@ move_check() {
 }
 
 move_switch() {
-  record_drive "$1"
   journal_put "$1" "$2" "$DRIVE_ID" remove
+  record_drive "$1"
 }
 
 move_remove() {
@@ -2403,7 +2453,8 @@ move_remove() {
   [ ! -f "$(lock_record "$name")" ] || lock_release "$name"
   if uses_rclone; then
     require_rclone
-    rclone purge "$APPS_IN_DRIVE_REMOTE/$name" 2>/dev/null || return 1
+    rclone purge "$APPS_IN_DRIVE_REMOTE/$name" 2>/dev/null || ! rclone lsf "$APPS_IN_DRIVE_REMOTE/$name" >/dev/null 2>&1 ||
+      return 1
     if is_mounted "$APPS_IN_DRIVE_ROOT"; then force_nfs_listing_refresh; fi
     if hold_drive_stopped; then
       forget_cached_image "$name"
@@ -2437,7 +2488,7 @@ move_cancel() {
 }
 
 cmd_move() {
-  local name="" to="" from src rc=0 cancel=""
+  local name="" to="" from src target refresher rc=0 cancel=""
   while [ $# -gt 0 ]; do
     case $1 in
       --to) to=${2:-}; shift 2 || die "usage: apps-in-drive move <name> --to <drive>" ;;
@@ -2454,33 +2505,86 @@ cmd_move() {
   [ -n "$name" ] && [ -n "$to" ] || die "usage: apps-in-drive move <name> --to <drive> | move <name> --cancel"
   valid_drive_id "$to" && { [ "$to" = main ] || [ -f "$(drive_folder "$to")/drive.conf" ]; } ||
     die "no drive named \"$to\" (apps-in-drive drives)"
-  require_packed "$name"
   ! is_mounted "$(mount_point "$name")" || die "\"$name\" is open: eject it before moving it"
-  if [ -f "$(move_journal "$name")" ] && [ "$(journal_get "$name" step)" = remove ] && [ "$DRIVE_ID" = "$to" ]; then
+  if [ -f "$(move_journal "$name")" ] && [ "$(journal_get "$name" step)" = remove ] &&
+    [ "$(journal_get "$name" to)" = "$to" ]; then
     from=$(journal_get "$name" from)
+    (
+      load_drive "$to"
+      record_drive "$name"
+      if uses_rclone && is_mounted "$APPS_IN_DRIVE_ROOT"; then
+        force_nfs_listing_refresh
+        force_nfs_listing_refresh "$(app_dir "$name")"
+      fi
+    )
   else
+    require_packed "$name"
     [ "$to" != "$DRIVE_ID" ] || die "\"$name\" is already on the drive \"$to\""
     [ ! -f "$(move_journal "$name")" ] || [ "$(journal_get "$name" to)" = "$to" ] ||
       die "a move of \"$name\" to \"$(journal_get "$name" to)\" did not finish: run it again first"
     from=$DRIVE_ID
+    target=$(load_drive "$to"; drive_storage)
+    case $target in invalid*) die "the drive \"$to\" has no usable settings" ;; esac
+    ! same_storage "$(drive_storage)" "$target" || die "the drives \"$from\" and \"$to\" use the same storage: nothing to move"
     src=$(app_store "$name")
     if uses_rclone; then require_rclone; fi
+    record_drive "$name"
     lock_acquire "$name"
+    move_lock_refresher "$name" </dev/null >/dev/null 2>&1 &
+    refresher=$!
     step copy
     info "Copying \"$name\" from \"$from\" to \"$to\"…"
     (load_drive "$to"; move_copy "$name" "$src" "$from")
     step check
     info "Checking the copy…"
     (load_drive "$to"; move_check "$name" "$src" "$from")
+    kill "$refresher" 2>/dev/null || true
+    ! is_mounted "$(mount_point "$name")" || die "\"$name\" was opened during the move: eject it, then run the move again"
     step switch
     (load_drive "$to"; move_switch "$name" "$from")
     info "\"$name\" now opens from \"$to\""
   fi
   step remove
+  ! is_mounted "$(mount_point "$name")" || die "\"$name\" is open: eject it, then run the move again to remove its old copy"
   (load_drive "$from"; move_remove "$name") || rc=$?
   [ "$rc" = 0 ] || die "\"$name\" is on \"$to\", but its old copy on \"$from\" could not be removed: run the move again"
   rm -f "$(move_journal "$name")"
   info "\"$name\" moved from \"$from\" to \"$to\""
+}
+
+remote_storage() {
+  case $1 in
+    /*) printf 'local %s\n' "$( (cd "$1" 2>/dev/null && pwd -P) || printf '%s' "${1%/}")" ;;
+    *) printf 'rclone %s\n' "${1%/}" ;;
+  esac
+}
+
+drive_storage() {
+  case $PROVIDER in
+    r2 | s3) printf 's3 %s/%s\n' "$(drive_conf_get endpoint | tr '[:upper:]' '[:lower:]' | sed 's#/*$##')" "$(drive_conf_get bucket)" ;;
+    rclone) remote_storage "$APPS_IN_DRIVE_REMOTE" ;;
+    invalid) printf 'invalid %s\n' "$DRIVE_ID" ;;
+    *) printf 'local %s\n' "$APPS_IN_DRIVE_ROOT" ;;
+  esac
+}
+
+same_storage() {
+  [ "$1" = "$2" ] && return 0
+  case $1 in "$2"/*) return 0 ;; esac
+  case $2 in "$1"/*) return 0 ;; esac
+  return 1
+}
+
+storage_user() {
+  local key=$1 id
+  for id in $(drive_ids); do
+    [ "$id" != "$DRIVE_ID" ] || continue
+    if same_storage "$key" "$(load_drive "$id"; drive_storage)"; then
+      printf '%s\n' "$id"
+      return 0
+    fi
+  done
+  return 1
 }
 
 drive_ids() {
@@ -2524,11 +2628,14 @@ drive_remove() {
   [ -z "$apps" ] || die "the drive \"$id\" holds apps:$apps"
   load_drive "$id"
   stop_idle_drive
-  drive_unlock
-  ! is_mounted "$APPS_IN_DRIVE_ROOT" || die "the drive \"$id\" is still mounted: try again in a moment"
+  if is_mounted "$APPS_IN_DRIVE_ROOT"; then
+    drive_unlock
+    die "the drive \"$id\" is still mounted: try again in a moment"
+  fi
+  rm -f "$DRIVE_CONF"
   security delete-generic-password -s apps-in-drive -a "$id/access_key_id" >/dev/null 2>&1 || true
   security delete-generic-password -s apps-in-drive -a "$id/secret_access_key" >/dev/null 2>&1 || true
-  rm -rf "$DRIVE_DIR"
+  rm -rfx "$DRIVE_DIR"
   info "The drive \"$id\" is removed from this Mac. What is stored on it was not touched."
 }
 
@@ -2602,8 +2709,7 @@ list_porcelain() {
   for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
     name=$(basename "$(dirname "$conf")")
-    adopt_app "$name"
-    on_this_drive "$name" || continue
+    claim_app "$name" || continue
     mnt=0
     is_mounted "$(mount_point "$name")" && mnt=1
     shadow_kb=0
@@ -2657,6 +2763,17 @@ main() {
   [ "$drive" = main ] || [ "$cmd" = use ] || [ -f "$(drive_folder "$drive")/drive.conf" ] ||
     die "no drive named \"$drive\" (apps-in-drive drives)"
   load_drive "$drive"
+  case $cmd in
+    mount | run | evict | prefetch | set | verify | rollback | keep-changes)
+      if valid_drive_id "${1:-}" && move_under_way "$1"; then
+        die "\"$1\" is being moved to the drive \"$(journal_get "$1" to)\": try again once the move is done"
+      fi
+      ;;
+  esac
+  case $cmd in
+    use | drives | help | -h | --help) ;;
+    *) [ "$PROVIDER" != invalid ] || die "the drive \"$drive\" has no usable settings: apps-in-drive --drive $drive use <remote:path>" ;;
+  esac
   trap release_drive EXIT
   case $cmd in
     help | -h | --help) usage; return 0 ;;
