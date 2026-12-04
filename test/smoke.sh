@@ -250,6 +250,27 @@ if [ "$BACKEND" = s3 ]; then
     grep -qF -- "-a spare/access_key_id" "$WORK/keychain.log"
   check "a second drive takes its keys from its own variables" \
     env APPS_IN_DRIVE_SPARE_ACCESS_KEY_ID=smoke-key APPS_IN_DRIVE_SPARE_SECRET_ACCESS_KEY=smoke-secret "$BIN" --drive spare check
+  health() { "$BIN" "$@" check --porcelain | cut -f1; }
+  check "check --porcelain reports a drive that works" test "$(health)" = ok
+  check "check --porcelain counts the apps on the drive" test "$("$BIN" check --porcelain | cut -f3)" = 2
+  check "check --porcelain gives the time the listing took" sh -c '"$0" check --porcelain | cut -f2 | grep -qxE "[0-9]+"' "$BIN"
+  check "check --porcelain reports keys that are refused" \
+    test "$(APPS_IN_DRIVE_ACCESS_KEY_ID=wrong-key health)" = keys
+  check "check names refused keys" sh -c 'APPS_IN_DRIVE_ACCESS_KEY_ID=wrong-key "$0" check 2>&1 | grep -q "keys were refused"' "$BIN"
+  check "check --porcelain reports a drive with no keys on this Mac" test "$(health --drive spare)" = nokeys
+  mkdir -p "$APPS_IN_DRIVE_HOME/drives/gone" "$APPS_IN_DRIVE_HOME/drives/closed" "$APPS_IN_DRIVE_HOME/drives/frozen"
+  printf 'provider=s3\nendpoint=http://127.0.0.1:%s\nregion=us-east-1\nbucket=missing\n' "$S3_PORT" \
+    >"$APPS_IN_DRIVE_HOME/drives/gone/drive.conf"
+  check "check --porcelain reports a bucket that does not exist" \
+    test "$(APPS_IN_DRIVE_GONE_ACCESS_KEY_ID=smoke-key APPS_IN_DRIVE_GONE_SECRET_ACCESS_KEY=smoke-secret health --drive gone)" = nobucket
+  printf 'provider=s3\nendpoint=http://127.0.0.1:1\nregion=us-east-1\nbucket=apps\n' >"$APPS_IN_DRIVE_HOME/drives/closed/drive.conf"
+  check "check --porcelain reports a drive that does not answer" \
+    test "$(APPS_IN_DRIVE_CLOSED_ACCESS_KEY_ID=smoke-key APPS_IN_DRIVE_CLOSED_SECRET_ACCESS_KEY=smoke-secret health --drive closed)" = unreachable
+  mkdir -p "$WORK/frozen"
+  chmod 555 "$WORK/frozen"
+  printf 'provider=rclone\nremote=%s\n' "$WORK/frozen" >"$APPS_IN_DRIVE_HOME/drives/frozen/drive.conf"
+  check "check --porcelain reports a drive that can be read but not written" test "$(health --drive frozen)" = readonly
+  chmod 755 "$WORK/frozen"
   echo "$pass checks passed"
   exit 0
 fi
@@ -694,6 +715,8 @@ check "porcelain drive reads the storage of an rclone remote from its config" \
 printf 'provider=rclone\nremote=b2:apps\n' >"$WORK/rchome/drive.conf"
 check "porcelain drive recognizes a Backblaze B2 rclone remote" \
   test "$(RCLONE_CONFIG="$WORK/rclone-storage.conf" storage_of "$WORK/rchome")" = backblaze
+[ "$BACKEND" != folder ] || check "check --porcelain reports a folder drive that works" \
+  sh -c '"$0" check --porcelain | cut -f1 | grep -qx ok' "$BIN"
 [ "$BACKEND" = s3 ] || check "porcelain drive gives no storage for a drive that is a folder" \
   test -z "$("$BIN" drive --porcelain | cut -f6)"
 check "use records the chosen remote in drive.conf" sh -c 'env -u APPS_IN_DRIVE_REMOTE APPS_IN_DRIVE_HOME="$1" "$0" use "$2" 2>/dev/null && grep -qx "remote=$2" "$1/drive.conf"' "$BIN" "$WORK/usehome" "$WORK/src"
