@@ -76,6 +76,7 @@ import Testing
     #expect(DetailAction.keepChanges.blocker(a) == quit)
     #expect(DetailAction.update.blocker(a) == quit)
     #expect(DetailAction.rollback.blocker(a) == quit)
+    #expect(DetailAction.remove.blocker(a) == quit)
     #expect(DetailAction.check.blocker(a) == nil)
     #expect(DetailAction.chooseLauncher.blocker(a) == nil)
   }
@@ -90,6 +91,7 @@ import Testing
     #expect(DetailAction.keepChanges.blocker(a) == wait)
     #expect(DetailAction.update.blocker(a) == wait)
     #expect(DetailAction.rollback.blocker(a) == wait)
+    #expect(DetailAction.remove.blocker(a) == wait)
     #expect(DetailAction.check.blocker(a) == wait)
     #expect(DetailAction.chooseLauncher.blocker(a) == wait)
     #expect(DetailAction.freeUp.blocker(a) == nil)

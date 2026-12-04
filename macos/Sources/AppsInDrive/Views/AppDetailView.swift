@@ -14,7 +14,7 @@ struct AppDetailView: View {
   @State private var asking: Question?
 
   enum Question: String, Identifiable {
-    case freeUp, keepChanges, update, rollback, fullCheck, unlock
+    case freeUp, keepChanges, update, rollback, remove, fullCheck, unlock
     var id: String { rawValue }
   }
 
@@ -426,10 +426,18 @@ struct AppDetailView: View {
       ActionRow(
         title: "Update",
         text: "Opens \(app.displayName)\(app.launcher.map { " with \(appName($0))" } ?? "") so it can update itself, and writes the update into its image on the drive.",
-        blocker: DetailAction.update.blocker(app),
-        last: original == nil
+        blocker: DetailAction.update.blocker(app)
       ) {
         Button { asking = .update } label: { Label("Update…", systemImage: "arrow.triangle.2.circlepath") }
+          .disabled(busy)
+      }
+      ActionRow(
+        title: "Remove from the drive",
+        text: "Deletes it from \(driveLabel) for every Mac, \(Bytes.text(kb: app.driveKB + (app.previousVersionKB ?? 0))).",
+        blocker: DetailAction.remove.blocker(app),
+        last: original == nil
+      ) {
+        Button(role: .destructive) { asking = .remove } label: { Label("Remove…", systemImage: "trash") }
           .disabled(busy)
       }
       if let original {
@@ -459,6 +467,7 @@ struct AppDetailView: View {
     case .keepChanges: "Put the changes made on this Mac on the drive?"
     case .update: "Update \(app.displayName) on the drive?"
     case .rollback: "Roll \(app.displayName) back to its previous version?"
+    case .remove: "Remove \(app.displayName) from the drive?"
     case .fullCheck: "Check the whole image of \(app.displayName)?"
     case .unlock: "Remove the write lock of \(app.writeLock?.holder ?? "the other Mac")?"
     }
@@ -477,6 +486,8 @@ struct AppDetailView: View {
       return "\(app.displayName) opens\(app.launcher.map { " with \(appName($0))" } ?? "") so it can update itself. What it writes goes into its image on \(driveLabel). Quit it once the update is done. The version on the drive now is kept, so Roll back returns to it.\(changes.map { " The \($0) of changes made on this Mac are dropped first: if they are an update, put them on the drive instead." } ?? "")"
     case .rollback:
       return "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped, and the parts kept here leave the cache."
+    case .remove:
+      return "For every Mac that uses \(driveLabel). This cannot be undone. \(Bytes.text(kb: app.driveKB)) on the drive\(app.previousVersionKB.map { " and \(Bytes.text(kb: $0)) for the previous version" } ?? "") are deleted, with what this Mac keeps of it\(app.shadowKB > 0 ? " and the changes made here" : ""). \(original.map { "\($0.name) stays installed on this Mac, in Applications." } ?? "\(app.displayName) is not installed on this Mac: to use it again, install it and move it to the drive.")"
     case .fullCheck:
       return "There are no checksums for \(app.displayName) yet, so the check reads the whole image from \(driveLabel), \(Bytes.text(kb: app.driveKB)). It records checksums, so later checks are quick."
     case .unlock:
@@ -490,6 +501,8 @@ struct AppDetailView: View {
     case .keepChanges: Button("Put them on the drive") { drive.keepChanges(app) }
     case .update: Button("Start the update") { drive.update(app) }
     case .rollback: Button("Roll back", role: .destructive) { drive.rollback(app) }
+    case .remove:
+      Button("Remove \(Bytes.text(kb: app.driveKB + (app.previousVersionKB ?? 0)))", role: .destructive) { drive.remove(app) }
     case .fullCheck: Button("Check the whole image") { drive.verify(app, installedCopy: nil) }
     case .unlock: Button("Remove the lock", role: .destructive) { drive.unlock(app) }
     }

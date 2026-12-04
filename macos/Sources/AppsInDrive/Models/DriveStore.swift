@@ -144,6 +144,12 @@ final class DriveStore {
     }
   }
 
+  func remove(_ app: DriveApp) {
+    perform(app.name, label: "Removing \(app.displayName) from the drive…", ["remove", app.name]) { _ in
+      self.notice = "\(app.displayName) is no longer on the drive, for every Mac."
+    }
+  }
+
   func sessions(for app: DriveApp) async -> [AppSession] {
     guard let output = try? await engine.output(["stats", app.name, "--porcelain"]) else { return [] }
     return SessionHistory.parse(output)

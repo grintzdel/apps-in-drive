@@ -58,7 +58,7 @@ public enum SessionTime {
 }
 
 public enum DetailAction: CaseIterable, Sendable {
-  case freeUp, keepChanges, update, rollback, check, chooseLauncher
+  case freeUp, keepChanges, update, rollback, remove, check, chooseLauncher
 
   public func blocker(_ app: DriveApp) -> String? {
     let quit = "Quit \(app.displayName)\(app.launcher.map { " and \(Self.appName($0))" } ?? "") first."
@@ -72,7 +72,7 @@ public enum DetailAction: CaseIterable, Sendable {
     case .keepChanges:
       if app.shadowKB <= 0 { return "Nothing changed on this Mac." }
       return app.isMounted ? quit : locked
-    case .update:
+    case .update, .remove:
       return app.isMounted ? quit : locked
     case .rollback:
       if !app.hasPreviousVersion { return "No previous version is kept on the drive." }
