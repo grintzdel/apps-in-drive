@@ -791,6 +791,28 @@ import Testing
   }
 }
 
+@Suite struct LastUseTests {
+  private let row = "goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\t\t1\tread\t\t\t\t\t3.4\t12800\t\t\t"
+
+  @Test func readsWhenTheAppWasLastUsedAndAWaitingShrink() {
+    let app = Porcelain.apps(row + "\t2026-12-04T17:02:00Z\t1\n").first
+    #expect(app?.lastUsed == Date(timeIntervalSince1970: 1_796_403_720))
+    #expect(app?.shrinkPending == true)
+  }
+
+  @Test func readsAnAppNeverUsedHere() {
+    let app = Porcelain.apps(row + "\t\t0\n").first
+    #expect(app?.lastUsed == nil)
+    #expect(app?.shrinkPending == false)
+  }
+
+  @Test func readsTheOutputOfEnginesWithoutTheFields() {
+    let app = Porcelain.apps(row + "\n").first
+    #expect(app?.lastUsed == nil)
+    #expect(app?.shrinkPending == false)
+  }
+}
+
 @Suite struct FailedCheckTests {
   private let row = "goland\tGoLand.app\t2026.3\t4000000\t0\t0\t0\t\t\tcom.jetbrains.goland\t2026-12-01T10:00:00\t1\tread\t\t\t\t\t3.4\t12800\t"
 

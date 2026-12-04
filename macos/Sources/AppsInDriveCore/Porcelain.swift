@@ -40,13 +40,15 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
   public let previousVersionKB: Int64?
   public let failedCheck: String?
   public let failedCheckFiles: Int?
+  public let lastUsed: Date?
+  public let shrinkPending: Bool
 
   public init(
     name: String, appFile: String, version: String, driveKB: Int64, localKB: Int64, shadowKB: Int64,
     isMounted: Bool, link: String?, launcher: String?, bundleID: String?, lastCheck: String? = nil,
     hasFingerprint: Bool = false, keepsWholeApp: Bool = false, writeLock: WriteLock? = nil, cacheLimitKB: Int64? = nil,
     lastLaunchSeconds: Double? = nil, lastDownloadedKB: Int64? = nil, previousVersionKB: Int64? = nil,
-    failedCheck: String? = nil, failedCheckFiles: Int? = nil
+    failedCheck: String? = nil, failedCheckFiles: Int? = nil, lastUsed: Date? = nil, shrinkPending: Bool = false
   ) {
     self.name = name
     self.appFile = appFile
@@ -68,6 +70,8 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
     self.previousVersionKB = previousVersionKB
     self.failedCheck = failedCheck
     self.failedCheckFiles = failedCheckFiles
+    self.lastUsed = lastUsed
+    self.shrinkPending = shrinkPending
   }
 
   public var hasPreviousVersion: Bool { previousVersionKB != nil }
@@ -113,7 +117,9 @@ public enum Porcelain {
         lastDownloadedKB: f.count > 18 ? Int64(f[18]) : nil,
         previousVersionKB: f.count > 19 ? Int64(f[19]) : nil,
         failedCheck: f.count > 20 ? nonEmpty(f[20]) : nil,
-        failedCheckFiles: f.count > 21 ? Int(f[21]) : nil)
+        failedCheckFiles: f.count > 21 ? Int(f[21]) : nil,
+        lastUsed: f.count > 22 ? try? Date.ISO8601FormatStyle().parse(f[22]) : nil,
+        shrinkPending: f.count > 23 && f[23] == "1")
     }
   }
 

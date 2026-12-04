@@ -1074,6 +1074,15 @@ end_session_stats() {
   rm -f "$(stats_file "$name")" "$(stats_bands "$name")"
 }
 
+last_used() {
+  local line epoch
+  [ -f "$(history_file "$1")" ] || return 0
+  line=$(awk -F'\t' '$2 != "prefetch" { s = $1; d = $5 } END { if (s != "") printf "%s\t%.0f\n", s, d }' "$(history_file "$1")")
+  [ -n "$line" ] || return 0
+  epoch=$(utc_epoch "${line%%$'\t'*}") || return 0
+  date -u -r $((epoch + ${line#*$'\t'})) +%Y-%m-%dT%H:%M:%SZ
+}
+
 last_launched() {
   if [ -f "$(history_file "$1")" ]; then awk -F'\t' -v c="$2" '$4 != "" { v = $c } END { print v }' "$(history_file "$1")"; fi
 }
@@ -2791,7 +2800,7 @@ cmd_drive() {
 }
 
 list_porcelain() {
-  local conf name mnt shadow_kb drive_kb link checked sums lock lock_state failed
+  local conf name mnt shadow_kb drive_kb link checked sums lock lock_state failed shrink
   load_host_id
   for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
@@ -2821,11 +2830,14 @@ list_porcelain() {
     else
       lock_state=other
     fi
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
+    shrink=0
+    [ ! -f "$(shrink_marker "$name")" ] || shrink=1
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
       "$(conf_get "$name" version)" "$drive_kb" "$(local_kb "$name")" "$shadow_kb" "$mnt" "$link" "$(conf_get "$name" launch)" \
       "$(conf_get "$name" bundle_id)" "$checked" "$sums" "$(cache_rule "$name")" \
       "$(lock_field "$lock" host | tr '\t' ' ')" "$(lock_field "$lock" since)" "$lock_state" "$(cache_limit "$name")" \
-      "$(last_launched "$name" 4)" "$(last_launched "$name" 6)" "$(previous_kb "$name")" "$failed"
+      "$(last_launched "$name" 4)" "$(last_launched "$name" 6)" "$(previous_kb "$name")" "$failed" \
+      "$(last_used "$name")" "$shrink"
   done
 }
 
