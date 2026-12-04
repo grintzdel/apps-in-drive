@@ -9,15 +9,14 @@ BUILD=$(date +%Y%m%d%H%M)
 
 cd "$HERE"
 swift build -c release --product AppsInDrive
-BIN_DIR=$(swift build -c release --product AppsInDrive --show-bin-path)
-BIN=$BIN_DIR/AppsInDrive
+BIN=$(swift build -c release --product AppsInDrive --show-bin-path)/AppsInDrive
 
 rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN" "$OUT/Contents/MacOS/AppsInDrive"
 cp "$HERE/../bin/apps-in-drive" "$OUT/Contents/Resources/apps-in-drive"
 cp "$HERE/icon/AppIcon.icns" "$OUT/Contents/Resources/AppIcon.icns"
-find "$BIN_DIR/AppsInDrive_AppsInDrive.bundle" -maxdepth 3 -type d -name '*.lproj' -exec cp -R {} "$OUT/Contents/Resources/" \;
+xcrun xcstringstool compile "$HERE/Sources/AppsInDrive/Resources/Localizable.xcstrings" --output-directory "$OUT/Contents/Resources"
 [ -f "$OUT/Contents/Resources/fr.lproj/Localizable.strings" ] || { echo "build.sh: the French strings were not built" >&2; exit 1; }
 mkdir -p "$OUT/Contents/Resources/en.lproj"
 cat >"$OUT/Contents/Info.plist" <<PLIST
