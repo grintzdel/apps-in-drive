@@ -13,8 +13,39 @@ struct ContentView: View {
   @State private var pane: Pane? = .library
   @State private var moving: InstalledApp?
   @State private var uninstalling: Uninstall?
+  @State private var showsSetup = false
 
   var body: some View {
+    Group {
+      if showsSetup {
+        SetupView(
+          drive: drive, macApps: macApps,
+          onLater: { leaveSetup(nil) },
+          onDone: { leaveSetup($0) })
+      } else {
+        library
+      }
+    }
+    .task {
+      async let driveRead: Void = drive.refresh()
+      async let macScan: Void = macApps.reload()
+      _ = await (driveRead, macScan)
+      if drive.hasNoDrive {
+        showsSetup = !drive.setupPostponed
+      } else if !drive.isConfigured {
+        pane = .settings
+      }
+    }
+  }
+
+  private func leaveSetup(_ notice: String?) {
+    if drive.hasNoDrive { drive.setupPostponed = true }
+    drive.notice = notice
+    pane = .library
+    showsSetup = false
+  }
+
+  private var library: some View {
     NavigationSplitView {
       List(selection: $pane) {
         Label("Library", systemImage: "square.grid.2x2").tag(Pane.library)
@@ -38,12 +69,26 @@ struct ContentView: View {
     } detail: {
       VStack(spacing: 0) {
         SummaryBar(
-          providerLabel: drive.settings.provider.label,
+          providerLabel: drive.hasNoDrive ? "No drive yet" : drive.settings.provider.label,
           summary: drive.summary,
           driveKB: drive.driveKB,
           appCount: drive.apps.count,
           keptKB: drive.apps.filter(\.keepsWholeApp).reduce(0) { $0 + $1.driveKB })
         Divider()
+        if drive.hasNoDrive {
+          HStack(spacing: Spacing.m) {
+            Image(systemName: "externaldrive").foregroundStyle(Palette.drive).accessibilityHidden(true)
+            Text("No drive set up yet. Choose where your apps live, then move the first one. It takes about 10 minutes.")
+              .lineLimit(2)
+            Spacer(minLength: Spacing.s)
+            Button("Set up the drive…") { showsSetup = true }.buttonStyle(.borderedProminent)
+          }
+          .padding(.vertical, Spacing.m)
+          .padding(.horizontal, Spacing.l)
+          .background(Palette.surfaceAlt, in: RoundedRectangle(cornerRadius: Radius.l))
+          .padding(.horizontal, Spacing.xl)
+          .padding(.top, Spacing.m)
+        }
         if let notice = drive.notice {
           Banner(.done, message: notice, onClose: { drive.notice = nil })
             .padding(.horizontal, Spacing.xl)
@@ -54,12 +99,6 @@ struct ContentView: View {
       .toolbar {
         ToolbarItem(placement: .primaryAction) { ActivityButton(store: drive) }
       }
-    }
-    .task {
-      async let driveRead: Void = drive.refresh()
-      async let macScan: Void = macApps.reload()
-      _ = await (driveRead, macScan)
-      if !drive.isConfigured { pane = .settings }
     }
     .sheet(item: $moving) { app in
       MoveSheet(
@@ -117,7 +156,7 @@ struct ContentView: View {
         drive: drive, macApps: macApps,
         onMove: { moving = $0 },
         onRemoveOriginal: { uninstalling = Uninstall(app: $0, copy: $1) },
-        onOpenSettings: { pane = .settings })
+        onOpenSettings: { if drive.hasNoDrive { showsSetup = true } else { pane = .settings } })
     case .storage:
       StorageView(drive: drive)
     case .settings:

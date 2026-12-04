@@ -350,6 +350,66 @@ final class DriveStore {
     }
   }
 
+  var setupPostponed: Bool {
+    get { UserDefaults.standard.bool(forKey: "setupPostponed") }
+    set { UserDefaults.standard.set(newValue, forKey: "setupPostponed") }
+  }
+
+  var hasNoDrive: Bool { summary.map { !$0.hasDrive } ?? false }
+
+  var homebrew: URL? {
+    ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].map(URL.init(fileURLWithPath:))
+      .first { FileManager.default.isExecutableFile(atPath: $0.path) }
+  }
+
+  func testDrive(_ draft: SetupDraft) async -> CheckReport {
+    guard let settings = draft.driveSettings else { return CheckReport(kind: "error", detail: "Incomplete settings") }
+    if settings.provider == .icloud {
+      let cloudDocs = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs")
+      guard FileManager.default.fileExists(atPath: cloudDocs.path) else { return CheckReport(kind: "noicloud") }
+    }
+    let conf = FileManager.default.temporaryDirectory.appendingPathComponent("apps-in-drive-setup-\(UUID().uuidString).conf")
+    defer { try? FileManager.default.removeItem(at: conf) }
+    let keys = draft.keys
+    let candidate = AppsInDriveEngine(script: engine.script) {
+      EngineEnvironment.make(base: ProcessInfo.processInfo.environment, keys: keys)
+    }
+    do {
+      try settings.serialized.write(to: conf, atomically: true, encoding: .utf8)
+      var arguments = ["check", "--porcelain", "--conf", conf.path]
+      if settings.provider != .icloud { arguments.append("--speed") }
+      let output = try await candidate.output(arguments)
+      return CheckReport.parse(output) ?? CheckReport(kind: "error", detail: output)
+    } catch {
+      let message = error.localizedDescription
+      return CheckReport(kind: message.contains("rclone not found") ? "norclone" : "error", detail: message)
+    }
+  }
+
+  func installRclone() async -> String? {
+    guard let brew = homebrew else { return "Homebrew is not on this Mac." }
+    let process = Process()
+    process.executableURL = brew
+    process.arguments = ["install", "rclone"]
+    process.environment = EngineEnvironment.make(base: ProcessInfo.processInfo.environment, keys: nil)
+    let log = FileManager.default.temporaryDirectory.appendingPathComponent("apps-in-drive-brew-\(UUID().uuidString).log")
+    FileManager.default.createFile(atPath: log.path, contents: nil)
+    guard let handle = try? FileHandle(forWritingTo: log) else { return "Could not start Homebrew." }
+    process.standardError = handle
+    process.standardOutput = handle
+    return await withCheckedContinuation { continuation in
+      process.terminationHandler = { finished in
+        try? handle.close()
+        let text = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
+        try? FileManager.default.removeItem(at: log)
+        let last = text.split(separator: "\n").last.map(String.init) ?? "Homebrew stopped."
+        continuation.resume(returning: finished.terminationStatus == 0 ? nil : last)
+      }
+      do { try process.run() } catch { continuation.resume(returning: error.localizedDescription) }
+    }
+  }
+
   func importFromRclone(remote: String) async -> ImportedS3Remote? {
     do {
       let dump = try await Rclone.output(["config", "dump"])
