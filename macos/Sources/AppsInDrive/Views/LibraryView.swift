@@ -25,6 +25,11 @@ struct LibraryView: View {
 
   private var items: [LibraryApp] { actions.items }
 
+  private var itemsOnDrive: [LibraryApp] {
+    guard let id = nav.driveFilter else { return items }
+    return items.filter { $0.drive?.drive == id }
+  }
+
   var body: some View {
     Group {
       if let name = nav.detail {
@@ -43,7 +48,7 @@ struct LibraryView: View {
   }
 
   @ViewBuilder private var library: some View {
-    let items = nav.driveFilter.map { id in items.filter { $0.drive?.drive == id } } ?? items
+    let items = itemsOnDrive
     let counts = Library.counts(items, busy: busy)
     let shown = Library.visible(
       items, filter: filter, query: query, sort: sortBySize ? .sizeHere(macApps.sizes) : .name, busy: busy,
