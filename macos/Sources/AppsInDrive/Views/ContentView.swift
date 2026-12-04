@@ -4,22 +4,22 @@ import AppsInDriveUI
 import SwiftUI
 
 enum Pane: Hashable {
-  case drive, mac, settings
+  case library, settings
 }
 
 struct ContentView: View {
   let drive: DriveStore
   let macApps: MacAppsStore
-  @State private var pane: Pane? = .drive
+  @State private var pane: Pane? = .library
   @State private var moving: InstalledApp?
   @State private var uninstalling: Uninstall?
 
   var body: some View {
     NavigationSplitView {
       List(selection: $pane) {
-        Label("On the drive", systemImage: "externaldrive").tag(Pane.drive)
-        Label("On this Mac", systemImage: "laptopcomputer").tag(Pane.mac)
-        Label("Drive settings", systemImage: "gearshape").tag(Pane.settings)
+        Label("Library", systemImage: "square.grid.2x2").tag(Pane.library)
+          .badge(attentionCount)
+        Label("Settings", systemImage: "gearshape").tag(Pane.settings)
       }
       .navigationSplitViewColumnWidth(210)
     } detail: {
@@ -54,7 +54,7 @@ struct ContentView: View {
         onConfirm: { name, launcher in
           drive.move(app, sizeBytes: macApps.sizes[app.url] ?? 0, name: name, launcher: launcher)
           moving = nil
-          pane = .drive
+          pane = .library
         })
     }
     .sheet(item: $uninstalling) { item in
@@ -66,7 +66,7 @@ struct ContentView: View {
         onVerify: {
           drive.verify(item.copy, installedCopy: item.app.url)
           uninstalling = nil
-          pane = .drive
+          pane = .library
         },
         onConfirm: { keepLink in
           uninstalling = nil
@@ -85,45 +85,18 @@ struct ContentView: View {
       message: { Text(drive.error ?? "") })
   }
 
+  private var attentionCount: Int {
+    Library.items(installed: macApps.apps, driveApps: drive.apps, moving: []).filter(\.needsAttention).count
+  }
+
   @ViewBuilder private var detail: some View {
-    switch pane ?? .drive {
-    case .drive:
-      DriveAppsView(
-        apps: drive.apps,
-        isLoading: !drive.hasLoaded,
-        activities: drive.activities,
-        icon: drive.icon(for:),
-        onLaunch: drive.launch,
-        onEject: drive.eject,
-        onEvict: drive.evict,
-        onUpdate: drive.update,
-        onVerify: { app in
-          drive.verify(app, installedCopy: macApps.apps.first { $0.bundleID != nil && $0.bundleID == app.bundleID }?.url)
-        },
-        onKeepWhole: { drive.setKeepsWholeApp($1, for: $0) },
-        limitsCache: drive.summary.map { $0.kind != "icloud" } ?? false,
-        onCacheLimit: { drive.setCacheLimit($1, for: $0) },
-        onRollback: drive.rollback,
-        onKeepChanges: drive.keepChanges,
-        onChooseLauncher: { app in
-          if let url = chooseApp(message: "Choose the app to open instead of \(app.displayName) (e.g. Riot Client)") {
-            drive.setLauncher(url, for: app)
-          }
-        },
-        onClearLauncher: { drive.setLauncher(nil, for: $0) },
-        onAddApps: { pane = .mac })
-    case .mac:
-      MacAppsView(
-        apps: macApps.sortedApps,
-        driveApps: drive.apps,
-        sizes: macApps.sizes,
-        isScanning: macApps.isScanning,
-        movingNames: Set(drive.activities.keys.filter { $0.hasPrefix("move:") }.map { String($0.dropFirst(5)) }),
-        isConfigured: drive.isConfigured,
-        driveListLoaded: drive.listLoaded,
+    switch pane ?? .library {
+    case .library:
+      LibraryView(
+        drive: drive, macApps: macApps,
         onMove: { moving = $0 },
-        onUninstall: { uninstalling = Uninstall(app: $0, copy: $1) },
-        onRescan: { Task { await macApps.reload() } })
+        onRemoveOriginal: { uninstalling = Uninstall(app: $0, copy: $1) },
+        onOpenSettings: { pane = .settings })
     case .settings:
       SettingsView(
         settings: drive.settings,
