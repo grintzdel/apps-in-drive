@@ -44,10 +44,10 @@ public struct StepProgress: View {
 
   private var steps: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
-      ForEach(model.steps, id: \.step) { row in
+      ForEach(model.steps, id: \.number) { row in
         HStack(spacing: Spacing.s) {
           marker(row.state).frame(width: Spacing.l)
-          Text(row.step.title)
+          Text(row.title)
             .font(.callout.weight(row.state == .current ? .semibold : .regular))
             .foregroundStyle(row.state == .later ? Palette.inkMuted : Palette.ink)
         }

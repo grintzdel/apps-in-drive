@@ -12,7 +12,7 @@ struct RunningTask: Identifiable {
     switch activity {
     case .opening(_, let download, _): download
     case .moving(let progress, _, _): progress.transfer
-    case .working: nil
+    case .working, .relocating: nil
     }
   }
 
@@ -20,6 +20,7 @@ struct RunningTask: Identifiable {
     switch activity {
     case .opening(_, let download, _): download?.fraction
     case .moving(let progress, _, _): progress.fraction
+    case .relocating(let progress): progress.fraction
     case .working: nil
     }
   }
@@ -167,6 +168,8 @@ struct RunningCard: View {
       switch task.activity {
       case .moving(let progress, let appName, let detail):
         StepProgress(StepProgressModel(progress: progress, appName: appName), style: .expanded, detail: detail)
+      case .relocating(let progress):
+        StepProgress(StepProgressModel(move: progress), style: .expanded)
       case .opening(_, let download, let label):
         opening(download: download, label: label)
       case .working(let label, let detail):

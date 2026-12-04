@@ -128,12 +128,17 @@ struct ContentView: View {
         app: app,
         sizeBytes: macApps.sizes[app.url],
         driveApps: drive.apps,
+        targets: drive.hasSeveralDrives
+          ? DriveMove.packTargets(drives: drive.drives, unreachable: Set(drive.unreachable.keys)) : [],
         onCancel: { nav.moving = nil },
-        onConfirm: { name, launcher in
-          drive.move(app, sizeBytes: macApps.sizes[app.url] ?? 0, name: name, launcher: launcher)
+        onConfirm: { name, launcher, target in
+          drive.move(app, sizeBytes: macApps.sizes[app.url] ?? 0, name: name, launcher: launcher, to: target)
           nav.moving = nil
           nav.show(.library)
         })
+    }
+    .sheet(item: $nav.relocating) { app in
+      RelocateSheet(drive: drive, app: app, onClose: { nav.relocating = nil })
     }
     .sheet(item: $nav.uninstalling) { item in
       UninstallSheet(

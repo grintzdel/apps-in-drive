@@ -7,6 +7,13 @@ enum Activity: Equatable {
   case opening(isOpen: Bool, download: DownloadProgress?, label: String?)
   case moving(MoveProgress, appName: String, detail: String?)
   case working(label: String, detail: String?)
+  case relocating(DriveMoveProgress)
+}
+
+struct StalledMove: Equatable {
+  let target: String
+  let progress: DriveMoveProgress
+  let failure: DriveMoveFailure
 }
 
 @MainActor @Observable
@@ -15,6 +22,8 @@ final class DriveStore {
   private(set) var summary: DriveSummary?
   private(set) var drives: [DriveInfo] = []
   private(set) var unreachable: [String: String] = [:]
+  private(set) var stalledMoves: [String: StalledMove] = [:]
+  private(set) var finishedMoves: [String: String] = [:]
   private(set) var settings: DriveSettings = .empty
   private(set) var hasKeys = false
   private(set) var activities: [String: Activity] = [:]
@@ -295,7 +304,7 @@ final class DriveStore {
     return image
   }
 
-  func move(_ app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?) {
+  func move(_ app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?, to target: String = DriveInfo.mainID) {
     let key = "move:\(name)"
     guard activities[key] == nil else { return }
     guard listLoaded else {
@@ -334,14 +343,16 @@ final class DriveStore {
     Task {
       defer { watcher.cancel() }
       do {
-        for try await line in engine.lines(["pack", app.url.path, "--name", name]) {
+        let drivePrefix = target == DriveInfo.mainID ? [] : ["--drive", target]
+        for try await line in engine.lines(drivePrefix + ["pack", app.url.path, "--name", name]) {
           if case .moving(let current, _, _) = activities[key] { progress = current }
           progress.read(line)
           activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
         }
         if let launcher { _ = try await engine.output(["set", name, "launch", launcher.path]) }
-        notice = "\(app.name) is on the drive and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"."
-        finish(key, app: app.name, title: "\(app.name) is on the drive",
+        let place = hasSeveralDrives ? drives.first { $0.id == target }?.displayName ?? target : "the drive"
+        notice = "\(app.name) is on \(place) and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"."
+        finish(key, app: app.name, title: "\(app.name) is on \(place)",
           text: "Its image is checked. You can uninstall it from this Mac.", outcome: .done)
       } catch {
         self.error = "Moving \(app.name): \(error.localizedDescription)"
@@ -352,6 +363,60 @@ final class DriveStore {
       activities[key] = nil
       await refresh()
     }
+  }
+
+  func moveTargets(for app: DriveApp) -> [DriveMoveTarget] {
+    DriveMove.targets(from: app.drive, drives: drives, unreachable: Set(unreachable.keys))
+  }
+
+  func otherDrive(for app: DriveApp) -> OtherDrive {
+    guard hasSeveralDrives else { return .none }
+    return DriveMove.blocker(app, targets: moveTargets(for: app)).map(OtherDrive.blocked) ?? .ready
+  }
+
+  func relocate(_ app: DriveApp, to target: String) {
+    guard activities[app.name] == nil else { return }
+    let from = drive(of: app)?.displayName ?? app.drive
+    let to = drives.first { $0.id == target }?.displayName ?? target
+    var progress = DriveMoveProgress(appName: app.displayName, from: from, to: to)
+    stalledMoves[app.name] = nil
+    finishedMoves[app.name] = nil
+    start(app.name, .relocating(progress))
+    Task {
+      do {
+        for try await line in engine.lines(["move", app.name, "--to", target]) {
+          progress.read(line)
+          activities[app.name] = .relocating(progress)
+        }
+        finishedMoves[app.name] = target
+        notice = "\(app.displayName) is on \(to). What it needs on this Mac is downloaded again at the next launch."
+        finish(app.name, app: app.displayName, title: "\(app.displayName) is on \(to)",
+          text: "Its copy on \(from) is removed.", outcome: .done)
+      } catch {
+        let failure = DriveMove.failure(at: progress.step, appName: app.displayName, from: from, to: to)
+        stalledMoves[app.name] = StalledMove(target: target, progress: progress, failure: failure)
+        finish(app.name, app: app.displayName, title: failure.title, text: failure.text, outcome: .failed,
+          details: error.localizedDescription)
+      }
+      activities[app.name] = nil
+      await refresh()
+    }
+  }
+
+  func forgetFinishedMove(of app: DriveApp) {
+    finishedMoves[app.name] = nil
+  }
+
+  func dropMoveCopy(_ app: DriveApp) async {
+    guard let stalled = stalledMoves[app.name] else { return }
+    do {
+      _ = try await engine.output(["move", app.name, "--cancel"])
+      stalledMoves[app.name] = nil
+      notice = "The copy of \(app.displayName) on \(stalled.progress.to) is removed. \(app.displayName) stays on \(stalled.progress.from)."
+    } catch {
+      self.error = error.localizedDescription
+    }
+    await refresh()
   }
 
   func uninstall(_ app: InstalledApp, copy: DriveApp, sizeBytes: Int64?, keepLink: Bool) async -> Bool {

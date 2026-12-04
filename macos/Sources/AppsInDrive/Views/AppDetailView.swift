@@ -117,6 +117,7 @@ struct AppDetailView: View {
         .font(.callout).foregroundStyle(Palette.inkMuted)
         switch activity {
         case .working(let label, let detail)?: ActivityLine(label: label, detail: detail).frame(maxWidth: 420)
+        case .relocating(let progress)?: StepProgress(StepProgressModel(move: progress)).frame(maxWidth: 420)
         case .opening(false, let download?, let label)?: DownloadLine(download: download, label: label).frame(maxWidth: 420)
         default: EmptyView()
         }
