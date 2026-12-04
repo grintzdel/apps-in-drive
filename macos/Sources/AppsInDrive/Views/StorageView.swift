@@ -25,6 +25,12 @@ struct StorageView: View {
         }
         appTable
         if Storage.worthFreeing(idle) { idleLine }
+        if drive.hasSeveralDrives {
+          Form { DriveHealthSection(drive: drive) }
+            .formStyle(.grouped)
+            .scrollDisabled(true)
+            .frame(minHeight: 360)
+        }
       }
       .padding(Spacing.xl)
     }

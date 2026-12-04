@@ -24,6 +24,9 @@ final class DriveStore {
   private(set) var unreachable: [String: String] = [:]
   private(set) var stalledMoves: [String: StalledMove] = [:]
   private(set) var finishedMoves: [String: String] = [:]
+  private(set) var healthReports: [String: CheckReport] = [:]
+  private(set) var healthCheckedAt: Date?
+  private(set) var checkingHealth = false
   private(set) var settings: DriveSettings = .empty
   private(set) var hasKeys = false
   private(set) var activities: [String: Activity] = [:]
@@ -506,12 +509,33 @@ final class DriveStore {
 
   func check(_ id: String) async -> CheckReport {
     let arguments = id == DriveInfo.mainID ? ["check", "--porcelain"] : ["--drive", id, "check", "--porcelain"]
+    let report: CheckReport
     do {
       let output = try await TimeLimit.run(seconds: 60) { [engine] in try await engine.output(arguments) }
-      return CheckReport.parse(output) ?? CheckReport(kind: "error", detail: output)
+      report = CheckReport.parse(output) ?? CheckReport(kind: "error", detail: output)
+    } catch is TimeLimit.Exceeded {
+      report = CheckReport(kind: "unreachable")
     } catch {
-      return CheckReport(kind: "error", detail: error.localizedDescription)
+      report = CheckReport(kind: "error", detail: error.localizedDescription)
     }
+    healthReports[id] = report
+    return report
+  }
+
+  func checkAllDrives() async {
+    guard !checkingHealth else { return }
+    checkingHealth = true
+    await withTaskGroup(of: Void.self) { group in
+      for id in drives.map(\.id) {
+        group.addTask { _ = await self.check(id) }
+      }
+    }
+    healthCheckedAt = Date()
+    checkingHealth = false
+  }
+
+  var healthRows: [DriveHealthRow] {
+    DriveHealth.rows(drives: drives, apps: apps, reports: healthReports, unreachable: unreachable)
   }
 
   func removeDrive(_ id: String) async {

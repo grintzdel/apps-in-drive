@@ -127,7 +127,8 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
                                                             or the main drive)
   apps-in-drive move <name> --to <drive>                    moves an app to another drive (copy, check, switch, remove)
   apps-in-drive move <name> --cancel                        drops a move that stopped before the switch, and its copy
-  apps-in-drive drives [--porcelain]                        lists the drives
+  apps-in-drive drives [--porcelain]                        lists the drives (--porcelain: id, provider, location,
+                                                            cache size, mounted, name, storage service)
   apps-in-drive drives remove <drive>                       forgets a drive on this Mac (what is stored on it stays)
   apps-in-drive run <name> --update                         update session: writes into the image on the drive
   apps-in-drive rollback <name>                             goes back to the version kept before the last update (run again to undo)
@@ -2671,8 +2672,8 @@ drives_list() {
       mounted=0
       if uses_rclone && is_mounted "$APPS_IN_DRIVE_ROOT"; then mounted=1; fi
       if [ "${1:-}" = --porcelain ]; then
-        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$PROVIDER" "$(drive_label)" "$APPS_IN_DRIVE_CACHE_MAX" "$mounted" \
-          "$(drive_conf_get name | tr '\t' ' ')"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$PROVIDER" "$(drive_label)" "$APPS_IN_DRIVE_CACHE_MAX" "$mounted" \
+          "$(drive_conf_get name | tr '\t' ' ')" "$(storage_service)"
       else
         printf '%-16s %-7s %s\n' "$id" "$PROVIDER" "$(drive_label)"
       fi
