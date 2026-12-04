@@ -204,13 +204,15 @@ final class DriveStore {
   }
 
   func unlock(_ app: DriveApp) {
-    perform(app.name, label: "Removing the write lock of \(app.displayName)…", ["unlock", app.name]) { _ in
+    perform(app, label: "Removing the write lock of \(app.displayName)…", done: "The write lock of \(app.displayName) is removed",
+      failed: "Removing the write lock of \(app.displayName) stopped", ["unlock", app.name]) { _ in
       self.notice = "The write lock on \(app.displayName) is removed. It can be updated from this Mac."
     }
   }
 
   func remove(_ app: DriveApp) {
-    perform(app.name, label: "Removing \(app.displayName) from the drive…", ["remove", app.name]) { _ in
+    perform(app, label: "Removing \(app.displayName) from the drive…", done: "\(app.displayName) is removed from the drive",
+      failed: "Removing \(app.displayName) from the drive stopped", ["remove", app.name]) { _ in
       self.notice = "\(app.displayName) is no longer on the drive, for every Mac."
     }
   }
