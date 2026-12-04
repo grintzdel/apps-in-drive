@@ -2678,11 +2678,20 @@ failure_text() {
   esac
 }
 
+folder_split() {
+  printf '%s\n' "$2" | FOLDER_CONFS="$3" awk -v keep="$1" '
+    BEGIN { n = split(ENVIRON["FOLDER_CONFS"], list, "\n"); for (i = 1; i <= n; i++) if (list[i] != "") app[list[i]] = 1 }
+    $0 != "" && (($0 in app) == keep)'
+}
+app_folders() { folder_split 1 "$1" "$2"; }
+leftover_folders() { folder_split 0 "$1" "$2" | sort | paste -sd, -; }
+
 check_report() {
   if [ -n "$CHECK_PORCELAIN" ]; then
-    printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$(printf '%s' "$4" | tr '\t\n' '  ')"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$(printf '%s' "$4" | tr '\t\n' '  ')" "${5:-}"
   elif [ "$1" = ok ]; then
     printf 'Connection OK: read and write, %s app(s) on the drive\n' "$3"
+    [ -z "${5:-}" ] || printf 'Folders with no app in them: %s\n' "$(printf '%s' "$5" | sed 's/,/, /g')"
   else
     die "$(failure_text "$1")"
   fi
@@ -2693,7 +2702,12 @@ cmd_check() {
   [ "${1:-}" != --porcelain ] || CHECK_PORCELAIN=1
   if ! uses_rclone; then
     if [ -d "$APPS_IN_DRIVE_ROOT" ] || mkdir -p "$APPS_IN_DRIVE_ROOT" 2>/dev/null; then
-      if [ -n "$CHECK_PORCELAIN" ]; then check_report ok "" "$(find "$APPS_IN_DRIVE_ROOT" -mindepth 1 -maxdepth 1 -type d | count_lines)" ""
+      local folders confs
+      folders=$({ find "$APPS_IN_DRIVE_ROOT" -mindepth 1 -maxdepth 1 -type d || true; } | sed 's|.*/||')
+      confs=$({ find "$APPS_IN_DRIVE_ROOT" -mindepth 2 -maxdepth 2 \( -name apps-in-drive.conf -o -name appdrive.conf \) || true; } |
+        sed 's|/[^/]*$||; s|.*/||')
+      if [ -n "$CHECK_PORCELAIN" ]; then
+        check_report ok "" "$(app_folders "$folders" "$confs" | count_lines)" "" "$(leftover_folders "$folders" "$confs")"
       else printf 'iCloud Drive accessible\n'; fi
       return 0
     fi
@@ -2705,11 +2719,11 @@ cmd_check() {
   case $PROVIDER in
     r2 | s3) [ -n "$DRIVE_KEYS" ] || { check_report nokeys "" "" ""; return 0; } ;;
   esac
-  local probe count err start ms rc=0
+  local probe folders confs count leftovers err start ms rc=0
   err=$(mktemp)
   start=$(now_ms)
-  count=$(rclone lsf --dirs-only --max-depth 1 --contimeout 5s --timeout 10s --low-level-retries 1 --retries 1 \
-    "$APPS_IN_DRIVE_REMOTE" 2>"$err" | count_lines) || rc=$?
+  folders=$(rclone lsf --dirs-only --max-depth 1 --contimeout 5s --timeout 10s --low-level-retries 1 --retries 1 \
+    "$APPS_IN_DRIVE_REMOTE" 2>"$err") || rc=$?
   ms=$(($(now_ms) - start))
   if [ "$rc" != 0 ]; then
     local detail
@@ -2718,19 +2732,25 @@ cmd_check() {
     check_report "$(failure_kind "$detail")" "$ms" "" "$detail"
     return 0
   fi
+  folders=$(printf '%s\n' "$folders" | sed 's|/$||' | grep -v '^$' || true)
+  confs=$(rclone lsf -R --max-depth 2 --files-only --include '/*/apps-in-drive.conf' --include '/*/appdrive.conf' \
+    --contimeout 5s --timeout 10s --low-level-retries 1 --retries 1 "$APPS_IN_DRIVE_REMOTE" 2>/dev/null |
+    sed 's|/.*||' | sort -u || true)
+  count=$(app_folders "$folders" "$confs" | count_lines)
+  leftovers=$(leftover_folders "$folders" "$confs")
   probe=$(mktemp)
   printf 'apps-in-drive\n' >"$probe"
   if rclone copyto "$probe" "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>"$err" &&
     [ "$(rclone cat "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>>"$err")" = apps-in-drive ] &&
     rclone deletefile "$APPS_IN_DRIVE_REMOTE/.apps-in-drive-probe" 2>>"$err"; then
     rm -f "$probe" "$err"
-    check_report ok "$ms" "$count" ""
+    check_report ok "$ms" "$count" "" "$leftovers"
   else
     rm -f "$probe"
     local detail
     detail=$(grep -v '^ *$' "$err" | tail -n 1 || true)
     rm -f "$err"
-    check_report readonly "$ms" "$count" "$detail"
+    check_report readonly "$ms" "$count" "$detail" "$leftovers"
   fi
 }
 

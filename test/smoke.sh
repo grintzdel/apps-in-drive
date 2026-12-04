@@ -254,6 +254,20 @@ if [ "$BACKEND" = s3 ]; then
   check "check --porcelain reports a drive that works" test "$(health)" = ok
   check "check --porcelain counts the apps on the drive" test "$("$BIN" check --porcelain | cut -f3)" = 2
   check "check --porcelain gives the time the listing took" sh -c '"$0" check --porcelain | cut -f2 | grep -qxE "[0-9]+"' "$BIN"
+  s3() {
+    RCLONE_CONFIG_T_TYPE=s3 RCLONE_CONFIG_T_PROVIDER=Other RCLONE_CONFIG_T_ENDPOINT="http://127.0.0.1:$S3_PORT" \
+      RCLONE_CONFIG_T_REGION=us-east-1 RCLONE_CONFIG_T_ACCESS_KEY_ID=smoke-key RCLONE_CONFIG_T_SECRET_ACCESS_KEY=smoke-secret \
+      rclone "$@"
+  }
+  echo partial | s3 rcat t:apps/stray/image/band
+  echo partial | s3 rcat t:apps/other-stray/write.lock
+  check "check --porcelain lists the folders on the drive that hold no app" \
+    test "$("$BIN" check --porcelain | cut -f5)" = "other-stray,stray"
+  check "check --porcelain does not count leftover folders as apps" test "$("$BIN" check --porcelain | cut -f3)" = 2
+  check "check names the leftover folders" sh -c '"$0" check 2>&1 | grep -q "stray"' "$BIN"
+  s3 purge t:apps/stray
+  s3 purge t:apps/other-stray
+  check "check --porcelain lists no leftover on a clean drive" test -z "$("$BIN" check --porcelain | cut -f5)"
   check "check --porcelain reports keys that are refused" \
     test "$(APPS_IN_DRIVE_ACCESS_KEY_ID=wrong-key health)" = keys
   check "check names refused keys" sh -c 'APPS_IN_DRIVE_ACCESS_KEY_ID=wrong-key "$0" check 2>&1 | grep -q "keys were refused"' "$BIN"
