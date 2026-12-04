@@ -85,6 +85,8 @@ public struct DriveSummary: Equatable, Sendable {
   public let freeKB: Int64
   public let storage: String?
 
+  public var hasDrive: Bool { kind != "none" }
+
   public init(kind: String, remote: String, cacheKB: Int64, cacheMax: String, freeKB: Int64, storage: String? = nil) {
     self.kind = kind
     self.remote = remote

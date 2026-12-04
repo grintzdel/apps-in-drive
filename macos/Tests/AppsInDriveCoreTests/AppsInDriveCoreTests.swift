@@ -829,3 +829,14 @@ import Testing
     #expect(CheckDate.text("yesterday") == "yesterday")
   }
 }
+
+@Suite struct NoDriveTests {
+  @Test func aFreshInstallHasNoDrive() {
+    #expect(Porcelain.drive("none\t\t0\t20G\t54000000\t\n")?.hasDrive == false)
+  }
+
+  @Test func iCloudAndRemotesAreDrives() {
+    #expect(Porcelain.drive("icloud\t/x\t0\t20G\t1\t\n")?.hasDrive == true)
+    #expect(Porcelain.drive("r2\tr2:a\t0\t20G\t1\n")?.hasDrive == true)
+  }
+}

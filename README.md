@@ -250,6 +250,7 @@ speed of the connection. Uploading the image with `pack` took 127 s.
 ```bash
 bin/apps-in-drive use r2:apps-in-drive             # an rclone remote as the drive ("use icloud" to go back)
 bin/apps-in-drive check                            # checks that the drive can be read and written, and says why not
+bin/apps-in-drive check --speed                    # same, and times an 8 MB upload and download from this Mac
 bin/apps-in-drive pack ~/Applications/GoLand.app   # creates the image on the drive (the original is not touched)
 bin/apps-in-drive run goland                       # mounts the image and launches the app
 bin/apps-in-drive run goland --wait                # same, then unmounts once the app and its launcher quit
