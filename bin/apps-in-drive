@@ -138,7 +138,7 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
                 [--remove-leftover]                         first deletes what an earlier move of it left on this Mac
   apps-in-drive run <name> [--wait] [--evict]               mounts the image and launches the app; --evict frees space when it quits
   apps-in-drive mount <name> [--writable [--discard-shadow]] mounts the image, prints the mount point
-  apps-in-drive eject <name> [--force] [--evict]            unmounts the image
+  apps-in-drive eject <name> [--force] [--evict] [--wait]   unmounts the image; --wait waits for the apps that still use it to quit
   apps-in-drive link <name> <path>                          puts a link to the app where other software expects it
   apps-in-drive evict <name> [--no-release]                 frees local space (the bands stay on the drive)
   apps-in-drive prefetch <name>                             downloads the whole image (offline use)
@@ -1790,12 +1790,43 @@ cmd_mount() {
   printf '%s\n' "$mnt"
 }
 
+image_users() {
+  local pid path
+  for pid in $(lsof -w -t -- "$1" 2>/dev/null); do
+    [ "$pid" != "$$" ] && [ "$pid" != "${BASHPID:-$$}" ] || continue
+    path=$(ps -o comm= -p "$pid" 2>/dev/null) || continue
+    case $path in
+      *.app/*) path=${path%.app/*}; basename "$path" ;;
+      ?*) basename "$path" ;;
+    esac
+  done | awk '!seen[$0]++'
+}
+
+detach_when_unused() {
+  local mnt=$1 users waiting="" idle=0
+  until hdi detach -quiet "$mnt" 2>/dev/null; do
+    users=$(image_users "$mnt")
+    users=${users%%$'\n'*}
+    if [ -z "$users" ]; then
+      idle=$((idle + 1))
+      [ "$idle" -lt 5 ] || return 1
+    elif [ "$users" != "$waiting" ]; then
+      waiting=$users
+      idle=0
+      info "Waiting for $waiting to quit…"
+      if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then printf '@waiting app=%s\n' "${waiting// /%20}" >&2; fi
+    fi
+    sleep 2
+  done
+}
+
 cmd_eject() {
-  local name="" force="" evict=0
+  local name="" force="" evict=0 wait=0
   while [ $# -gt 0 ]; do
     case $1 in
       --force) force=-force; shift ;;
       --evict) evict=1; shift ;;
+      --wait) wait=1; shift ;;
       -*) die "unknown option: $1" ;;
       *) name=$1; shift ;;
     esac
@@ -1812,7 +1843,11 @@ cmd_eject() {
   if [ "$session" = writable ] && [ -f "$(version_work "$name" update)-files" ]; then
     volume_files "$mnt" >"$(version_work "$name" update)-files.after" 2>/dev/null || true
   fi
-  hdi detach -quiet ${force:+"$force"} "$mnt" || fail eject.still-used name="$name" "could not unmount (is the app still running? use --force)"
+  if [ "$wait" = 1 ] && [ -z "$force" ]; then
+    detach_when_unused "$mnt" || fail eject.still-used name="$name" "could not unmount (is the app still running? use --force)"
+  else
+    hdi detach -quiet ${force:+"$force"} "$mnt" || fail eject.still-used name="$name" "could not unmount (is the app still running? use --force)"
+  fi
   rmdir "$mnt" 2>/dev/null || true
   stop_launch_watch "$name"
   end_session_stats "$name"
@@ -1885,7 +1920,7 @@ cmd_run() {
   trap "exit 130" INT TERM
   [ "$started" = 0 ] || wait_while_running "$(session_roots "$name" "$target" "$mnt" "$app")"
   trap - INT TERM
-  cmd_eject "$name" ${evict:+"$evict"}
+  cmd_eject "$name" --wait ${evict:+"$evict"}
 }
 
 app_running() {

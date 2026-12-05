@@ -775,6 +775,38 @@ check "an unexpected failure gives its step" fails_with "engine.unexpected step=
 check "run opens the launcher instead of the app" sh -c 'APPS_IN_DRIVE_OPEN=echo "$0" run hello-world 2>/dev/null | grep -qxF "$1"' "$BIN" "$WORK/apps/Launcher.app"
 "$BIN" eject hello-world >/dev/null
 
+waits_for() {
+  local tries=0
+  until grep -qx "$1" "$2" || [ "$tries" -ge 40 ]; do
+    sleep 0.5
+    tries=$((tries + 1))
+  done
+  grep -qx "$1" "$2"
+}
+MNT=$("$BIN" mount hello-world)
+sleep 60 <"$MNT/Hello World.app/Contents/Resources/blob.bin" &
+holder=$!
+check "eject refuses while another app still uses the image" fails_with "eject.still-used name=hello-world" "$BIN" eject hello-world
+APPS_IN_DRIVE_STEPS=1 "$BIN" eject hello-world --wait >"$WORK/eject-wait.log" 2>&1 &
+ejecting=$!
+check "eject --wait says which app it waits for" waits_for "@waiting app=sleep" "$WORK/eject-wait.log"
+check "eject --wait keeps the image mounted while that app runs" test -d "$MNT/Hello World.app"
+kill "$holder"
+wait "$holder" 2>/dev/null || true
+check "eject --wait ends once that app quits" wait "$ejecting"
+check "eject --wait unmounts the image" fails test -d "$MNT/Hello World.app"
+
+MNT=$("$BIN" mount hello-world)
+sleep 60 <"$MNT/Hello World.app/Contents/Resources/blob.bin" &
+holder=$!
+APPS_IN_DRIVE_STEPS=1 APPS_IN_DRIVE_OPEN=true "$BIN" run hello-world --wait >"$WORK/run-wait.log" 2>&1 &
+running=$!
+check "run --wait waits for an app that still uses the image after the app quit" waits_for "@waiting app=sleep" "$WORK/run-wait.log"
+kill "$holder"
+wait "$holder" 2>/dev/null || true
+check "run --wait ejects once that app quits" wait "$running"
+check "run --wait leaves the image unmounted" fails test -d "$MNT/Hello World.app"
+
 mkdir -p "$WORK/r2home"
 printf 'provider=r2\nendpoint=https://acc.r2.cloudflarestorage.com\nbucket=apps\n' >"$WORK/r2home/drive.conf"
 check "an R2 drive.conf maps to the r2 remote and its bucket" sh -c 'env -u APPS_IN_DRIVE_REMOTE -u APPS_IN_DRIVE_ROOT APPS_IN_DRIVE_HOME="$1" "$0" drive --porcelain | cut -f1,2 | grep -qx "r2	r2:apps"' "$BIN" "$WORK/r2home"

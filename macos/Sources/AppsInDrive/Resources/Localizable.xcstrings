@@ -1213,12 +1213,44 @@
         }
       }
     },
+    "%@ still uses the files of %@. Quit it to finish." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ still uses the files of %2$@. Quit it to finish."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ utilise encore les fichiers de %2$@. Quittez-le pour terminer."
+          }
+        }
+      }
+    },
     "%@ to upload" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ à envoyer"
+          }
+        }
+      }
+    },
+    "%@ waits for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ waits for %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ attend %2$@"
           }
         }
       }
@@ -2059,6 +2091,12 @@
     },
     "An earlier move of %@ did not finish and left %@ of temporary files on this Mac. Remove them to move it again." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "An earlier move of %1$@ did not finish and left %2$@ of temporary files on this Mac. Remove them to move it again."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6299,6 +6337,22 @@
         }
       }
     },
+    "Quit %@ so %@ can finish." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit %1$@ so %2$@ can finish."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez %1$@ pour que %2$@ puisse terminer."
+          }
+        }
+      }
+    },
     "Quit %@ to free it up" : {
       "localizations" : {
         "fr" : {
@@ -8679,6 +8733,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attendez la fin de la tâche en cours."
+          }
+        }
+      }
+    },
+    "Waiting for %@ to quit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de la fermeture de %@"
           }
         }
       }

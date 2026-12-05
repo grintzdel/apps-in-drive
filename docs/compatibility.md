@@ -26,7 +26,8 @@ patch again. Two ways to put the patch on the drive:
   image.
 
 Ejecting the image while the Riot Client still runs (`eject --force`) makes it show **Repair** at the next launch: let
-the session end by quitting the Riot Client.
+the session end by quitting the Riot Client. When the game quits first, the session waits for the Riot Client
+(`eject --wait`, "Waiting for Riot Client to quit" in the app) and ejects the image once it quits.
 
 ## Not tested yet
 

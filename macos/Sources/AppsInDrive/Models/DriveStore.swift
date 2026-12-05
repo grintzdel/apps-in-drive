@@ -209,6 +209,9 @@ final class DriveStore {
             finish(app.name, app: app.displayName, appID: app.name, title: end.title, text: end.text, outcome: .done,
               recorded: download.totalBytes > 0)
             activities[app.name] = .opening(isOpen: true, download: nil, label: nil)
+          } else if let waiting = WaitingForApp(line: line) {
+            startedAt[app.name] = startedAt[app.name] ?? Date()
+            wait(for: waiting, key: app.name, app: app.displayName)
           } else if let found = DownloadProgress.label(in: line) {
             label = found
           } else if download.read(line) {
@@ -778,9 +781,13 @@ final class DriveStore {
     Task {
       var last: String?
       do {
-        for try await line in engine.lines(arguments) where !line.hasPrefix("@") {
-          last = line
-          activities[key] = .working(label: label, detail: Self.readable(line))
+        for try await line in engine.lines(arguments) {
+          if let waiting = WaitingForApp(line: line) {
+            wait(for: waiting, key: key, app: app.displayName)
+          } else if !line.hasPrefix("@") {
+            last = line
+            activities[key] = .working(label: label, detail: Self.readable(line))
+          }
         }
         onSuccess?(last)
         finish(key, app: app.displayName, appID: app.name, title: done, text: last.map(Self.readable) ?? "", outcome: .done)
@@ -795,6 +802,13 @@ final class DriveStore {
       activities[key] = nil
       await refresh()
     }
+  }
+
+  private func wait(for waiting: WaitingForApp, key: String, app: String) {
+    activities[key] = .working(label: waiting.label, detail: waiting.detail(app: app))
+    let note = waiting.notification(app: app)
+    AccessibilityNotification.Announcement("\(note.title). \(note.body)").post()
+    if !Notifier.appIsInFront { notifier.post(id: key, title: note.title, body: note.body) }
   }
 
   private func start(_ key: String, _ activity: Activity) {
