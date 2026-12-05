@@ -33,10 +33,45 @@ public enum EngineEnvironment {
 }
 
 public struct EngineError: LocalizedError, Sendable {
-  public let message: String
+  public static let unexpected = "engine.unexpected"
 
-  public init(message: String) { self.message = message }
-  public var errorDescription: String? { message }
+  public let message: String
+  public let code: String?
+  public let fields: [String: String]
+  public let output: [String]
+
+  public init(message: String, code: String? = nil, fields: [String: String] = [:], output: [String] = []) {
+    self.message = message
+    self.code = code
+    self.fields = fields
+    self.output = output
+  }
+
+  public init(stderr: [String], status: Int32) {
+    let prefix = "apps-in-drive: "
+    let errors = stderr.filter { $0.hasPrefix("@error ") }.map { line in
+      line.dropFirst("@error ".count).split(separator: " ").map(String.init)
+    }
+    let chosen = errors.last { $0.first != Self.unexpected } ?? errors.last
+    var fields: [String: String] = [:]
+    for field in chosen?.dropFirst() ?? [] {
+      guard let equals = field.firstIndex(of: "=") else { continue }
+      let value = String(field[field.index(after: equals)...])
+      fields[String(field[..<equals])] = value.removingPercentEncoding ?? value
+    }
+    let said = stderr.last { !$0.hasPrefix("@") }.map {
+      $0.hasPrefix(prefix) ? String($0.dropFirst(prefix.count)) : $0
+    }
+    self.init(
+      message: said ?? "failed (code \(status))", code: chosen?.first, fields: fields,
+      output: stderr.filter { !$0.hasPrefix("@") })
+  }
+
+  public var errorDescription: String? { text(app: nil) }
+
+  public func text(app: String?) -> String { EngineMessage.text(for: self, app: app) ?? message }
+
+  public var details: String { ([code].compactMap { $0 } + output.suffix(30)).joined(separator: "\n") }
 }
 
 public struct AppsInDriveEngine: Sendable {
@@ -90,7 +125,7 @@ public struct AppsInDriveEngine: Sendable {
       process.standardError = err
       process.standardInput = FileHandle.nullDevice
       let outReader = LineReader { continuation.yield(.stdout($0)) }
-      let errReader = LineReader { continuation.yield(.stderr($0)) }
+      let errReader = LineReader(keepsLines: true) { continuation.yield(.stderr($0)) }
       out.fileHandleForReading.readabilityHandler = { outReader.feed($0.availableData) }
       err.fileHandleForReading.readabilityHandler = { errReader.feed($0.availableData) }
       process.terminationHandler = { proc in
@@ -103,8 +138,7 @@ public struct AppsInDriveEngine: Sendable {
         if proc.terminationStatus == 0 {
           continuation.finish()
         } else {
-          let message = errReader.lastLine.map { $0.replacingOccurrences(of: "apps-in-drive: ", with: "") }
-          continuation.finish(throwing: EngineError(message: message ?? "failed (code \(proc.terminationStatus))"))
+          continuation.finish(throwing: EngineError(stderr: errReader.lines, status: proc.terminationStatus))
         }
       }
       continuation.onTermination = { reason in
@@ -123,9 +157,13 @@ final class LineReader: @unchecked Sendable {
   private let lock = NSLock()
   private var buffer = Data()
   private let emit: (String) -> Void
-  private(set) var lastLine: String?
+  private let keepsLines: Bool
+  private(set) var lines: [String] = []
 
-  init(emit: @escaping (String) -> Void) { self.emit = emit }
+  init(keepsLines: Bool = false, emit: @escaping (String) -> Void) {
+    self.keepsLines = keepsLines
+    self.emit = emit
+  }
 
   func feed(_ data: Data) {
     guard !data.isEmpty else { return }
@@ -148,7 +186,10 @@ final class LineReader: @unchecked Sendable {
 
   private func deliver(_ line: String) {
     guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-    lastLine = line
+    if keepsLines {
+      lines.append(line)
+      if lines.count > 400 { lines.removeFirst(lines.count - 300) }
+    }
     emit(line)
   }
 }

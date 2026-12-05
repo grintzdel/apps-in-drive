@@ -186,10 +186,10 @@ final class DriveStore {
           }
         }
       } catch {
-        self.error = error.localizedDescription
+        self.error = describe(error, app: app.displayName)
         finish(app.name, app: app.displayName,
           title: opened ? String(localized: "Ejecting \(app.displayName) after it quit stopped") : String(localized: "Opening \(app.displayName) stopped"),
-          text: error.localizedDescription, outcome: .failed)
+          text: describe(error, app: app.displayName), outcome: .failed, details: details(error))
       }
       startedAt[app.name] = nil
       activities[app.name] = nil
@@ -241,9 +241,9 @@ final class DriveStore {
             text: String(localized: "\(Bytes.text(kb: app.localKB)) freed on this Mac."), outcome: .done)
           activities[app.name] = nil
         } catch {
-          self.error = error.localizedDescription
+          self.error = describe(error, app: app.displayName)
           finish(app.name, app: app.displayName, title: String(localized: "Freeing up space for \(app.displayName) stopped"),
-            text: error.localizedDescription, outcome: .failed)
+            text: describe(error, app: app.displayName), outcome: .failed, details: details(error))
           activities[app.name] = nil
           break
         }
@@ -384,10 +384,11 @@ final class DriveStore {
         finish(key, app: app.name, title: String(localized: "\(app.name) is on \(place)"),
           text: String(localized: "Its image is checked. You can uninstall it from this Mac."), outcome: .done)
       } catch {
-        self.error = String(localized: "Moving \(app.name): \(error.localizedDescription)")
+        self.error = (error as? EngineError)?.code != nil
+          ? describe(error, app: app.name) : String(localized: "Moving \(app.name): \(error.localizedDescription)")
         finish(key, app: app.name, title: String(localized: "Moving \(app.name) stopped"),
           text: String(localized: "Stopped at step \(progress.step.number) of \(MoveProgress.Step.allCases.count). \(app.name) is unchanged on this Mac."),
-          outcome: .failed, details: error.localizedDescription)
+          outcome: .failed, details: details(error) ?? error.localizedDescription)
       }
       activities[key] = nil
       await refresh()
@@ -430,7 +431,7 @@ final class DriveStore {
       let failure = DriveMove.failure(at: progress.step, appName: app.displayName, from: from, to: to)
       stalledMoves[app.name] = StalledMove(target: target, progress: progress, failure: failure)
       finish(app.name, app: app.displayName, title: failure.title, text: failure.text, outcome: .failed,
-        details: error.localizedDescription)
+        details: details(error) ?? error.localizedDescription)
     }
     activities[app.name] = nil
     await refresh()
@@ -461,7 +462,7 @@ final class DriveStore {
       stalledMoves[app.name] = nil
       notice = String(localized: "The copy of \(app.displayName) on \(stalled.progress.to) is removed. \(app.displayName) stays on \(stalled.progress.from).")
     } catch {
-      self.error = error.localizedDescription
+      self.error = describe(error, app: app.displayName)
     }
     await refresh()
   }
@@ -641,8 +642,9 @@ final class DriveStore {
       let output = try await candidate.output(arguments)
       return CheckReport.parse(output) ?? CheckReport(kind: "error", detail: output)
     } catch {
-      let message = error.localizedDescription
-      return CheckReport(kind: message.contains("rclone not found") ? "norclone" : "error", detail: message)
+      let missing = (error as? EngineError)?.code == "setup.rclone-missing"
+        || (error as? EngineError)?.message.contains("rclone not found") == true
+      return CheckReport(kind: missing ? "norclone" : "error", detail: error.localizedDescription)
     }
   }
 
@@ -700,8 +702,9 @@ final class DriveStore {
         onSuccess?(last)
         finish(key, app: app.displayName, title: done, text: last.map(Self.readable) ?? "", outcome: .done)
       } catch {
-        self.error = error.localizedDescription
-        finish(key, app: app.displayName, title: failed, text: error.localizedDescription, outcome: .failed)
+        self.error = describe(error, app: app.displayName)
+        finish(key, app: app.displayName, title: failed, text: describe(error, app: app.displayName), outcome: .failed,
+          details: details(error))
       }
       activities[key] = nil
       await refresh()
@@ -713,6 +716,12 @@ final class DriveStore {
     startedAt[key] = Date()
     notifier.askOnce()
   }
+
+  private func describe(_ error: Error, app: String?) -> String {
+    (error as? EngineError)?.text(app: app) ?? error.localizedDescription
+  }
+
+  private func details(_ error: Error) -> String? { (error as? EngineError)?.details }
 
   private func finish(
     _ key: String, app: String, title: String, text: String, outcome: FinishedTask.Outcome, details: String? = nil,
