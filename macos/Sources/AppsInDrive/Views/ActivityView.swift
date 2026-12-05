@@ -147,8 +147,9 @@ struct ActivityView: View {
         section(String(localized: "In progress")) {
           ForEach(running) { task in
             RunningCard(
-              task: task, canStop: store.canStopLaunch(task.id),
+              task: task, canStop: store.canStopLaunch(task.id), canStopWork: store.canStopWork(task.id),
               onPause: { store.stopLaunch(task.id, pause: true) },
+              onStopWork: { store.stopWork(task.id) },
               onStop: { task.paused ? store.stopPausedLaunch(task.id) : store.stopLaunch(task.id, pause: false) },
               onResume: { store.resumeLaunch(task.id) })
           }
@@ -185,7 +186,9 @@ struct ActivityView: View {
 struct RunningCard: View {
   let task: RunningTask
   var canStop = false
+  var canStopWork = false
   var onPause: () -> Void = {}
+  var onStopWork: () -> Void = {}
   var onStop: () -> Void = {}
   var onResume: () -> Void = {}
   @State private var confirmsStop = false
@@ -200,7 +203,16 @@ struct RunningCard: View {
       case .opening(_, let download, let label):
         opening(download: download, label: label)
       case .working(let label, let detail):
-        Text(label.hasSuffix("…") ? String(label.dropLast()) : label).font(.headline)
+        HStack(alignment: .firstTextBaseline) {
+          Text(label.hasSuffix("…") ? String(label.dropLast()) : label).font(.headline)
+          Spacer()
+          if canStopWork {
+            Button(action: onStopWork) { Image(systemName: "stop.fill") }
+              .buttonStyle(.borderless).controlSize(.small)
+              .help(String(localized: "Stop: nothing changes on the drive"))
+              .accessibilityLabel(String(localized: "Stop checking \(task.appName)"))
+          }
+        }
         ProgressView().progressViewStyle(.linear)
         if let detail {
           Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
@@ -323,8 +335,12 @@ struct FinishedRow: View {
             Button(action: onRetry) { Label("Try again", systemImage: "arrow.clockwise") }
           }
           if task.outcome == .stopped && canRetry {
-            Button(action: onRetry) { Label("Launch again", systemImage: "play") }
-              .accessibilityLabel(String(localized: "Launch \(task.appName) again"))
+            if let again = task.againTitle {
+              Button(action: onRetry) { Label(again, systemImage: "arrow.clockwise") }
+            } else {
+              Button(action: onRetry) { Label("Launch again", systemImage: "play") }
+                .accessibilityLabel(String(localized: "Launch \(task.appName) again"))
+            }
           }
           if task.details != nil {
             Button(action: onToggleDetails) {

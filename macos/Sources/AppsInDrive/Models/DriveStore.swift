@@ -51,8 +51,11 @@ final class DriveStore {
   private(set) var pausedLaunches: [String: PausedLaunch] = [:]
   private var launchTasks: [String: Task<Void, Never>] = [:]
   private var stopRequests: [String: Bool] = [:]
+  private var workTasks: [String: Task<Void, Never>] = [:]
+  private var stoppableWork: Set<String> = []
   private(set) var log: ActivityLog
   var showsActivity = false
+  var showsAppRequest: String?
   private(set) var hasLoaded = false
   private var list = DriveListTracker()
   var notice: String?
@@ -82,6 +85,7 @@ final class DriveStore {
     }
     loadSettings()
     notifier.onShow = { [weak self] in self?.showsActivity = true }
+    notifier.onAction = { [weak self] action, taskID in self?.notificationAction(action, taskID: taskID) }
     launcherObserver = NSWorkspace.shared.notificationCenter.addObserver(
       forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
     ) { [weak self] note in
@@ -274,6 +278,25 @@ final class DriveStore {
       // A pause or a stop cancels this task, and a refresh inside it would be cancelled with it.
       await Task { await self.refresh() }.value
     }
+  }
+
+  private func notificationAction(_ action: NotificationAction, taskID: UUID) {
+    guard let task = log.finished.first(where: { $0.id == taskID }) else {
+      showsActivity = true
+      return
+    }
+    switch action {
+    case .tryAgain: retry(task)
+    case .show: showsAppRequest = task.appID
+    }
+  }
+
+  func canStopWork(_ name: String) -> Bool { stoppableWork.contains(name) && workTasks[name] != nil }
+
+  func stopWork(_ name: String) {
+    guard canStopWork(name), let task = workTasks[name] else { return }
+    stopRequests[name] = false
+    task.cancel()
   }
 
   func canStopLaunch(_ name: String) -> Bool {
@@ -812,8 +835,11 @@ final class DriveStore {
     guard activities[key] == nil else { return }
     start(key, .working(label: label, detail: nil))
     writeKinds[key] = RunningWrite.Kind(arguments: arguments)
-    Task {
-      defer { writeKinds[key] = nil }
+    if CheckActivity.canStop(arguments: arguments) { stoppableWork.insert(key) }
+    let retry: @MainActor () async -> Void = {
+      self.perform(app, label: label, done: done, failed: failed, arguments, onSuccess: onSuccess)
+    }
+    workTasks[key] = Task {
       var last: String?
       do {
         for try await line in engine.lines(arguments) {
@@ -824,18 +850,24 @@ final class DriveStore {
             activities[key] = .working(label: label, detail: Self.readable(line))
           }
         }
+        if stopRequests[key] != nil { throw CancellationError() }
         onSuccess?(last)
         finish(key, app: app.displayName, appID: app.name, title: done, text: last.map(Self.readable) ?? "", outcome: .done)
-      } catch {
-        let retry: @MainActor () async -> Void = {
-          self.perform(app, label: label, done: done, failed: failed, arguments, onSuccess: onSuccess)
-        }
+      } catch where stopRequests[key] == nil {
         report(error, app: app, retry: retry)
         finish(key, app: app.displayName, appID: app.name, title: failed, text: describe(error, app: app.displayName),
           outcome: .failed, details: details(error), retry: retry)
+      } catch {}
+      if stopRequests.removeValue(forKey: key) != nil {
+        let end = CheckActivity.stopped(app: app.displayName, arguments: arguments)
+        finish(key, app: app.displayName, appID: app.name, title: end.title, text: end.text, outcome: .stopped,
+          retry: retry, againTitle: String(localized: "Check again"))
       }
+      writeKinds[key] = nil
+      stoppableWork.remove(key)
+      workTasks[key] = nil
       activities[key] = nil
-      await refresh()
+      await Task { await self.refresh() }.value
     }
   }
 
@@ -873,7 +905,8 @@ final class DriveStore {
 
   private func finish(
     _ key: String, app: String, appID: String? = nil, title: String, text: String, outcome: FinishedTask.Outcome,
-    details: String? = nil, recorded: Bool = true, retry: (@MainActor () async -> Void)? = nil
+    details: String? = nil, recorded: Bool = true, retry: (@MainActor () async -> Void)? = nil,
+    againTitle: String? = nil
   ) {
     let now = Date()
     let seconds = Int(now.timeIntervalSince(startedAt.removeValue(forKey: key) ?? now))
@@ -884,13 +917,15 @@ final class DriveStore {
     guard recorded, outcome != .done || seconds >= 2 else { return }
     let task = FinishedTask(
       appName: app, appID: appID, title: title, text: text, outcome: outcome, endedAt: now, seconds: seconds,
-      details: details)
+      details: details, againTitle: againTitle)
     if let retry { retries[task.id] = retry }
     log.add(task, now: now)
     saveLog()
     AccessibilityNotification.Announcement("\(title). \(text)").post()
     if NotificationRule.shouldNotify(outcome, seconds: seconds, inFront: Notifier.appIsInFront) {
-      notifier.post(id: key, title: title, body: text)
+      notifier.post(
+        id: key, title: title, body: text, taskID: task.id,
+        category: NotificationActions.category(outcome: outcome, hasApp: appID != nil, canRetry: retry != nil))
     }
   }
 

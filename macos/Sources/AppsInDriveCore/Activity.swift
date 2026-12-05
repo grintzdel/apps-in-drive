@@ -12,10 +12,11 @@ public struct FinishedTask: Codable, Equatable, Identifiable, Sendable {
   public var endedAt: Date
   public var seconds: Int
   public var details: String?
+  public var againTitle: String?
 
   public init(
     id: UUID = UUID(), appName: String, appID: String? = nil, title: String, text: String, outcome: Outcome,
-    endedAt: Date, seconds: Int, details: String? = nil
+    endedAt: Date, seconds: Int, details: String? = nil, againTitle: String? = nil
   ) {
     self.id = id
     self.appName = appName
@@ -26,6 +27,7 @@ public struct FinishedTask: Codable, Equatable, Identifiable, Sendable {
     self.endedAt = endedAt
     self.seconds = seconds
     self.details = details
+    self.againTitle = againTitle
   }
 
   public var showsApp: Bool { outcome == .done && appID != nil }
