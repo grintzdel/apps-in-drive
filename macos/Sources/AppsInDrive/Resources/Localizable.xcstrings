@@ -2387,6 +2387,16 @@
         }
       }
     },
+    "Apps in Drive is moving data to or from the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive transfère des données vers ou depuis le drive"
+          }
+        }
+      }
+    },
     "Apps in Drive keeps apps such as games on a storage service you choose. Only what an app reads comes to this Mac, so a 40 GB game can take 6 GB here." : {
       "localizations" : {
         "fr" : {
@@ -4595,6 +4605,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conservation uniquement de ce que %@ lit…"
+          }
+        }
+      }
+    },
+    "Keeping this Mac awake until the transfer ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac reste éveillé jusqu’à la fin du transfert."
           }
         }
       }
