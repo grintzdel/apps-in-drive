@@ -236,7 +236,8 @@ final class DriveStore {
       startedAt[app.name] = nil
       activities[app.name] = nil
       launchTasks[app.name] = nil
-      await refresh()
+      // A pause or a stop cancels this task, and a refresh inside it would be cancelled with it.
+      await Task { await self.refresh() }.value
     }
   }
 

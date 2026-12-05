@@ -113,6 +113,7 @@ struct ActivityView: View {
   let store: DriveStore
   let onShow: (String) -> Void
   @State private var openDetails: Set<UUID> = []
+  @State private var contentHeight: CGFloat = 120
 
   var body: some View {
     let running = RunningTask.list(store)
@@ -127,13 +128,12 @@ struct ActivityView: View {
       .padding(.horizontal, Spacing.l)
       .padding(.vertical, Spacing.m)
       Divider()
-      ViewThatFits(in: .vertical) {
-        content(running)
-        ScrollView { content(running) }
+      ScrollView {
+        content(running).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
       }
+      .frame(height: min(contentHeight, 500))
     }
     .frame(width: 420)
-    .frame(maxHeight: 560)
   }
 
   private func content(_ running: [RunningTask]) -> some View {
