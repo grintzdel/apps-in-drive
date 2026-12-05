@@ -101,6 +101,15 @@ struct ContentView: View {
           .padding(.horizontal, Spacing.xl)
           .padding(.top, Spacing.m)
         }
+        if let problem = drive.problem {
+          Banner(.failed, message: problem.text, details: problem.details, onClose: { drive.problem = nil }) {
+            ForEach(actions(for: problem), id: \.self) { action in
+              Button(action.title) { perform(action, for: problem) }
+            }
+          }
+          .padding(.horizontal, Spacing.xl)
+          .padding(.top, Spacing.m)
+        }
         if let notice = drive.notice {
           Banner(.done, message: notice, onClose: { drive.notice = nil })
             .padding(.horizontal, Spacing.xl)
@@ -181,11 +190,40 @@ struct ContentView: View {
         )
       }
     }
-    .alert(
-      "Apps in Drive",
-      isPresented: Binding(get: { drive.error != nil }, set: { if !$0 { drive.error = nil } }),
-      actions: { Button("OK") { drive.error = nil } },
-      message: { Text(drive.error ?? "") })
+  }
+
+  private func actions(for problem: Problem) -> [ProblemAction] {
+    EngineMessage.actions(for: problem.code).filter { action in
+      switch action {
+      case .tryAgain: problem.retry != nil
+      case .checkImage, .fullCheck: problem.app.flatMap { name in drive.apps.first { $0.name == name } } != nil
+      default: true
+      }
+    }
+  }
+
+  private func perform(_ action: ProblemAction, for problem: Problem) {
+    drive.problem = nil
+    switch action {
+    case .tryAgain:
+      if let retry = problem.retry { Task { await retry() } }
+    case .driveSettings:
+      nav.show(.settings)
+    case .checkImage, .fullCheck:
+      let appActions = AppActions(drive: drive, macApps: macApps, nav: nav)
+      if let item = appActions.items.first(where: { $0.drive?.name == problem.app }) {
+        appActions.perform(action == .checkImage ? .check : .fullCheck, on: item)
+      }
+    case .refreshList:
+      Task {
+        async let driveRead: Void = drive.refresh()
+        async let macScan: Void = macApps.reload()
+        _ = await (driveRead, macScan)
+      }
+    case .copyInstallCommand:
+      NSPasteboard.general.clearContents()
+      NSPasteboard.general.setString(ProblemAction.installCommand, forType: .string)
+    }
   }
 
   private var confirmationTitle: String {

@@ -4,6 +4,14 @@ import AppKit
 import Foundation
 import Observation
 
+struct Problem {
+  let text: String
+  var code: String?
+  var app: String?
+  var details: String?
+  var retry: (@MainActor () async -> Void)?
+}
+
 enum Activity: Equatable {
   case opening(isOpen: Bool, download: DownloadProgress?, label: String?)
   case moving(MoveProgress, appName: String, detail: String?)
@@ -38,7 +46,12 @@ final class DriveStore {
   private(set) var hasLoaded = false
   private var list = DriveListTracker()
   var notice: String?
-  var error: String?
+  var problem: Problem?
+
+  var error: String? {
+    get { problem?.text }
+    set { problem = newValue.map { Problem(text: $0) } }
+  }
 
   let home: URL
   let notifier = Notifier()
@@ -114,16 +127,19 @@ final class DriveStore {
           group.addTask {
             do {
               let output = try await TimeLimit.run(seconds: 60) { try await engine.output(arguments) }
-              return Listing(drive: drive.id, apps: Porcelain.apps(output), message: nil)
+              return Listing(drive: drive.id, apps: Porcelain.apps(output), message: nil, code: nil, details: nil)
             } catch {
-              return Listing(drive: drive.id, apps: nil, message: error.localizedDescription)
+              return Listing(
+                drive: drive.id, apps: nil, message: error.localizedDescription, code: (error as? EngineError)?.code,
+                details: (error as? EngineError)?.details)
             }
           }
         }
         for await listing in group {
           if newDrives.count == 1, let message = listing.message {
             list.failed(ticket: ticket)
-            self.error = message
+            problem = Problem(
+              text: message, code: listing.code, details: listing.details, retry: { await self.refresh() })
           } else if list.loaded(ticket: ticket) {
             apps = DriveScan.merge(apps, drive: listing.drive, listed: listing.apps)
             unreachable[listing.drive] = listing.message
@@ -132,7 +148,7 @@ final class DriveStore {
       }
     } catch {
       list.failed(ticket: ticket)
-      self.error = error.localizedDescription
+      report(error, app: nil, retry: { await self.refresh() })
     }
     if !hasLoaded { loadSettings() }
     hasLoaded = true
@@ -162,6 +178,8 @@ final class DriveStore {
     let drive: String
     let apps: [DriveApp]?
     let message: String?
+    let code: String?
+    let details: String?
   }
 
   func launch(_ app: DriveApp) {
@@ -186,7 +204,7 @@ final class DriveStore {
           }
         }
       } catch {
-        self.error = describe(error, app: app.displayName)
+        report(error, app: app, retry: opened ? nil : { self.launch(app) })
         finish(app.name, app: app.displayName,
           title: opened ? String(localized: "Ejecting \(app.displayName) after it quit stopped") : String(localized: "Opening \(app.displayName) stopped"),
           text: describe(error, app: app.displayName), outcome: .failed, details: details(error))
@@ -241,7 +259,7 @@ final class DriveStore {
             text: String(localized: "\(Bytes.text(kb: app.localKB)) freed on this Mac."), outcome: .done)
           activities[app.name] = nil
         } catch {
-          self.error = describe(error, app: app.displayName)
+          report(error, app: app, retry: { self.evict(app) })
           finish(app.name, app: app.displayName, title: String(localized: "Freeing up space for \(app.displayName) stopped"),
             text: describe(error, app: app.displayName), outcome: .failed, details: details(error))
           activities[app.name] = nil
@@ -384,8 +402,11 @@ final class DriveStore {
         finish(key, app: app.name, title: String(localized: "\(app.name) is on \(place)"),
           text: String(localized: "Its image is checked. You can uninstall it from this Mac."), outcome: .done)
       } catch {
-        self.error = (error as? EngineError)?.code != nil
-          ? describe(error, app: app.name) : String(localized: "Moving \(app.name): \(error.localizedDescription)")
+        let engineError = error as? EngineError
+        problem = Problem(
+          text: engineError?.code != nil
+            ? describe(error, app: app.name) : String(localized: "Moving \(app.name): \(error.localizedDescription)"),
+          code: engineError?.code, details: engineError?.details)
         finish(key, app: app.name, title: String(localized: "Moving \(app.name) stopped"),
           text: String(localized: "Stopped at step \(progress.step.number) of \(MoveProgress.Step.allCases.count). \(app.name) is unchanged on this Mac."),
           outcome: .failed, details: details(error) ?? error.localizedDescription)
@@ -462,7 +483,7 @@ final class DriveStore {
       stalledMoves[app.name] = nil
       notice = String(localized: "The copy of \(app.displayName) on \(stalled.progress.to) is removed. \(app.displayName) stays on \(stalled.progress.from).")
     } catch {
-      self.error = describe(error, app: app.displayName)
+      report(error, app: app)
     }
     await refresh()
   }
@@ -702,7 +723,9 @@ final class DriveStore {
         onSuccess?(last)
         finish(key, app: app.displayName, title: done, text: last.map(Self.readable) ?? "", outcome: .done)
       } catch {
-        self.error = describe(error, app: app.displayName)
+        report(error, app: app, retry: {
+          self.perform(app, label: label, done: done, failed: failed, arguments, onSuccess: onSuccess)
+        })
         finish(key, app: app.displayName, title: failed, text: describe(error, app: app.displayName), outcome: .failed,
           details: details(error))
       }
@@ -722,6 +745,13 @@ final class DriveStore {
   }
 
   private func details(_ error: Error) -> String? { (error as? EngineError)?.details }
+
+  private func report(_ error: Error, app: DriveApp?, retry: (@MainActor () async -> Void)? = nil) {
+    let engineError = error as? EngineError
+    problem = Problem(
+      text: describe(error, app: app?.displayName), code: engineError?.code, app: app?.name,
+      details: engineError?.details, retry: retry)
+  }
 
   private func finish(
     _ key: String, app: String, title: String, text: String, outcome: FinishedTask.Outcome, details: String? = nil,

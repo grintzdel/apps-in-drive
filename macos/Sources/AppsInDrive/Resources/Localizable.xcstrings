@@ -2947,6 +2947,16 @@
         }
       }
     },
+    "Copy the install command" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier la commande d’installation"
+          }
+        }
+      }
+    },
     "Copying the app into an image" : {
       "localizations" : {
         "fr" : {
@@ -3367,6 +3377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "État des disques"
+          }
+        }
+      }
+    },
+    "Drive settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages du disque"
           }
         }
       }
@@ -5513,16 +5533,6 @@
         }
       }
     },
-    "OK" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        }
-      }
-    },
     "On %@" : {
       "localizations" : {
         "fr" : {
@@ -6203,6 +6213,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Actualiser"
+          }
+        }
+      }
+    },
+    "Refresh the list" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiser la liste"
           }
         }
       }

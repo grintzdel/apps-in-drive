@@ -85,3 +85,36 @@ public enum EngineMessage {
     }
   }
 }
+
+public enum ProblemAction: Hashable, Sendable {
+  case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand
+
+  public static let installCommand = "brew install rclone"
+
+  public var title: String {
+    switch self {
+    case .tryAgain: String(localized: "Try again")
+    case .driveSettings: String(localized: "Drive settings")
+    case .checkImage: String(localized: "Check the image")
+    case .fullCheck: String(localized: "Full check…")
+    case .refreshList: String(localized: "Refresh the list")
+    case .copyInstallCommand: String(localized: "Copy the install command")
+    }
+  }
+}
+
+extension EngineMessage {
+  public static func actions(for code: String?) -> [ProblemAction] {
+    switch code {
+    case "drive.unreachable": [.tryAgain, .driveSettings]
+    case "launch.image-not-opened": [.checkImage]
+    case "launch.open-failed": [.tryAgain, .checkImage]
+    case "launch.app-missing", "check.no-checksums": [.fullCheck]
+    case "launch.gone", "move.source-gone", "move.not-listed-yet": [.refreshList]
+    case "setup.rclone-missing": [.copyInstallCommand, .tryAgain]
+    case nil, "drive.busy", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", EngineError.unexpected:
+      [.tryAgain]
+    default: []
+    }
+  }
+}
