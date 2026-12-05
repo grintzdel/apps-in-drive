@@ -301,7 +301,23 @@ fi
 mkdir -p "$APPS_IN_DRIVE_HOME/shadows" "$APPS_IN_DRIVE_HOME/state"
 echo stale >"$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
 touch "$APPS_IN_DRIVE_HOME/state/hello-world.verified"
-"$BIN" pack "$SRC" --band-mb 1 >/dev/null
+LEFTOVER="$APPS_IN_DRIVE_HOME/staging/hello-world"
+mkdir -p "$LEFTOVER.mnt"
+hdiutil create -quiet -size 10m -type SPARSEBUNDLE -fs APFS -volname leftover "$LEFTOVER.sparsebundle"
+hdiutil attach -quiet -nobrowse -noautoopen -mountpoint "$LEFTOVER.mnt" "$LEFTOVER.sparsebundle"
+leftover_mounted() { mount | grep -qF " on $(cd "$APPS_IN_DRIVE_HOME/staging" && pwd -P)/hello-world.mnt ("; }
+check "a leftover image of an earlier move is still mounted" leftover_mounted
+leftover_reported() {
+  local errors
+  errors=$(APPS_IN_DRIVE_STEPS=1 "$BIN" pack "$SRC" --band-mb 1 2>&1 >/dev/null || true)
+  printf '%s\n' "$errors"
+  printf '%s\n' "$errors" | grep -qE '^@error move.leftover name=hello-world bytes=[1-9][0-9]*$'
+}
+check "pack reports what an earlier move left behind and its size" leftover_reported
+check "a pack refused for a leftover leaves it in place" test -d "$LEFTOVER.sparsebundle"
+"$BIN" pack "$SRC" --band-mb 1 --remove-leftover >/dev/null
+check "pack --remove-leftover ejects the leftover image" fails leftover_mounted
+check "pack --remove-leftover deletes the leftover before moving" fails test -e "$LEFTOVER.sparsebundle"
 check "pack drops local writes left by an older image of the same name" fails test -e "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
 check "pack forgets that an older image was verified" fails test -e "$APPS_IN_DRIVE_HOME/state/hello-world.verified"
 check "pack stores the image on the drive" test -f "$(stored_bands)/../Info.plist"

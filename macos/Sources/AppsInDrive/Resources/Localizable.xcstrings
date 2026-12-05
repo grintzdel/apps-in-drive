@@ -2047,6 +2047,16 @@
         }
       }
     },
+    "An earlier move of %@ did not finish and left %@ of temporary files on this Mac. Remove them to move it again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un déplacement précédent de %1$@ n’a pas abouti et a laissé %2$@ de fichiers temporaires sur ce Mac. Supprimez-les pour le déplacer à nouveau."
+          }
+        }
+      }
+    },
     "An earlier try to put the changes of %@ on the drive stopped halfway. The changes it set aside stay on this Mac; the details say where." : {
       "localizations" : {
         "fr" : {
@@ -6435,6 +6445,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer le disque"
+          }
+        }
+      }
+    },
+    "Remove and move" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer et déplacer"
           }
         }
       }

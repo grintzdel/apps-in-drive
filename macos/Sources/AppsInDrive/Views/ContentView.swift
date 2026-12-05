@@ -201,7 +201,7 @@ struct ContentView: View {
   private func actions(for problem: Problem) -> [ProblemAction] {
     EngineMessage.actions(for: problem.code).filter { action in
       switch action {
-      case .tryAgain: problem.retry != nil
+      case .tryAgain, .removeAndMove: problem.retry != nil
       case .checkImage, .fullCheck: problem.app.flatMap { name in drive.apps.first { $0.name == name } } != nil
       default: true
       }
@@ -211,7 +211,7 @@ struct ContentView: View {
   private func perform(_ action: ProblemAction, for problem: Problem) {
     drive.problem = nil
     switch action {
-    case .tryAgain:
+    case .tryAgain, .removeAndMove:
       if let retry = problem.retry { Task { await retry() } }
     case .driveSettings:
       nav.show(.settings)

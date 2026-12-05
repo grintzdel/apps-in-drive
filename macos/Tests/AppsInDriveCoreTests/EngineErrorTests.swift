@@ -126,6 +126,17 @@ import Testing
     #expect(EngineMessage.actions(for: nil) == [.tryAgain])
   }
 
+  @Test func aMoveLeftBehindOffersToRemoveItAndMoveAgain() {
+    #expect(EngineMessage.actions(for: "move.leftover") == [.removeAndMove])
+    #expect(ProblemAction.removeAndMove.title == "Remove and move")
+  }
+
+  @Test func saysHowMuchAnEarlierMoveLeftBehind() {
+    let error = EngineError(stderr: ["@error move.leftover name=goland bytes=6200000000"], status: 1)
+    #expect(error.text(app: "GoLand")
+      == "An earlier move of GoLand did not finish and left \(Bytes.text(6_200_000_000)) of temporary files on this Mac. Remove them to move it again.")
+  }
+
   @Test func eachActionHasATitle() {
     #expect(ProblemAction.tryAgain.title == "Try again")
     #expect(ProblemAction.copyInstallCommand.title == "Copy the install command")
