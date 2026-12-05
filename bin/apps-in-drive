@@ -135,6 +135,7 @@ usage() {
 apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone remote, Cloudflare R2 for example)
 
   apps-in-drive pack <App.app> [--name NAME] [--band-mb N]  packs the app into an image on the drive
+                [--remove-leftover]                         first deletes what an earlier move of it left on this Mac
   apps-in-drive run <name> [--wait] [--evict]               mounts the image and launches the app; --evict frees space when it quits
   apps-in-drive mount <name> [--writable [--discard-shadow]] mounts the image, prints the mount point
   apps-in-drive eject <name> [--force] [--evict]            unmounts the image
@@ -1571,16 +1572,17 @@ cmd_unlock() {
 }
 
 cmd_pack() {
-  local src="" name="" band_mb=8
+  local src="" name="" band_mb=8 remove_leftover=""
   while [ $# -gt 0 ]; do
     case $1 in
       --name) name=$2; shift 2 ;;
       --band-mb) band_mb=$2; shift 2 ;;
+      --remove-leftover) remove_leftover=1; shift ;;
       -*) die "unknown option: $1" ;;
       *) src=$1; shift ;;
     esac
   done
-  [ -n "$src" ] || die "usage: apps-in-drive pack <App.app> [--name NAME] [--band-mb N]"
+  [ -n "$src" ] || die "usage: apps-in-drive pack <App.app> [--name NAME] [--band-mb N] [--remove-leftover]"
   src=${src%/}
   case $src in *.app) ;; *) fail check.not-an-app "$src is not a .app application" ;; esac
   [ -d "$src" ] || fail move.source-gone "$src not found"
@@ -1604,7 +1606,16 @@ cmd_pack() {
   out="$APPS_IN_DRIVE_HOME/staging/$name"
   stage="$APPS_IN_DRIVE_HOME/staging/$name.sparsebundle"
   stage_mnt="$APPS_IN_DRIVE_HOME/staging/$name.mnt"
-  [ ! -e "$stage" ] && [ ! -e "$out" ] || fail move.leftover "a temporary image is already in $APPS_IN_DRIVE_HOME/staging (delete it, then try again)"
+  if [ -e "$stage" ] || [ -e "$out" ]; then
+    if [ -z "$remove_leftover" ]; then
+      fail move.leftover name="$name" bytes="$(($(du -sk "$stage" "$out" 2>/dev/null | awk '{ kb += $1 } END { print kb + 0 }') * 1024))" \
+        "a temporary image is already in $APPS_IN_DRIVE_HOME/staging (delete it or use --remove-leftover, then try again)"
+    fi
+    if is_mounted "$stage_mnt"; then
+      hdi detach -quiet -force "$stage_mnt" || fail move.leftover name="$name" "could not eject the temporary image at $stage_mnt"
+    fi
+    rm -rf "$stage" "$out"
+  fi
   mkdir -p "$APPS_IN_DRIVE_HOME/staging" "$stage_mnt"
 
   step copy
