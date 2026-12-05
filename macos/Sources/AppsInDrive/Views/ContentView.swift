@@ -39,7 +39,7 @@ struct ContentView: View {
 
   private var library: some View {
     NavigationSplitView {
-      List(selection: $nav.pane) {
+      List(selection: $nav.sidebarSelection) {
         Label("Library", systemImage: "square.grid.2x2").tag(Pane.library)
           .badge(attentionCount)
         Label {
