@@ -181,6 +181,23 @@ status_shows_all_bands_local() {
   return 1
 }
 
+stop_first_launch_midway() {
+  local log=$1 slow="$WORK/slow-bin" i
+  mkdir -p "$slow"
+  printf '#!/bin/sh\ncase "$*" in */image/bands/*) sleep 1 ;; esac\nexec /bin/cat "$@"\n' >"$slow/cat"
+  chmod +x "$slow/cat"
+  PATH="$slow:$PATH" APPS_IN_DRIVE_STEPS=1 APPS_IN_DRIVE_PARALLEL=1 \
+    perl -e 'setpgrp(0, 0); exec @ARGV' "$BIN" mount hello-world >/dev/null 2>"$log" &
+  STOPPED_PID=$!
+  for i in $(seq 1 300); do
+    grep -qE '^@progress done=[1-9]' "$log" && break
+    sleep 0.1
+  done
+  kill -TERM -- "-$STOPPED_PID"
+  wait "$STOPPED_PID" 2>/dev/null || true
+  sleep 1
+}
+
 echo "apps-in-drive smoke test, $BACKEND backend ($WORK)"
 check "no variable name runs into a non-ASCII character (bash 3.2 reads it as part of the name)" \
   sh -c '! LC_ALL=C grep -nE "\\\$[A-Za-z_][A-Za-z0-9_]*[^ -~]" "$0"' "$BIN"
@@ -526,6 +543,22 @@ if [ "$BACKEND" = rclone ]; then
   check "a first launch says when the cache cannot hold the whole app" grep -q "only .* fit in the cache" "$WORK/first-launch.log"
   "$BIN" eject hello-world >/dev/null
   "$BIN" set hello-world cache-limit none >/dev/null 2>&1
+
+  "$BIN" evict hello-world >/dev/null 2>&1
+  rm -f "$APPS_IN_DRIVE_HOME/state/hello-world.verified"
+  stop_first_launch_midway "$WORK/stopped-launch.log"
+  check "a stopped first launch leaves nothing running" test -z "$(pgrep -g "$STOPPED_PID" || true)"
+  check "a stopped first launch leaves the app closed" test "$(field 7)" = 0
+  check "a stopped first launch keeps what it downloaded" test "$(cached_bands hello-world)" -gt 0
+  check "a stopped first launch releases the drive" test -z "$(ls "$APPS_IN_DRIVE_HOME/state/users" 2>/dev/null)"
+  first_total=$(awk -F'[ =]' '/^@progress / { t = $5 } END { print t }' "$WORK/stopped-launch.log")
+  MNT=$(APPS_IN_DRIVE_STEPS=1 "$BIN" mount hello-world 2>"$WORK/resumed-launch.log")
+  check "a first launch after a stop opens the app" \
+    cmp -s "$SRC/Contents/Resources/blob.bin" "$MNT/Hello World.app/Contents/Resources/blob.bin"
+  resumed_total=$(awk -F'[ =]' '/^@progress / { t = $5 } END { print t + 0 }' "$WORK/resumed-launch.log")
+  check "a first launch after a stop downloads only what is missing" \
+    sh -c 'echo "first $1, after the stop $2"; test "$2" -lt "$1"' sh "$first_total" "$resumed_total"
+  "$BIN" eject hello-world >/dev/null
   "$BIN" set hello-world cache all >/dev/null
   "$BIN" evict hello-world >/dev/null 2>&1
   "$BIN" stop >/dev/null

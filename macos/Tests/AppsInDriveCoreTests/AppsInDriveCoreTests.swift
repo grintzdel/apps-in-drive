@@ -394,6 +394,36 @@ import Testing
     }
     #expect(try #require(elapsed) < 2)
   }
+
+  @Test func stoppingTheTaskEndsEveryProcessTheEngineStarted() async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("engine-stop-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let script = folder.appendingPathComponent("engine.sh")
+    let pidFile = folder.appendingPathComponent("child.pid")
+    try "sh -c 'sleep 30' &\nprintf '%s\\n' $! >'\(pidFile.path)'\nprintf '@progress done=1 total=2\\n' >&2\nwait\n"
+      .write(to: script, atomically: true, encoding: .utf8)
+    let engine = AppsInDriveEngine(script: script, environment: { [:] })
+    let task = Task {
+      for try await line in engine.lines([]) where line.hasPrefix("@progress") {
+        try await Task.sleep(for: .seconds(30))
+      }
+    }
+    var child: pid_t?
+    for _ in 0..<50 where child == nil {
+      try await Task.sleep(for: .milliseconds(100))
+      child = (try? String(contentsOf: pidFile, encoding: .utf8)).flatMap { pid_t($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    }
+    let pid = try #require(child)
+    task.cancel()
+    var alive = true
+    for _ in 0..<30 where alive {
+      try await Task.sleep(for: .milliseconds(100))
+      alive = kill(pid, 0) == 0
+    }
+    if alive { kill(pid, SIGKILL) }
+    #expect(!alive)
+  }
 }
 
 @Suite(.serialized) struct KeychainMigrationTests {

@@ -93,7 +93,7 @@ public struct AppsInDriveEngine: Sendable {
 
   public func lines(_ arguments: [String]) -> AsyncThrowingStream<String, Error> {
     AsyncThrowingStream { continuation in
-      Task {
+      let task = Task {
         do {
           for try await event in events(arguments) {
             switch event {
@@ -105,6 +105,7 @@ public struct AppsInDriveEngine: Sendable {
           continuation.finish(throwing: error)
         }
       }
+      continuation.onTermination = { _ in task.cancel() }
     }
   }
 
@@ -142,7 +143,9 @@ public struct AppsInDriveEngine: Sendable {
         }
       }
       continuation.onTermination = { reason in
-        if case .cancelled = reason, process.isRunning { process.terminate() }
+        guard case .cancelled = reason, process.isRunning else { return }
+        let pid = process.processIdentifier
+        if getpgid(pid) == pid { kill(-pid, SIGTERM) } else { process.terminate() }
       }
       do {
         try process.run()

@@ -132,6 +132,36 @@ import Testing
     #expect(end.text == "What it reads first is on this Mac (\(Bytes.text(300_000_000))).")
   }
 
+  @Test func aLaunchCanStopOnlyWhileItDownloads() {
+    var download = DownloadProgress()
+    #expect(!LaunchActivity.canStop(nil))
+    download.record(done: 0, total: 100)
+    #expect(LaunchActivity.canStop(download))
+    download.record(done: 100, total: 100)
+    #expect(!LaunchActivity.canStop(download))
+  }
+
+  @Test func saysWhyALaunchCannotStop() {
+    var download = DownloadProgress()
+    download.record(done: 100, total: 100)
+    #expect(LaunchActivity.whyItCannotStop(download) == "macOS checks the app and opens it: this step cannot stop.")
+    #expect(LaunchActivity.whyItCannotStop(nil) == "The image is opening: this step cannot stop.")
+  }
+
+  @Test func saysWhatAStoppedLaunchLeft() {
+    let end = LaunchActivity.stopped(app: "League of Legends", label: "First launch on this Mac (macOS checks the whole app)")
+    #expect(end.title == "First launch of League of Legends stopped")
+    #expect(end.text == "What is downloaded stays on this Mac. Launch it again to go on from there.")
+    #expect(LaunchActivity.stopped(app: "GoLand", label: nil).title == "Opening GoLand stopped")
+  }
+
+  @Test func asksBeforeAStop() {
+    #expect(LaunchActivity.stopQuestion(app: "League of Legends", label: "First launch on this Mac (macOS checks the whole app)")
+      == "Stop the first launch of League of Legends? What is downloaded stays on this Mac. Launch it again to go on from there.")
+    #expect(LaunchActivity.stopQuestion(app: "GoLand", label: nil)
+      == "Stop opening GoLand? What is downloaded stays on this Mac. Launch it again to go on from there.")
+  }
+
   @Test func theToolbarShowsTheShortTimeLeft() {
     #expect(ActivityButtonText.text(seconds: 33 * 60, running: true) == "about 35 min")
     #expect(ActivityButtonText.text(seconds: nil, running: true) == "estimating…")

@@ -897,6 +897,14 @@ cache_records() {
     END { flush() }' {} +
 }
 
+# rclone saves a record's ranges only once it closes the band, which can wait while the drive runs; a band whose cache file is fully allocated is complete.
+cache_complete_files() {
+  local dir
+  dir="$(cache_data_dir "$1")/image/bands"
+  [ -d "$dir" ] || return 0
+  find "$dir" -type f -exec stat -f '%z%t%b%t%N' {} + | awk -F'\t' '$1 > 0 && $2 * 512 >= $1 { sub(/.*\//, "", $3); print $3 }'
+}
+
 cache_atimes() {
   local dir
   dir="$(cache_meta_dir "$1")/image/bands"
@@ -924,7 +932,10 @@ read_since_drive_start() {
 band_states() {
   if uses_rclone; then
     local full
-    full=$(cache_records "$1" | awk -F'\t' '$2 == "full" { print $1 }')
+    full=$(
+      cache_records "$1" | awk -F'\t' '$2 == "full" { print $1 }'
+      cache_complete_files "$1"
+    )
     find "$(bands_dir "$1")" -type f 2>/dev/null | FULL="$full" awk '
         BEGIN { n = split(ENVIRON["FULL"], f, "\n"); for (i = 1; i <= n; i++) ok[f[i]] = 1 }
         { b = $0; sub(/.*\//, "", b); print ((b in ok) ? "local" : "cloud") "\t" $0 }'
