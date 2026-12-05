@@ -40,8 +40,9 @@ struct ContentView: View {
   private var library: some View {
     NavigationSplitView {
       List(selection: $nav.sidebarSelection) {
-        Label("Library", systemImage: "square.grid.2x2").tag(Pane.library)
+        Label("Library", systemImage: "square.grid.2x2")
           .badge(attentionCount)
+          .tag(Pane.library)
         Label {
           HStack {
             Text("Storage")
