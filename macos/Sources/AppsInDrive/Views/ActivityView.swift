@@ -18,7 +18,7 @@ struct RunningTask: Identifiable {
     switch activity {
     case .opening(_, let download, _): download
     case .moving(let progress, _, _): progress.transfer
-    case .working, .relocating: nil
+    case .working, .relocating, .waiting: nil
     }
   }
 
@@ -27,12 +27,13 @@ struct RunningTask: Identifiable {
     case .opening(_, let download, _): download?.fraction
     case .moving(let progress, _, _): progress.fraction
     case .relocating(let progress): progress.fraction
-    case .working: nil
+    case .working, .waiting: nil
     }
   }
 
   @MainActor static func list(_ store: DriveStore) -> [RunningTask] {
     let running = store.activities.compactMap { key, activity -> RunningTask? in
+      if case .waiting = activity { return nil }
       if case .opening(true, let download, _) = activity, !BackgroundDownload.isRunning(download) { return nil }
       let name: String
       if case .moving(_, let appName, _) = activity {
@@ -143,7 +144,7 @@ struct ActivityView: View {
 
   private func content(_ running: [RunningTask]) -> some View {
     VStack(alignment: .leading, spacing: Spacing.l) {
-      if running.isEmpty && store.log.finished.isEmpty {
+      if running.isEmpty && store.waitingTransfers.isEmpty && store.log.finished.isEmpty {
         Text("Nothing is running. Moves, first launches and checks show here while they run, and stay here once they end.")
           .font(.callout).foregroundStyle(Palette.inkMuted).multilineTextAlignment(.center)
           .frame(maxWidth: .infinity).padding(.vertical, Spacing.xl)
@@ -161,6 +162,13 @@ struct ActivityView: View {
               onStopWork: { store.stopWork(task.id) },
               onStop: { task.paused ? store.stopPausedLaunch(task.id) : store.stopLaunch(task.id, pause: false) },
               onResume: { store.resumeLaunch(task.id) })
+          }
+        }
+      }
+      if !store.waitingTransfers.isEmpty {
+        section(String(localized: "Waiting")) {
+          ForEach(store.waitingTransfers, id: \.key) { item in
+            WaitingCard(title: item.title) { store.removeWaiting(item.key) }
           }
         }
       }
@@ -192,6 +200,30 @@ struct ActivityView: View {
   }
 }
 
+struct WaitingCard: View {
+  let title: String
+  let onRemove: () -> Void
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline) {
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        Text(title).font(.headline)
+        Text(TransferQueue.waitingText).font(.callout).foregroundStyle(Palette.inkMuted)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Spacer()
+      Button(action: onRemove) { Image(systemName: "xmark.circle.fill") }
+        .buttonStyle(.borderless).controlSize(.small)
+        .help(String(localized: "Remove from the list"))
+        .accessibilityLabel(String(localized: "Remove \(title) from the list"))
+    }
+    .padding(.horizontal, Spacing.m)
+    .padding(.vertical, Spacing.s + 2)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .overlay(RoundedRectangle(cornerRadius: Radius.l).stroke(Palette.line))
+  }
+}
+
 struct RunningCard: View {
   let task: RunningTask
   var canStop = false
@@ -213,6 +245,8 @@ struct RunningCard: View {
         background(download)
       case .opening(_, let download, let label):
         opening(download: download, label: label)
+      case .waiting(let title, _):
+        Text(title).font(.headline)
       case .working(let label, let detail):
         HStack(alignment: .firstTextBaseline) {
           Text(label.hasSuffix("…") ? String(label.dropLast()) : label).font(.headline)

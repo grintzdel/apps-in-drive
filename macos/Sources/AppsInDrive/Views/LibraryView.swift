@@ -23,6 +23,11 @@ struct LibraryView: View {
 
   private var busy: Set<String> { drive.busyNames }
 
+  private func waitingMove(_ appName: String) -> String? {
+    for case .waiting(let title, let name) in drive.activities.values where name == appName { return title }
+    return nil
+  }
+
   private var items: [LibraryApp] { actions.items }
 
   private var itemsOnDrive: [LibraryApp] {
@@ -203,6 +208,12 @@ struct LibraryView: View {
       HStack(alignment: .top, spacing: Spacing.m) {
         AppIcon(image: item.installed.map { NSWorkspace.shared.icon(forFile: $0.url.path) })
         StepProgress(StepProgressModel(progress: progress, appName: item.name), detail: detail)
+      }
+      .padding(.vertical, Spacing.s)
+    } else if item.place == .moving, let waiting = waitingMove(item.name) {
+      HStack(alignment: .top, spacing: Spacing.m) {
+        AppIcon(image: item.installed.map { NSWorkspace.shared.icon(forFile: $0.url.path) })
+        WaitingLine(title: waiting)
       }
       .padding(.vertical, Spacing.s)
     } else if let copy = item.drive {

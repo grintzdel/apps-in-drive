@@ -75,6 +75,7 @@ struct DriveAppRow: View {
         }
         if case .working(let label, let detail) = activity { ActivityLine(label: label, detail: detail) }
         if case .relocating(let progress) = activity { StepProgress(StepProgressModel(move: progress)) }
+        if case .waiting(let title, _) = activity { WaitingLine(title: title) }
         if case .opening(false, let download?, let label) = activity { DownloadLine(download: download, label: label) }
         if case .opening(true, let download?, _) = activity, BackgroundDownload.isRunning(download) {
           DownloadLine(download: download, label: BackgroundDownload.title(app: app.displayName))
@@ -174,6 +175,18 @@ struct DriveAppRow: View {
     .disabled(disabledReason != nil)
     .accessibilityLabel(button.spokenTitle)
     .accessibilityHint(disabledReason ?? "")
+  }
+}
+
+struct WaitingLine: View {
+  let title: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      Text(title).font(.callout)
+      Label(TransferQueue.rowText, systemImage: "clock").font(.callout).foregroundStyle(Palette.inkMuted)
+    }
+    .accessibilityElement(children: .combine)
   }
 }
 

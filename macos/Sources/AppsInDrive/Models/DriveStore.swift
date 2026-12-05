@@ -17,6 +17,7 @@ enum Activity: Equatable {
   case moving(MoveProgress, appName: String, detail: String?)
   case working(label: String, detail: String?)
   case relocating(DriveMoveProgress)
+  case waiting(title: String, appName: String)
 }
 
 struct PausedLaunch {
@@ -46,7 +47,16 @@ final class DriveStore {
   private(set) var checkingHealth = false
   private(set) var settings: DriveSettings = .empty
   private(set) var hasKeys = false
-  private(set) var activities: [String: Activity] = [:] { didSet { updateSleepGuard() } }
+  private(set) var activities: [String: Activity] = [:] {
+    didSet {
+      updateSleepGuard()
+      scheduleNextTransfer()
+    }
+  }
+  private var transferQueue = TransferQueue()
+  private var queuedStarts: [String: @MainActor () -> Void] = [:]
+  private var transferWork: Set<String> = []
+  private var startingNext = false
   private(set) var startedAt: [String: Date] = [:]
   private(set) var pausedLaunches: [String: PausedLaunch] = [:]
   private var launchTasks: [String: Task<Void, Never>] = [:]
@@ -112,7 +122,7 @@ final class DriveStore {
       case .relocating(let progress): RunningWrite(appName: progress.appName, kind: .relocate)
       case .working:
         writeKinds[key].map { RunningWrite(appName: apps.first { $0.name == key }?.displayName ?? key, kind: $0) }
-      case .opening: nil
+      case .opening, .waiting: nil
       }
     }
   }
@@ -123,7 +133,13 @@ final class DriveStore {
   var busyNames: Set<String> { Set(activities.keys.filter { !$0.hasPrefix("move:") }) }
   var movingAppNames: Set<String> {
     var names = Set<String>()
-    for case .moving(_, let appName, _) in activities.values { names.insert(appName) }
+    for (key, activity) in activities {
+      switch activity {
+      case .moving(_, let appName, _): names.insert(appName)
+      case .waiting(_, let appName) where key.hasPrefix("move:"): names.insert(appName)
+      default: break
+      }
+    }
     return names
   }
   var driveKB: Int64 { apps.reduce(0) { $0 + $1.driveKB + ($1.previousVersionKB ?? 0) } }
@@ -400,6 +416,15 @@ final class DriveStore {
   }
 
   func setKeepsWholeApp(_ keep: Bool, for app: DriveApp) {
+    guard keep else { return startKeepsWholeApp(false, for: app) }
+    guard activities[app.name] == nil else { return }
+    runOrQueue(app.name, title: String(localized: "Keeping \(app.displayName) whole on this Mac"), appName: app.displayName) {
+      self.transferWork.insert(app.name)
+      self.startKeepsWholeApp(true, for: app)
+    }
+  }
+
+  private func startKeepsWholeApp(_ keep: Bool, for app: DriveApp) {
     let label = keep ? String(localized: "Keeping \(app.displayName) whole on this Mac…") : String(localized: "Keeping only what \(app.displayName) reads…")
     perform(app, label: label,
       done: keep ? String(localized: "\(app.displayName) is kept whole on this Mac") : String(localized: "\(app.displayName) keeps only what it reads"),
@@ -494,6 +519,17 @@ final class DriveStore {
       error = String(localized: "Not enough free space: \(Bytes.text(sizeBytes + 1_000_000_000)) is needed while the image is prepared.")
       return
     }
+    runOrQueue(key, title: String(localized: "Moving \(app.name) to the drive"), appName: app.name) {
+      self.startMove(
+        app, key: key, image: image, sizeBytes: sizeBytes, name: name, launcher: launcher, target: target,
+        removingLeftover: removingLeftover)
+    }
+  }
+
+  private func startMove(
+    _ app: InstalledApp, key: String, image: URL, sizeBytes: Int64, name: String, launcher: URL?, target: String,
+    removingLeftover: Bool
+  ) {
     saveIcon(NSWorkspace.shared.icon(forFile: app.url.path), name: name)
     var progress = MoveProgress()
     rowProblems[Self.rowID(installed: app.url)] = nil
@@ -552,7 +588,11 @@ final class DriveStore {
   }
 
   func relocate(_ app: DriveApp, to target: String) {
-    Task { await relocation(of: app, to: target) }
+    guard activities[app.name] == nil else { return }
+    let to = drives.first { $0.id == target }?.displayName ?? target
+    runOrQueue(app.name, title: String(localized: "Moving \(app.displayName) to \(to)"), appName: app.displayName) {
+      Task { await self.relocation(of: app, to: target) }
+    }
   }
 
   @discardableResult private func relocation(of app: DriveApp, to target: String) async -> Bool {
@@ -870,6 +910,7 @@ final class DriveStore {
       }
       writeKinds[key] = nil
       stoppableWork.remove(key)
+      transferWork.remove(key)
       workTasks[key] = nil
       activities[key] = nil
       await Task { await self.refresh() }.value
@@ -895,6 +936,51 @@ final class DriveStore {
     case .opening(_, let download, _): BackgroundDownload.isRunning(download)
     case .moving, .relocating: true
     case .working: writeKinds[key] != nil || stoppableWork.contains(key)
+    case .waiting: false
+    }
+  }
+
+  private var transferRunning: Bool {
+    activities.contains { key, activity in
+      switch activity {
+      case .moving, .relocating: true
+      case .opening(false, let download, _): BackgroundDownload.isRunning(download)
+      case .working: transferWork.contains(key)
+      case .opening, .waiting: false
+      }
+    }
+  }
+
+  private func runOrQueue(_ key: String, title: String, appName: String, _ start: @escaping @MainActor () -> Void) {
+    guard transferQueue.mustWait(busy: transferRunning) else { return start() }
+    transferQueue.add(key)
+    queuedStarts[key] = start
+    startedAt[key] = Date()
+    activities[key] = .waiting(title: title, appName: appName)
+  }
+
+  var waitingTransfers: [(key: String, title: String)] {
+    transferQueue.order.compactMap { key in
+      if case .waiting(let title, _)? = activities[key] { (key, title) } else { nil }
+    }
+  }
+
+  func removeWaiting(_ key: String) {
+    transferQueue.remove(key)
+    queuedStarts[key] = nil
+    if case .waiting? = activities[key] { activities[key] = nil }
+  }
+
+  private func scheduleNextTransfer() {
+    guard !startingNext, !transferQueue.order.isEmpty, !transferRunning else { return }
+    startingNext = true
+    Task {
+      startingNext = false
+      guard let key = transferQueue.next(busy: transferRunning), let start = queuedStarts.removeValue(forKey: key) else {
+        return
+      }
+      activities[key] = nil
+      start()
     }
   }
 
