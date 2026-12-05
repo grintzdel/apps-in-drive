@@ -46,6 +46,8 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
   unmounted once the app and its launcher quit. The **…** menu has the other actions: check the image, update the app,
   roll it back to the version before its last update, eject, free up space, keep the whole app on this Mac, and choose
   another app to open it (the Riot Client for League of Legends).
+- Opening that other app yourself (the Riot Client from the Dock) mounts the app it opens while Apps in Drive runs, and
+  unmounts it once both quit.
 - The menu bar icon launches any app on the drive.
 
 ## How it works
@@ -262,6 +264,7 @@ bin/apps-in-drive check --speed                    # same, and times an 8 MB upl
 bin/apps-in-drive pack ~/Applications/GoLand.app   # creates the image on the drive (the original is not touched)
 bin/apps-in-drive run goland                       # mounts the image and launches the app
 bin/apps-in-drive run goland --wait                # same, then unmounts once the app and its launcher quit
+bin/apps-in-drive run lol --attach                 # the launcher is already open: mounts, unmounts once both quit
 bin/apps-in-drive run goland --update              # update session: the app updates itself into the image
 bin/apps-in-drive rollback goland                  # back to the version before the last update (again: undo it)
 bin/apps-in-drive keep-changes lol                 # put what the launcher patched on this Mac on the drive
@@ -285,7 +288,8 @@ bin/apps-in-drive link lol "/Applications/League of Legends.app"   # link to the
 bin/apps-in-drive set lol launch "/Applications/Riot Client.app"   # open the launcher instead of the app
 ```
 
-The link leads nowhere while the image is not mounted: launch the app with `apps-in-drive run` or from the app.
+The link leads nowhere while the image is not mounted: launch the app with `apps-in-drive run` or from the app. While
+the app runs, it also mounts the image when the launcher is opened directly (`apps-in-drive run lol --attach`).
 
 Other commands:
 

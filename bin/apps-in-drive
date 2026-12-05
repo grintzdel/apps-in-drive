@@ -137,6 +137,7 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
   apps-in-drive pack <App.app> [--name NAME] [--band-mb N]  packs the app into an image on the drive
                 [--remove-leftover]                         first deletes what an earlier move of it left on this Mac
   apps-in-drive run <name> [--wait] [--evict]               mounts the image and launches the app; --evict frees space when it quits
+  apps-in-drive run <name> --attach                         its launcher is already open: mounts the image, waits for both to quit
   apps-in-drive mount <name> [--writable [--discard-shadow]] mounts the image, prints the mount point
   apps-in-drive eject <name> [--force] [--evict] [--wait]   unmounts the image; --wait waits for the apps that still use it to quit
   apps-in-drive link <name> <path>                          puts a link to the app where other software expects it
@@ -1866,10 +1867,11 @@ cmd_eject() {
 }
 
 cmd_run() {
-  local name="" wait=0 evict="" update=0
+  local name="" wait=0 evict="" update=0 attach=0
   while [ $# -gt 0 ]; do
     case $1 in
       --wait) wait=1; shift ;;
+      --attach) wait=1; attach=1; shift ;;
       --evict) wait=1; evict=--evict; shift ;;
       --update) wait=1; update=1; shift ;;
       -*) die "unknown option: $1" ;;
@@ -1885,6 +1887,7 @@ cmd_run() {
     mnt=$(cmd_mount "$name" --writable --discard-shadow)
   else
     is_mounted "$(mount_point "$name")" && fresh=0
+    if [ "$attach" = 1 ] && [ "$fresh" = 0 ]; then return 0; fi
     [ "$wait" = 0 ] || DEFER_AFTER_LAUNCH=1
     SESSION_START=$(now_s)
     mnt=$(cmd_mount "$name")
@@ -1897,26 +1900,35 @@ cmd_run() {
     [ -L "$target" ] && [ "$(readlink "$target")" = "$app" ] || target=""
   fi
   [ -n "$target" ] || target=$app
-  info "Image mounted in $((SECONDS - start)) s, launching $(basename "$target")…"
+  if [ "$attach" = 1 ]; then
+    info "Image mounted in $((SECONDS - start)) s, $(basename "$target") is already open"
+  else
+    info "Image mounted in $((SECONDS - start)) s, launching $(basename "$target")…"
+  fi
   step open
   if [ "$wait" = 0 ]; then
     "$APPS_IN_DRIVE_OPEN" "$target" || fail launch.open-failed name="$name" "macOS could not open $target"
     [ "$fresh" = 0 ] || note_launch "$name"
     return 0
   fi
-  local opener
-  "$APPS_IN_DRIVE_OPEN" -W "$target" &
-  opener=$!
-  trap "kill $opener 2>/dev/null; exit 130" INT TERM
-  local started=0
-  if wait_for_start "$target" "$opener"; then
+  local opener started=0
+  if [ "$attach" = 1 ]; then
     started=1
-    if [ "$fresh" = 1 ]; then
-      note_launch "$name"
-      start_launch_watch "$name"
+    note_launch "$name"
+    start_launch_watch "$name"
+  else
+    "$APPS_IN_DRIVE_OPEN" -W "$target" &
+    opener=$!
+    trap "kill $opener 2>/dev/null; exit 130" INT TERM
+    if wait_for_start "$target" "$opener"; then
+      started=1
+      if [ "$fresh" = 1 ]; then
+        note_launch "$name"
+        start_launch_watch "$name"
+      fi
     fi
+    wait "$opener"
   fi
-  wait "$opener"
   trap "exit 130" INT TERM
   [ "$started" = 0 ] || wait_while_running "$(session_roots "$name" "$target" "$mnt" "$app")"
   trap - INT TERM
