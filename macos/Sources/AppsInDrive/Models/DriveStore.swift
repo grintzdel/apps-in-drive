@@ -19,6 +19,13 @@ enum Activity: Equatable {
   case relocating(DriveMoveProgress)
 }
 
+struct PausedLaunch {
+  let app: DriveApp
+  let download: DownloadProgress?
+  let label: String?
+  let startedAt: Date
+}
+
 struct StalledMove: Equatable {
   let target: String
   let progress: DriveMoveProgress
@@ -41,6 +48,9 @@ final class DriveStore {
   private(set) var hasKeys = false
   private(set) var activities: [String: Activity] = [:]
   private(set) var startedAt: [String: Date] = [:]
+  private(set) var pausedLaunches: [String: PausedLaunch] = [:]
+  private var launchTasks: [String: Task<Void, Never>] = [:]
+  private var stopRequests: [String: Bool] = [:]
   private(set) var log: ActivityLog
   var showsActivity = false
   private(set) var hasLoaded = false
@@ -185,8 +195,9 @@ final class DriveStore {
 
   func launch(_ app: DriveApp) {
     guard activities[app.name] == nil else { return }
+    pausedLaunches[app.name] = nil
     start(app.name, .opening(isOpen: false, download: nil, label: nil))
-    Task {
+    launchTasks[app.name] = Task {
       var download = DownloadProgress()
       var label: String?
       var opened = false
@@ -204,17 +215,54 @@ final class DriveStore {
             activities[app.name] = .opening(isOpen: false, download: download, label: label)
           }
         }
-      } catch {
+      } catch where stopRequests[app.name] == nil {
         let retry: (@MainActor () async -> Void)? = opened ? nil : { self.launch(app) }
         report(error, app: app, retry: retry)
         finish(app.name, app: app.displayName, appID: app.name,
           title: opened ? String(localized: "Ejecting \(app.displayName) after it quit stopped") : String(localized: "Opening \(app.displayName) stopped"),
           text: describe(error, app: app.displayName), outcome: .failed, details: details(error), retry: retry)
+      } catch {}
+      if let pause = stopRequests.removeValue(forKey: app.name) {
+        if pause {
+          pausedLaunches[app.name] = PausedLaunch(
+            app: app, download: download.totalBytes > 0 ? download : nil, label: label,
+            startedAt: startedAt[app.name] ?? Date())
+        } else {
+          let end = LaunchActivity.stopped(app: app.displayName, label: label)
+          finish(app.name, app: app.displayName, appID: app.name, title: end.title, text: end.text, outcome: .stopped,
+            retry: { self.launch(app) })
+        }
       }
       startedAt[app.name] = nil
       activities[app.name] = nil
-      await refresh()
+      launchTasks[app.name] = nil
+      // A pause or a stop cancels this task, and a refresh inside it would be cancelled with it.
+      await Task { await self.refresh() }.value
     }
+  }
+
+  func canStopLaunch(_ name: String) -> Bool {
+    guard launchTasks[name] != nil, case .opening(false, let download, _)? = activities[name] else { return false }
+    return LaunchActivity.canStop(download)
+  }
+
+  func stopLaunch(_ name: String, pause: Bool) {
+    guard canStopLaunch(name), let task = launchTasks[name] else { return }
+    stopRequests[name] = pause
+    task.cancel()
+  }
+
+  func resumeLaunch(_ name: String) {
+    guard let paused = pausedLaunches[name] else { return }
+    launch(paused.app)
+  }
+
+  func stopPausedLaunch(_ name: String) {
+    guard let paused = pausedLaunches.removeValue(forKey: name) else { return }
+    let end = LaunchActivity.stopped(app: paused.app.displayName, label: paused.label)
+    startedAt[name] = paused.startedAt
+    finish(name, app: paused.app.displayName, appID: name, title: end.title, text: end.text, outcome: .stopped,
+      retry: { self.launch(paused.app) })
   }
 
   func verify(_ app: DriveApp, installedCopy: URL?, deep: Bool = false) {

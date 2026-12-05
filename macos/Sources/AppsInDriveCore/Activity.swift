@@ -130,6 +130,30 @@ public enum LaunchActivity {
   }
 
   public static func isFirstLaunch(_ label: String?) -> Bool { label?.hasPrefix("First launch") ?? false }
+
+  public static func canStop(_ download: DownloadProgress?) -> Bool {
+    guard let download else { return false }
+    return download.doneBytes < download.totalBytes
+  }
+
+  public static func whyItCannotStop(_ download: DownloadProgress?) -> String {
+    download == nil
+      ? String(localized: "The image is opening: this step cannot stop.")
+      : String(localized: "macOS checks the app and opens it: this step cannot stop.")
+  }
+
+  public static func stopQuestion(app: String, label: String?) -> String {
+    isFirstLaunch(label)
+      ? String(localized: "Stop the first launch of \(app)? What is downloaded stays on this Mac. Launch it again to go on from there.")
+      : String(localized: "Stop opening \(app)? What is downloaded stays on this Mac. Launch it again to go on from there.")
+  }
+
+  public static func stopped(app: String, label: String?) -> (title: String, text: String) {
+    (
+      isFirstLaunch(label) ? String(localized: "First launch of \(app) stopped") : String(localized: "Opening \(app) stopped"),
+      String(localized: "What is downloaded stays on this Mac. Launch it again to go on from there.")
+    )
+  }
 }
 
 public enum ActivityButtonText {

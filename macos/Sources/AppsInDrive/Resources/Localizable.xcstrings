@@ -1561,6 +1561,16 @@
         }
       }
     },
+    "%lld percent, paused" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pour cent, en pause"
+          }
+        }
+      }
+    },
     "%lld s" : {
       "localizations" : {
         "fr" : {
@@ -3779,6 +3789,16 @@
         }
       }
     },
+    "First launch of %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premier lancement de %@ arrêté"
+          }
+        }
+      }
+    },
     "First launch: downloads the app for the macOS check" : {
       "localizations" : {
         "fr" : {
@@ -4041,6 +4061,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plein, c’est normal : le cache fait de la place en supprimant ce qui a été lu il y a le plus longtemps."
+          }
+        }
+      }
+    },
+    "Go on from what is downloaded" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre à partir de ce qui est téléchargé"
           }
         }
       }
@@ -4345,6 +4375,26 @@
         }
       }
     },
+    "Keep going" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer"
+          }
+        }
+      }
+    },
+    "Keep it paused" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisser en pause"
+          }
+        }
+      }
+    },
     "Keep on this Mac" : {
       "localizations" : {
         "fr" : {
@@ -4567,6 +4617,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir %@"
+          }
+        }
+      }
+    },
+    "Launch %@ again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relancer %@"
+          }
+        }
+      }
+    },
+    "Launch again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relancer"
           }
         }
       }
@@ -6033,6 +6103,36 @@
         }
       }
     },
+    "Pause %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre %@ en pause"
+          }
+        }
+      }
+    },
+    "Pause: what is downloaded stays" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause : ce qui est téléchargé reste"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause"
+          }
+        }
+      }
+    },
     "Per month" : {
       "localizations" : {
         "fr" : {
@@ -6669,6 +6769,16 @@
         }
       }
     },
+    "Resume %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre %@"
+          }
+        }
+      }
+    },
     "Roll %@ back to its previous version?" : {
       "localizations" : {
         "fr" : {
@@ -7287,6 +7397,56 @@
         }
       }
     },
+    "Stop" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter"
+          }
+        }
+      }
+    },
+    "Stop %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter %@"
+          }
+        }
+      }
+    },
+    "Stop opening %@? What is downloaded stays on this Mac. Launch it again to go on from there." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l’ouverture de %@ ? Ce qui est téléchargé reste sur ce Mac. Relancez-le pour reprendre à partir de là."
+          }
+        }
+      }
+    },
+    "Stop the first launch of %@? What is downloaded stays on this Mac. Launch it again to go on from there." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter le premier lancement de %@ ? Ce qui est téléchargé reste sur ce Mac. Relancez-le pour reprendre à partir de là."
+          }
+        }
+      }
+    },
+    "Stop: what is downloaded stays" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter : ce qui est téléchargé reste"
+          }
+        }
+      }
+    },
     "Stopped" : {
       "localizations" : {
         "fr" : {
@@ -7791,6 +7951,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le dossier %@ existe"
+          }
+        }
+      }
+    },
+    "The image is opening: this step cannot stop." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’image s’ouvre : cette étape ne peut pas s’arrêter."
           }
         }
       }
@@ -8533,6 +8703,16 @@
         }
       }
     },
+    "What is downloaded stays on this Mac. Launch it again to go on from there." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui est téléchargé reste sur ce Mac. Relancez-le pour reprendre à partir de là."
+          }
+        }
+      }
+    },
     "What it covers" : {
       "localizations" : {
         "fr" : {
@@ -9233,6 +9413,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS vérifie l’app et l’ouvre"
+          }
+        }
+      }
+    },
+    "macOS checks the app and opens it: this step cannot stop." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS vérifie l’app et l’ouvre : cette étape ne peut pas s’arrêter."
           }
         }
       }

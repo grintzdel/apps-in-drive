@@ -7,6 +7,7 @@ struct RunningTask: Identifiable {
   let appName: String
   let activity: Activity
   let startedAt: Date
+  var paused = false
 
   var download: DownloadProgress? {
     switch activity {
@@ -26,7 +27,7 @@ struct RunningTask: Identifiable {
   }
 
   @MainActor static func list(_ store: DriveStore) -> [RunningTask] {
-    store.activities.compactMap { key, activity in
+    let running = store.activities.compactMap { key, activity -> RunningTask? in
       if case .opening(true, _, _) = activity { return nil }
       let name: String
       if case .moving(_, let appName, _) = activity {
@@ -36,11 +37,17 @@ struct RunningTask: Identifiable {
       }
       return RunningTask(id: key, appName: name, activity: activity, startedAt: store.startedAt[key] ?? .distantPast)
     }
-    .sorted { $0.startedAt < $1.startedAt }
+    let paused = store.pausedLaunches.map { key, launch in
+      RunningTask(
+        id: key, appName: launch.app.displayName,
+        activity: .opening(isOpen: false, download: launch.download, label: launch.label), startedAt: launch.startedAt,
+        paused: true)
+    }
+    return (running + paused).sorted { $0.startedAt < $1.startedAt }
   }
 
   static func lead(_ tasks: [RunningTask]) -> RunningTask? {
-    tasks.max { ($0.download?.secondsLeft ?? -1) < ($1.download?.secondsLeft ?? -1) }
+    tasks.filter { !$0.paused }.max { ($0.download?.secondsLeft ?? -1) < ($1.download?.secondsLeft ?? -1) }
   }
 }
 
@@ -106,6 +113,7 @@ struct ActivityView: View {
   let store: DriveStore
   let onShow: (String) -> Void
   @State private var openDetails: Set<UUID> = []
+  @State private var contentHeight: CGFloat = 120
 
   var body: some View {
     let running = RunningTask.list(store)
@@ -120,13 +128,12 @@ struct ActivityView: View {
       .padding(.horizontal, Spacing.l)
       .padding(.vertical, Spacing.m)
       Divider()
-      ViewThatFits(in: .vertical) {
-        content(running)
-        ScrollView { content(running) }
+      ScrollView {
+        content(running).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
       }
+      .frame(height: min(contentHeight, 500))
     }
     .frame(width: 420)
-    .frame(maxHeight: 560)
   }
 
   private func content(_ running: [RunningTask]) -> some View {
@@ -138,7 +145,13 @@ struct ActivityView: View {
       }
       if !running.isEmpty {
         section(String(localized: "In progress")) {
-          ForEach(running) { RunningCard(task: $0) }
+          ForEach(running) { task in
+            RunningCard(
+              task: task, canStop: store.canStopLaunch(task.id),
+              onPause: { store.stopLaunch(task.id, pause: true) },
+              onStop: { task.paused ? store.stopPausedLaunch(task.id) : store.stopLaunch(task.id, pause: false) },
+              onResume: { store.resumeLaunch(task.id) })
+          }
         }
       }
       if !store.log.finished.isEmpty {
@@ -171,6 +184,11 @@ struct ActivityView: View {
 
 struct RunningCard: View {
   let task: RunningTask
+  var canStop = false
+  var onPause: () -> Void = {}
+  var onStop: () -> Void = {}
+  var onResume: () -> Void = {}
+  @State private var confirmsStop = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.s) {
@@ -199,14 +217,26 @@ struct RunningCard: View {
   @ViewBuilder private func opening(download: DownloadProgress?, label: String?) -> some View {
     let first = LaunchActivity.isFirstLaunch(label)
     let downloaded = download.map { $0.totalBytes > 0 && $0.doneBytes >= $0.totalBytes } ?? false
-    Text(LaunchActivity.title(app: task.appName, label: label)).font(.headline)
-    if first {
+    HStack(alignment: .firstTextBaseline) {
+      Text(LaunchActivity.title(app: task.appName, label: label)).font(.headline)
+      Spacer()
+      launchControls(download: download)
+    }
+    if confirmsStop {
+      stopQuestion(label: label)
+    } else if task.paused {
+      Text("Paused").font(.callout).foregroundStyle(Palette.inkMuted)
+    } else if first {
       Text("Step \(downloaded ? 2 : 1) of 2 · \(downloaded ? String(localized: "macOS checks the app and opens it") : String(localized: "Downloading the whole app"))")
         .font(.callout).foregroundStyle(Palette.inkMuted)
     } else if let label {
       Text(label).font(.callout).foregroundStyle(Palette.inkMuted)
     }
-    if let download, let fraction = download.fraction, !downloaded {
+    if task.paused {
+      if let fraction = download?.fraction {
+        ProgressView(value: fraction).accessibilityValue("\(Int(fraction * 100)) percent, paused")
+      }
+    } else if let download, let fraction = download.fraction, !downloaded {
       ProgressView(value: fraction)
         .accessibilityValue("\(Int(fraction * 100)) percent, \(TimeLeft.long(seconds: download.secondsLeft))")
       HStack {
@@ -217,9 +247,47 @@ struct RunningCard: View {
     } else {
       ProgressView().progressViewStyle(.linear)
     }
-    if first {
+    if first && !task.paused {
       Text("macOS reads every part of an app the first time it opens on a Mac, so all of it downloads before it opens. Later launches download only what the app reads.")
         .font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  @ViewBuilder private func launchControls(download: DownloadProgress?) -> some View {
+    let why = LaunchActivity.whyItCannotStop(download)
+    HStack(spacing: Spacing.xs) {
+      if task.paused {
+        Button(action: onResume) { Image(systemName: "play.fill") }
+          .help(String(localized: "Go on from what is downloaded"))
+          .accessibilityLabel(String(localized: "Resume \(task.appName)"))
+      } else {
+        Button(action: onPause) { Image(systemName: "pause.fill") }
+          .disabled(!canStop)
+          .help(canStop ? String(localized: "Pause: what is downloaded stays") : why)
+          .accessibilityLabel(String(localized: "Pause \(task.appName)"))
+      }
+      Button { confirmsStop = true } label: { Image(systemName: "stop.fill") }
+        .disabled(!(canStop || task.paused) || confirmsStop)
+        .help(canStop || task.paused ? String(localized: "Stop: what is downloaded stays") : why)
+        .accessibilityLabel(String(localized: "Stop \(task.appName)"))
+    }
+    .buttonStyle(.borderless)
+    .controlSize(.small)
+  }
+
+  @ViewBuilder private func stopQuestion(label: String?) -> some View {
+    VStack(alignment: .leading, spacing: Spacing.s) {
+      Text(LaunchActivity.stopQuestion(app: task.appName, label: label))
+        .font(.callout).fixedSize(horizontal: false, vertical: true)
+      HStack(spacing: Spacing.s) {
+        Button("Stop", role: .destructive) {
+          confirmsStop = false
+          onStop()
+        }
+        Button(task.paused ? String(localized: "Keep it paused") : String(localized: "Keep going")) { confirmsStop = false }
+          .keyboardShortcut(.cancelAction)
+      }
+      .buttonStyle(.bordered).controlSize(.small)
     }
   }
 
@@ -253,6 +321,10 @@ struct FinishedRow: View {
           }
           if task.outcome == .failed && canRetry {
             Button(action: onRetry) { Label("Try again", systemImage: "arrow.clockwise") }
+          }
+          if task.outcome == .stopped && canRetry {
+            Button(action: onRetry) { Label("Launch again", systemImage: "play") }
+              .accessibilityLabel(String(localized: "Launch \(task.appName) again"))
           }
           if task.details != nil {
             Button(action: onToggleDetails) {
