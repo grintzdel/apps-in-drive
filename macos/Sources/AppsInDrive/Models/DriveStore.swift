@@ -235,6 +235,7 @@ final class DriveStore {
     start(app.name, .opening(isOpen: false, download: nil, label: nil))
     launchTasks[app.name] = Task {
       var download = DownloadProgress()
+      var background = DownloadProgress()
       var label: String?
       var opened = false
       do {
@@ -248,6 +249,8 @@ final class DriveStore {
           } else if let waiting = WaitingForApp(line: line) {
             startedAt[app.name] = startedAt[app.name] ?? Date()
             wait(for: waiting, key: app.name, app: app.displayName)
+          } else if opened, background.read(line, tag: BackgroundDownload.tag) {
+            activities[app.name] = .opening(isOpen: true, download: background, label: nil)
           } else if let found = DownloadProgress.label(in: line) {
             label = found
           } else if download.read(line) {

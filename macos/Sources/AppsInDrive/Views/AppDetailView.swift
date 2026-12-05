@@ -124,6 +124,8 @@ struct AppDetailView: View {
         case .working(let label, let detail)?: ActivityLine(label: label, detail: detail).frame(maxWidth: 420)
         case .relocating(let progress)?: StepProgress(StepProgressModel(move: progress)).frame(maxWidth: 420)
         case .opening(false, let download?, let label)?: DownloadLine(download: download, label: label).frame(maxWidth: 420)
+        case .opening(true, let download?, _)? where BackgroundDownload.isRunning(download):
+          DownloadLine(download: download, label: BackgroundDownload.title(app: app.displayName)).frame(maxWidth: 420)
         default: EmptyView()
         }
       }

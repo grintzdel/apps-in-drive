@@ -978,16 +978,10 @@ hydrate_with_progress() {
   list=$(mktemp "${TMPDIR:-/tmp}/apps-in-drive-hydrate.XXXXXX")
   sizes="$list.sizes"
   cat >"$list"
-  tr '\n' '\0' <"$list" | xargs -0 stat -f '%z%t%N' >"$sizes"
+  band_sizes <"$list" >"$sizes"
   tr '\n' '\0' <"$list" |
     xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" sh -c 'cat -- "$@" >/dev/null && printf "%s\n" "$@"' sh |
-    awk -v sizes="$sizes" '
-      BEGIN {
-        while ((getline l < sizes) > 0) { i = index(l, "\t"); n = substr(l, 1, i - 1) + 0; size[substr(l, i + 1)] = n; total += n }
-        report(0)
-      }
-      total > 0 { done += size[$0]; pct = int(done * 100 / total); if (pct != last) report(pct) }
-      function report(p) { last = p; printf "@progress done=%d total=%d\n", done, total > "/dev/stderr"; fflush("/dev/stderr") }'
+    progress_lines "$sizes" progress
   rm -f "$list" "$sizes"
 }
 
@@ -1034,6 +1028,23 @@ bands_not_in() { awk 'FNR == NR { skip[$0] = 1; next } { b = $0; sub(/.*\//, "",
 band_names() { LC_ALL=C grep -xE '[0-9a-f]+' || true; }
 
 watch_stop() { printf '%s.stop' "$(watcher_record "$1")"; }
+watch_progress() { printf '%s.progress' "$(watcher_record "$1")"; }
+
+band_sizes() { tr '\n' '\0' | xargs -0 stat -f '%z%t%N' 2>/dev/null || true; }
+
+progress_lines() {
+  awk -v sizes="$1" -v tag="$2" -v out="${3:-/dev/stderr}" '
+    BEGIN {
+      while ((getline l < sizes) > 0) { i = index(l, "\t"); n = substr(l, 1, i - 1) + 0; size[substr(l, i + 1)] = n; total += n }
+      report(0)
+    }
+    total > 0 { done += size[$0]; pct = int(done * 100 / total); if (pct != last) report(pct) }
+    function report(p) {
+      last = p
+      printf "@%s done=%d total=%d\n", tag, done, total > out
+      if (out == "/dev/stderr") fflush(out); else close(out)
+    }'
+}
 
 # The startup list holds what whole sessions read; only what the app reads until its reads settle holds up its launch.
 watch_launch() {
@@ -1050,14 +1061,19 @@ watch_launch() {
   bands_read_since "$name" "$marker" | band_names | sort -u >"$(launch_reads "$name").new"
   mv "$(launch_reads "$name").new" "$(launch_reads "$name")"
   [ -s "$(deferred_file "$name")" ] || return 0
+  local sizes
+  sizes="$(watch_progress "$name").sizes"
+  band_sizes <"$(deferred_file "$name")" >"$sizes"
   tr '\n' '\0' <"$(deferred_file "$name")" |
-    xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" sh -c '[ -e "$0" ] || cat "$@" >/dev/null 2>&1' "$stop" || true
+    xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" sh -c '[ -e "$0" ] || { cat -- "$@" >/dev/null 2>&1; printf "%s\n" "$@"; }' "$stop" |
+    progress_lines "$sizes" background "$(watch_progress "$name")" || true
+  rm -f "$sizes"
 }
 
 start_launch_watch() {
   local name=$1
   [ "$(sed -n 1p "$(session_marker "$name")" 2>/dev/null)" = normal ] || return 0
-  rm -f "$(watch_stop "$name")" "$(launch_reads "$name")"
+  rm -f "$(watch_stop "$name")" "$(launch_reads "$name")" "$(watch_progress "$name")"
   watch_launch "$name" </dev/null >/dev/null 2>&1 &
   printf '%s\n' "$!" >"$(watcher_record "$name")"
 }
@@ -1070,7 +1086,7 @@ stop_launch_watch() {
   touch "$(watch_stop "$name")"
   for i in $(seq 1 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done
   kill "$pid" 2>/dev/null || true
-  rm -f "$(watcher_record "$name")" "$(watch_stop "$name")"
+  rm -f "$(watcher_record "$name")" "$(watch_stop "$name")" "$(watch_progress "$name")" "$(watch_progress "$name").sizes"
 }
 
 reset_access_times() {
@@ -1927,10 +1943,14 @@ cmd_run() {
         start_launch_watch "$name"
       fi
     fi
+    while kill -0 "$opener" 2>/dev/null; do
+      relay_background "$name"
+      sleep 1
+    done
     wait "$opener"
   fi
   trap "exit 130" INT TERM
-  [ "$started" = 0 ] || wait_while_running "$(session_roots "$name" "$target" "$mnt" "$app")"
+  [ "$started" = 0 ] || wait_while_running "$(session_roots "$name" "$target" "$mnt" "$app")" "$name"
   trap - INT TERM
   cmd_eject "$name" --wait ${evict:+"$evict"}
 }
@@ -1960,11 +1980,25 @@ roots_running() {
     END { exit !found }'
 }
 
+# The background download runs detached from this process, so its progress is relayed from a file.
+relay_background() {
+  [ -n "${APPS_IN_DRIVE_STEPS:-}" ] || return 0
+  local progress line
+  progress=$(watch_progress "$1")
+  [ -f "$progress" ] || return 0
+  line=$(head -n 1 "$progress" 2>/dev/null) || return 0
+  case $line in
+    "@background done="*" total="*)
+      [ "$line" = "${RELAYED_BACKGROUND:-}" ] || { printf '%s\n' "$line" >&2; RELAYED_BACKGROUND=$line; } ;;
+  esac
+}
+
 wait_while_running() {
   local seen=$SECONDS
   while [ $((SECONDS - seen)) -lt "$SESSION_GRACE" ]; do
     sleep 1
     if roots_running "$1"; then seen=$SECONDS; fi
+    [ -z "${2:-}" ] || relay_background "$2"
   done
 }
 
