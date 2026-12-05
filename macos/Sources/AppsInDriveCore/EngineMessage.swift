@@ -80,8 +80,72 @@ public enum EngineMessage {
         return String(localized: "The check of \(app) failed: parts of its image are missing or different on the drive, so it may not open correctly. If \(app) is still installed on this Mac, move it to the drive again to replace the image.")
       }
       return String(localized: "The check of \(app) failed: \(bad) part(s) of its image are missing or different on the drive, so it may not open correctly. If \(app) is still installed on this Mac, move it to the drive again to replace the image.")
+    case "app.in-use":
+      return String(localized: "\(app) is open on this Mac. Quit it, then try again.")
+    case "rollback.none":
+      return String(localized: "\(app) has no previous version on the drive. One is kept each time an update changes the app.")
+    case "rollback.check-failed":
+      return String(localized: "\(app) was rolled back, but its image does not match its checksums. Run a full check before you launch it.")
+    case "lock.held":
+      let host = fields["host"] ?? String(localized: "Another Mac")
+      return String(localized: "\(host) is writing \(app) right now. Try again once it is done there.")
+    case "lock.abandoned":
+      let host = fields["host"] ?? String(localized: "Another Mac")
+      return String(localized: "\(app) is still locked by \(host), which stopped refreshing the lock a while ago. If that Mac is off or crashed, the lock can be removed from the command line: apps-in-drive unlock.")
+    case "lock.lost":
+      return String(localized: "Another Mac started writing \(app) at the same moment. Nothing was written. Try again once it is done.")
+    case "update.backup-failed":
+      return String(localized: "The update of \(app) did not start: its current version could not be kept on the drive. Nothing was changed. Check that this Mac is online and that the drive has space.")
+    case "update.check-failed":
+      return String(localized: "The update of \(app) was saved to the drive, but the check after it failed, so the copy on the drive may be damaged. Run a full check before you launch it.")
+    case "eject.still-used":
+      return String(localized: "\(app) cannot be ejected yet: something still uses its files. Quit what uses it, then try again.")
+    case "changes.halfway":
+      return String(localized: "An earlier try to put the changes of \(app) on the drive stopped halfway. The changes it set aside stay on this Mac; the details say where.")
+    case "changes.outdated":
+      return String(localized: "\(app) was updated or rolled back from another Mac since this Mac last used it, so the changes made here cannot go to the drive.")
+    case "changes.failed":
+      return String(localized: "The changes of \(app) could not be put on the drive. They stay on this Mac.")
+    case "changes.partial":
+      return String(localized: "The changes of \(app) were only partly put on the drive. Roll it back to return to the version before, then try again.")
+    case "changes.pending":
+      return String(localized: "\(app) has changes made on this Mac that are not on the drive. Put them on the drive or roll them back first.")
     default:
       return nil
+    }
+  }
+}
+
+public enum ProblemAction: Hashable, Sendable {
+  case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand
+
+  public static let installCommand = "brew install rclone"
+
+  public var title: String {
+    switch self {
+    case .tryAgain: String(localized: "Try again")
+    case .driveSettings: String(localized: "Drive settings")
+    case .checkImage: String(localized: "Check the image")
+    case .fullCheck: String(localized: "Full check…")
+    case .refreshList: String(localized: "Refresh the list")
+    case .copyInstallCommand: String(localized: "Copy the install command")
+    }
+  }
+}
+
+extension EngineMessage {
+  public static func actions(for code: String?) -> [ProblemAction] {
+    switch code {
+    case "drive.unreachable": [.tryAgain, .driveSettings]
+    case "launch.image-not-opened": [.checkImage]
+    case "launch.open-failed": [.tryAgain, .checkImage]
+    case "launch.app-missing", "check.no-checksums", "update.check-failed", "rollback.check-failed": [.fullCheck]
+    case "lock.held", "lock.lost": [.tryAgain]
+    case "launch.gone", "move.source-gone", "move.not-listed-yet": [.refreshList]
+    case "setup.rclone-missing": [.copyInstallCommand, .tryAgain]
+    case nil, "drive.busy", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", EngineError.unexpected:
+      [.tryAgain]
+    default: []
     }
   }
 }

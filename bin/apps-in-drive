@@ -525,7 +525,7 @@ cmd_remove() {
   local name=${1:-}
   require_packed "$name"
   ! is_mounted "$(mount_point "$name")" ||
-    die "\"$name\" is open on this Mac: quit it and eject it first (apps-in-drive eject $name)"
+    fail app.in-use name="$name" "\"$name\" is open on this Mac: quit it and eject it first (apps-in-drive eject $name)"
   if uses_rclone; then require_rclone; fi
   lock_acquire "$name"
   if uses_rclone && ! hold_drive_stopped; then
@@ -563,11 +563,11 @@ cmd_rollback() {
   local name=${1:-} previous swap work seen version
   require_packed "$name"
   ! is_mounted "$(mount_point "$name")" ||
-    die "\"$name\" is mounted on this Mac: quit it and eject it first (apps-in-drive eject $name)"
+    fail app.in-use name="$name" "\"$name\" is mounted on this Mac: quit it and eject it first (apps-in-drive eject $name)"
   if uses_rclone; then require_rclone; fi
   previous=$(previous_store "$name")
   [ -n "$(store_cat "$previous/image.md5")" ] ||
-    die "\"$name\" has no previous version on the drive: one is kept by each update session that changes the app"
+    fail rollback.none name="$name" "\"$name\" has no previous version on the drive: one is kept by each update session that changes the app"
   lock_acquire "$name"
   work=$(version_work "$name" rollback)
   store_cat "$previous/image.md5" >"$work-to"
@@ -611,7 +611,7 @@ cmd_rollback() {
   [ "$seen" = "$version" ] || drop_local_writes "$name"
   rm -f "$work"-*
   lock_release "$name"
-  check_image "$name" || die "the image of \"$name\" does not match its checksums after the rollback: apps-in-drive verify $name"
+  check_image "$name" || fail rollback.check-failed name="$name" "the image of \"$name\" does not match its checksums after the rollback: apps-in-drive verify $name"
   info "$name is back to its previous version. The version it replaced stays on the drive: apps-in-drive rollback $name goes back to it"
 }
 
@@ -1423,15 +1423,15 @@ lock_holder() {
 lock_refuse() {
   local name=$1 lock=$2
   if lock_stale "$lock"; then
-    die "\"$name\" is locked for writing by another Mac, $(lock_holder "$lock"): the lock looks abandoned; if that Mac is off or crashed, remove it with: apps-in-drive unlock $name"
+    fail lock.abandoned name="$name" host="$(lock_field "$lock" host)" "\"$name\" is locked for writing by another Mac, $(lock_holder "$lock"): the lock looks abandoned; if that Mac is off or crashed, remove it with: apps-in-drive unlock $name"
   fi
-  die "\"$name\" is being written by another Mac, $(lock_holder "$lock"): wait until it is done there (if that Mac is off or crashed, $((LOCK_STALE / 60)) min after the last refresh: apps-in-drive unlock $name)"
+  fail lock.held name="$name" host="$(lock_field "$lock" host)" "\"$name\" is being written by another Mac, $(lock_holder "$lock"): wait until it is done there (if that Mac is off or crashed, $((LOCK_STALE / 60)) min after the last refresh: apps-in-drive unlock $name)"
 }
 
 lock_check() {
   local name=$1 lock
   lock_ready
-  lock=$(lock_read "$name") || die "could not read the write lock of \"$name\" ($(drive_label) unreachable?)"
+  lock=$(lock_read "$name") || fail drive.unreachable "could not read the write lock of \"$name\" ($(drive_label) unreachable?)"
   [ -z "$lock" ] || lock_mine "$lock" || lock_refuse "$name" "$lock"
 }
 
@@ -1441,13 +1441,13 @@ lock_acquire() {
   lock_check "$name"
   now=$(utc_now)
   lock_put "$name" "$(printf 'host_id=%s\nhost=%s\npid=%s\nsince=%s\nrefreshed=%s' "$HOST_ID" "$(host_name)" "$$" "$now" "$now")" ||
-    die "could not write the write lock of \"$name\" on the drive ($(drive_label) unreachable?)"
+    fail drive.unreachable "could not write the write lock of \"$name\" on the drive ($(drive_label) unreachable?)"
   sleep "$LOCK_SETTLE"
   lock=$(lock_read "$name") || lock=""
   if ! lock_mine "$lock"; then
     rm -f "$(lock_record "$name")"
-    [ -n "$lock" ] || die "the write lock of \"$name\" vanished right after it was taken: nothing was written, try again"
-    die "another Mac took the write lock of \"$name\" at the same time ($(lock_holder "$lock")): nothing was written, try again once it is done"
+    [ -n "$lock" ] || fail lock.lost name="$name" "the write lock of \"$name\" vanished right after it was taken: nothing was written, try again"
+    fail lock.lost name="$name" "another Mac took the write lock of \"$name\" at the same time ($(lock_holder "$lock")): nothing was written, try again once it is done"
   fi
 }
 
@@ -1542,7 +1542,7 @@ cmd_unlock() {
   local name=${1:-} lock
   printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || die "usage: apps-in-drive unlock <name>"
   lock_ready
-  lock=$(lock_read "$name") || die "could not read the write lock of \"$name\" ($(drive_label) unreachable?)"
+  lock=$(lock_read "$name") || fail drive.unreachable "could not read the write lock of \"$name\" ($(drive_label) unreachable?)"
   if [ -z "$lock" ]; then
     rm -f "$(lock_record "$name")"
     info "\"$name\" has no write lock"
@@ -1717,7 +1717,7 @@ cmd_mount() {
   fi
   if [ "$writable" = 1 ] && ! keep_current_version "$name"; then
     lock_release "$name"
-    die "could not keep a copy of the current version of \"$name\" before the update ($(drive_label) unreachable or full?): nothing was changed"
+    fail update.backup-failed name="$name" "could not keep a copy of the current version of \"$name\" before the update ($(drive_label) unreachable or full?): nothing was changed"
   fi
   mkdir -p "$mnt" "$(dirname "$shadow")" "$APPS_IN_DRIVE_HOME/state"
   rm -f "$(stats_file "$name")" "$(deferred_file "$name")"
@@ -1756,7 +1756,7 @@ cmd_mount() {
     rm -f "$shadow"
     if ! hdi attach -quiet -nobrowse -noautoopen -mountpoint "$mnt" "$(image_dir "$name")" >/dev/null; then
       lock_release "$name"
-      die "could not mount the image of \"$name\" for writing"
+      fail launch.image-not-opened name="$name" "could not mount the image of \"$name\" for writing"
     fi
     volume_files "$mnt" >"$(version_work "$name" update)-files" 2>/dev/null || true
     start_lock_keeper "$name"
@@ -1790,7 +1790,7 @@ cmd_eject() {
   if [ "$session" = writable ] && [ -f "$(version_work "$name" update)-files" ]; then
     volume_files "$mnt" >"$(version_work "$name" update)-files.after" 2>/dev/null || true
   fi
-  hdi detach -quiet ${force:+"$force"} "$mnt" || die "could not unmount (is the app still running? use --force)"
+  hdi detach -quiet ${force:+"$force"} "$mnt" || fail eject.still-used name="$name" "could not unmount (is the app still running? use --force)"
   rmdir "$mnt" 2>/dev/null || true
   stop_launch_watch "$name"
   end_session_stats "$name"
@@ -1799,7 +1799,7 @@ cmd_eject() {
   if [ "$session" = writable ]; then
     finish_update "$name"
     lock_release "$name"
-    check_image "$name" || die "the modified image does not match its checksums"
+    check_image "$name" || fail update.check-failed name="$name" "the modified image does not match its checksums"
   fi
   if [ "$evict" = 1 ]; then
     cmd_evict "$name"
@@ -1982,23 +1982,23 @@ cmd_keep_changes() {
   local name=${1:-} work mnt
   require_packed "$name"
   ! is_mounted "$(mount_point "$name")" ||
-    die "\"$name\" is mounted on this Mac: quit it and eject it first (apps-in-drive eject $name)"
+    fail app.in-use name="$name" "\"$name\" is mounted on this Mac: quit it and eject it first (apps-in-drive eject $name)"
   if [ ! -s "$(shadow_file "$name")" ]; then
     info "\"$name\" has no changes on this Mac"
     return 0
   fi
   work="$APPS_IN_DRIVE_HOME/staging/$name.changes"
   [ ! -e "$work/shadow" ] ||
-    die "an earlier keep-changes of \"$name\" stopped halfway: the changes it set aside are in $work"
+    fail changes.halfway name="$name" "an earlier keep-changes of \"$name\" stopped halfway: the changes it set aside are in $work"
   if changed_elsewhere "$name"; then
-    die "\"$name\" was updated or rolled back from another Mac since this Mac last used it: the changes made here apply to another version, they cannot go to the drive"
+    fail changes.outdated name="$name" "\"$name\" was updated or rolled back from another Mac since this Mac last used it: the changes made here apply to another version, they cannot go to the drive"
   fi
   lock_check "$name"
   rm -rf -- "$work"
   STAGE_PROBLEM="the image could not be read"
   if ! stage_changes "$name" "$work"; then
     rm -rf -- "$work"
-    die "could not set aside the changes of \"$name\": $STAGE_PROBLEM"
+    fail changes.failed name="$name" "could not set aside the changes of \"$name\": $STAGE_PROBLEM"
   fi
   if [ ! -s "$work/files" ] && [ ! -s "$work/removed" ] && [ ! -s "$work/dirs" ]; then
     rm -rf -- "$work"
@@ -2009,12 +2009,12 @@ cmd_keep_changes() {
   if ! mnt=$(cmd_mount "$name" --writable); then
     mv "$work/shadow" "$(shadow_file "$name")"
     rm -rf -- "$work"
-    die "could not open \"$name\" for writing: its changes stay on this Mac"
+    fail changes.failed name="$name" "could not open \"$name\" for writing: its changes stay on this Mac"
   fi
   info "Putting the changes made on this Mac into the image on the drive…"
   if ! apply_changes "$mnt/" "$work"; then
     cmd_eject "$name" >/dev/null || true
-    die "the changes of \"$name\" were only partly written to the drive: they are still in $work/staged, and apps-in-drive rollback $name puts back the version before"
+    fail changes.partial name="$name" "the changes of \"$name\" were only partly written to the drive: they are still in $work/staged, and apps-in-drive rollback $name puts back the version before"
   fi
   cmd_eject "$name"
   rm -rf -- "$work"
@@ -2098,7 +2098,7 @@ compare_with_installed() {
 
 verify_signature() {
   local name=$1 against=${2:-} mnt="$APPS_IN_DRIVE_HOME/staging/$1.verify" app
-  ! is_mounted "$(mount_point "$name")" || die "\"$name\" is mounted: eject it first"
+  ! is_mounted "$(mount_point "$name")" || fail app.in-use name="$name" "\"$name\" is mounted: eject it first"
   [ -z "$against" ] || [ -d "$against" ] || die "$against not found"
   lock_check "$name"
   follow_image_version "$name" || die "$FOLLOW_REFUSAL"
@@ -2258,7 +2258,7 @@ cmd_evict() {
     esac
   done
   require_packed "$name"
-  is_mounted "$(mount_point "$name")" && die "\"$name\" is mounted; run apps-in-drive eject $name first"
+  is_mounted "$(mount_point "$name")" && fail app.in-use name="$name" "\"$name\" is mounted; run apps-in-drive eject $name first"
   if uses_rclone; then
     evict_rclone_cache "$name"
     return 0
@@ -2601,7 +2601,7 @@ cmd_move() {
   [ -n "$name" ] && [ -n "$to" ] || die "usage: apps-in-drive move <name> --to <drive> | move <name> --cancel"
   valid_drive_id "$to" && { [ "$to" = main ] || [ -f "$(drive_folder "$to")/drive.conf" ]; } ||
     die "no drive named \"$to\" (apps-in-drive drives)"
-  ! is_mounted "$(mount_point "$name")" || die "\"$name\" is open: eject it before moving it"
+  ! is_mounted "$(mount_point "$name")" || fail app.in-use name="$name" "\"$name\" is open: eject it before moving it"
   if [ -f "$(move_journal "$name")" ] && [ "$(journal_get "$name" step)" = remove ] &&
     [ "$(journal_get "$name" to)" = "$to" ]; then
     from=$(journal_get "$name" from)
@@ -2728,10 +2728,10 @@ drive_remove() {
   [ -z "$apps" ] || [ -n "${2:-}" ] ||
     die "the drive \"$id\" holds apps:$apps (move them to another drive first, or add --keep-apps or --delete-apps)"
   for name in $apps; do
-    ! is_mounted "$(mount_point "$name")" || die "\"$name\" is open: quit it and eject it first (apps-in-drive eject $name)"
+    ! is_mounted "$(mount_point "$name")" || fail app.in-use name="$name" "\"$name\" is open: quit it and eject it first (apps-in-drive eject $name)"
     ! move_under_way "$name" || die "\"$name\" is being moved: try again once the move is done"
     [ "${2:-}" != --keep-apps ] || [ ! -s "$(shadow_file "$name")" ] ||
-      die "\"$name\" has changes made on this Mac that are not on the drive: apps-in-drive keep-changes $name, or roll them back"
+      fail changes.pending name="$name" "\"$name\" has changes made on this Mac that are not on the drive: apps-in-drive keep-changes $name, or roll them back"
   done
   if [ "${2:-}" = --delete-apps ]; then
     for name in $apps; do "$0" --drive "$id" remove "$name" || die "\"$name\" could not be deleted from the drive \"$id\""; done

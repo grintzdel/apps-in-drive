@@ -83,6 +83,16 @@
         }
       }
     },
+    "%@ cannot be ejected yet: something still uses its files. Quit what uses it, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne peut pas encore être éjecté : quelque chose utilise encore ses fichiers. Quittez ce qui l’utilise, puis réessayez."
+          }
+        }
+      }
+    },
     "%@ cannot be moved: %@." : {
       "localizations" : {
         "en" : {
@@ -325,6 +335,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ libérés une fois la Corbeille vidée"
+          }
+        }
+      }
+    },
+    "%@ has changes made on this Mac that are not on the drive. Put them on the drive or roll them back first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a des modifications faites sur ce Mac qui ne sont pas sur le disque. Placez-les sur le disque ou annulez-les d’abord."
+          }
+        }
+      }
+    },
+    "%@ has no previous version on the drive. One is kept each time an update changes the app." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas de version précédente sur le disque. Une version est conservée chaque fois qu’une mise à jour modifie l’app."
           }
         }
       }
@@ -619,6 +649,16 @@
         }
       }
     },
+    "%@ is open on this Mac. Quit it, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est ouvert sur ce Mac. Quittez-le, puis réessayez."
+          }
+        }
+      }
+    },
     "%@ is removed from the drive" : {
       "localizations" : {
         "fr" : {
@@ -671,6 +711,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ est configuré. %2$@ y est en cours de transfert. Vous pouvez fermer cette fenêtre : le transfert continue, et Activité le montre."
+          }
+        }
+      }
+    },
+    "%@ is still locked by %@, which stopped refreshing the lock a while ago. If that Mac is off or crashed, the lock can be removed from the command line: apps-in-drive unlock." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is still locked by %2$@, which stopped refreshing the lock a while ago. If that Mac is off or crashed, the lock can be removed from the command line: apps-in-drive unlock."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est encore verrouillé par %2$@, qui ne renouvelle plus le verrou depuis un moment. Si ce Mac est éteint ou a planté, le verrou peut être retiré en ligne de commande : apps-in-drive unlock."
           }
         }
       }
@@ -733,6 +789,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ est envoyé, mais le disque ne l’affiche pas encore. Cela peut prendre une minute : actualisez la liste dans un instant."
+          }
+        }
+      }
+    },
+    "%@ is writing %@ right now. Try again once it is done there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is writing %2$@ right now. Try again once it is done there."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est en train d’écrire %2$@. Réessayez quand ce sera terminé là-bas."
           }
         }
       }
@@ -1157,6 +1229,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ a été placé sur le disque avec une ancienne version d’Apps in Drive, la vérification rapide n’est donc pas disponible. Lancez une fois une vérification complète : elle télécharge toute l’app et rend les vérifications suivantes rapides."
+          }
+        }
+      }
+    },
+    "%@ was rolled back, but its image does not match its checksums. Run a full check before you launch it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a été ramené à sa version précédente, mais son image ne correspond pas à ses sommes de contrôle. Lancez une vérification complète avant de l’ouvrir."
+          }
+        }
+      }
+    },
+    "%@ was updated or rolled back from another Mac since this Mac last used it, so the changes made here cannot go to the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a été mis à jour ou ramené à une version précédente depuis un autre Mac depuis sa dernière utilisation ici : les modifications faites sur ce Mac ne peuvent pas aller sur le disque."
           }
         }
       }
@@ -1951,6 +2043,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un déplacement précédent n’a pas abouti et a laissé des fichiers temporaires sur ce Mac. Supprimez-les pour déplacer à nouveau %@."
+          }
+        }
+      }
+    },
+    "An earlier try to put the changes of %@ on the drive stopped halfway. The changes it set aside stay on this Mac; the details say where." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une tentative précédente de placer les modifications de %@ sur le disque s’est arrêtée à mi-chemin. Les modifications mises de côté restent sur ce Mac ; les détails indiquent où."
+          }
+        }
+      }
+    },
+    "Another Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre Mac"
+          }
+        }
+      }
+    },
+    "Another Mac started writing %@ at the same moment. Nothing was written. Try again once it is done." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre Mac a commencé à écrire %@ au même moment. Rien n’a été écrit. Réessayez quand ce sera terminé."
           }
         }
       }
@@ -2947,6 +3069,16 @@
         }
       }
     },
+    "Copy the install command" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier la commande d’installation"
+          }
+        }
+      }
+    },
     "Copying the app into an image" : {
       "localizations" : {
         "fr" : {
@@ -3367,6 +3499,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "État des disques"
+          }
+        }
+      }
+    },
+    "Drive settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages du disque"
           }
         }
       }
@@ -5513,16 +5655,6 @@
         }
       }
     },
-    "OK" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        }
-      }
-    },
     "On %@" : {
       "localizations" : {
         "fr" : {
@@ -6207,6 +6339,16 @@
         }
       }
     },
+    "Refresh the list" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiser la liste"
+          }
+        }
+      }
+    },
     "Refused by %@. Copy it again." : {
       "localizations" : {
         "fr" : {
@@ -6803,6 +6945,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Étapes de configuration"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher"
+          }
+        }
+      }
+    },
+    "Show %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher %@"
           }
         }
       }
@@ -7443,6 +7605,26 @@
         }
       }
     },
+    "The changes of %@ could not be put on the drive. They stay on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications de %@ n’ont pas pu être placées sur le disque. Elles restent sur ce Mac."
+          }
+        }
+      }
+    },
+    "The changes of %@ were only partly put on the drive. Roll it back to return to the version before, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications de %@ n’ont été placées qu’en partie sur le disque. Revenez à la version précédente, puis réessayez."
+          }
+        }
+      }
+    },
     "The check of %@ failed: %lld part(s) of its image are missing or different on the drive, so it may not open correctly. If %@ is still installed on this Mac, move it to the drive again to replace the image." : {
       "localizations" : {
         "en" : {
@@ -7799,6 +7981,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le test s’est arrêté"
+          }
+        }
+      }
+    },
+    "The update of %@ did not start: its current version could not be kept on the drive. Nothing was changed. Check that this Mac is online and that the drive has space." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La mise à jour de %@ n’a pas commencé : sa version actuelle n’a pas pu être conservée sur le disque. Rien n’a été modifié. Vérifiez que ce Mac est en ligne et que le disque a de la place."
+          }
+        }
+      }
+    },
+    "The update of %@ was saved to the drive, but the check after it failed, so the copy on the drive may be damaged. Run a full check before you launch it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La mise à jour de %@ a été enregistrée sur le disque, mais la vérification qui a suivi a échoué : la copie sur le disque est peut-être endommagée. Lancez une vérification complète avant de l’ouvrir."
           }
         }
       }

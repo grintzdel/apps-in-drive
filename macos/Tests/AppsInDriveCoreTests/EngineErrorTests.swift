@@ -93,3 +93,58 @@ import Testing
     }
   }
 }
+
+@Suite struct ProblemActionTests {
+  @Test func aDriveThatDoesNotAnswerOffersToTryAgainAndItsSettings() {
+    #expect(EngineMessage.actions(for: "drive.unreachable") == [.tryAgain, .driveSettings])
+  }
+
+  @Test func anImageThatDoesNotOpenOffersACheck() {
+    #expect(EngineMessage.actions(for: "launch.image-not-opened") == [.checkImage])
+    #expect(EngineMessage.actions(for: "launch.open-failed") == [.tryAgain, .checkImage])
+    #expect(EngineMessage.actions(for: "launch.app-missing") == [.fullCheck])
+    #expect(EngineMessage.actions(for: "check.no-checksums") == [.fullCheck])
+  }
+
+  @Test func aListOutOfDateOffersARefresh() {
+    for code in ["launch.gone", "move.source-gone", "move.not-listed-yet"] {
+      #expect(EngineMessage.actions(for: code) == [.refreshList], "\(code)")
+    }
+  }
+
+  @Test func aMissingRcloneOffersItsInstallCommand() {
+    #expect(EngineMessage.actions(for: "setup.rclone-missing") == [.copyInstallCommand, .tryAgain])
+  }
+
+  @Test func passingFailuresOfferToTryAgain() {
+    for code in ["drive.busy", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", EngineError.unexpected] {
+      #expect(EngineMessage.actions(for: code) == [.tryAgain], "\(code)")
+    }
+  }
+
+  @Test func withoutACodeOnlyRetryingIsOffered() {
+    #expect(EngineMessage.actions(for: nil) == [.tryAgain])
+  }
+
+  @Test func eachActionHasATitle() {
+    #expect(ProblemAction.tryAgain.title == "Try again")
+    #expect(ProblemAction.copyInstallCommand.title == "Copy the install command")
+  }
+}
+
+@Suite struct LockAndChangesMessageTests {
+  @Test func aLockNamesTheMacThatHoldsIt() {
+    let error = EngineError(stderr: ["@error lock.held name=goland host=Studio%20Mac"], status: 1)
+    #expect(error.text(app: "GoLand") == "Studio Mac is writing GoLand right now. Try again once it is done there.")
+  }
+
+  @Test func aFailedCheckAfterAChangeAsksForAFullCheck() {
+    #expect(EngineMessage.actions(for: "update.check-failed") == [.fullCheck])
+    #expect(EngineMessage.actions(for: "rollback.check-failed") == [.fullCheck])
+  }
+
+  @Test func aLockOfAnotherMacOffersToTryAgain() {
+    #expect(EngineMessage.actions(for: "lock.held") == [.tryAgain])
+    #expect(EngineMessage.actions(for: "lock.lost") == [.tryAgain])
+  }
+}
