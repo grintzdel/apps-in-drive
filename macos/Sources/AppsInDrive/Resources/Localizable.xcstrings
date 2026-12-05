@@ -67,6 +67,16 @@
         }
       }
     },
+    "%@ are still being written to the drive. Quitting now stops them partway, and you will have to start them again. Quit when done closes Apps in Drive as soon as they end." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sont encore en cours d’écriture sur le disque. Quitter maintenant les arrête en cours de route, et il faudra les relancer. « Quitter une fois terminé » ferme Apps in Drive dès qu’elles sont finies."
+          }
+        }
+      }
+    },
     "%@ billed at least × %@" : {
       "localizations" : {
         "en" : {
@@ -855,6 +865,26 @@
         }
       }
     },
+    "%@ moves to another drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ passe sur un autre disque"
+          }
+        }
+      }
+    },
+    "%@ moves to the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ part sur le disque"
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "localizations" : {
         "en" : {
@@ -1083,6 +1113,16 @@
         }
       }
     },
+    "%@ rolls back" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ revient à sa version précédente"
+          }
+        }
+      }
+    },
     "%@ s" : {
       "localizations" : {
         "fr" : {
@@ -1235,6 +1275,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ à envoyer"
+          }
+        }
+      }
+    },
+    "%@ updates on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se met à jour sur le disque"
           }
         }
       }
@@ -2393,6 +2443,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps in Drive doit finir de déplacer ses fichiers depuis une ancienne version. Quittez les apps ouvertes depuis le disque, puis réessayez."
+          }
+        }
+      }
+    },
+    "Apps in Drive quits as soon as what it writes to the drive is done." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive quittera dès qu’il aura fini d’écrire sur le disque."
           }
         }
       }
@@ -6383,12 +6443,62 @@
         }
       }
     },
+    "Quit now" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter maintenant"
+          }
+        }
+      }
+    },
     "Quit the apps open from the drive to change it." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quittez les apps ouvertes depuis le disque pour le modifier."
+          }
+        }
+      }
+    },
+    "Quit when done" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter une fois terminé"
+          }
+        }
+      }
+    },
+    "Quit while %@?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter pendant que %@ ?"
+          }
+        }
+      }
+    },
+    "Quit while %lld tasks write to the drive?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter pendant que %lld tâches écrivent sur le disque ?"
+          }
+        }
+      }
+    },
+    "Quitting now stops it partway, and you will have to start it again. Quit when done closes Apps in Drive as soon as it ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter maintenant l’arrête en cours de route, et il faudra la relancer. « Quitter une fois terminé » ferme Apps in Drive dès qu’elle est finie."
           }
         }
       }
@@ -9727,6 +9837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "l’app elle-même"
+          }
+        }
+      }
+    },
+    "the changes of %@ go to the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les modifications de %@ partent sur le disque"
           }
         }
       }

@@ -7,6 +7,7 @@ struct AppDetailView: View {
   let drive: DriveStore
   let name: String
   let original: InstalledApp?
+  let problemActions: ProblemActions
   let onBack: () -> Void
   let onRemoveOriginal: (InstalledApp, DriveApp) -> Void
   @State private var sessions: [AppSession] = []
@@ -146,6 +147,10 @@ struct AppDetailView: View {
   }
 
   @ViewBuilder private func banners(_ app: DriveApp, busy: Bool) -> some View {
+    if let problem = drive.rowProblems[DriveStore.rowID(drive: app.name)] {
+      ProblemBanner(
+        problem: problem, actions: problemActions, onClose: { drive.dismissProblem(DriveStore.rowID(drive: app.name)) })
+    }
     if app.isMounted {
       Banner(.inUse, message: inUseMessage(app))
     }
