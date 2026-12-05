@@ -1943,6 +1943,10 @@ cmd_run() {
         start_launch_watch "$name"
       fi
     fi
+    while kill -0 "$opener" 2>/dev/null; do
+      relay_background "$name"
+      sleep 1
+    done
     wait "$opener"
   fi
   trap "exit 130" INT TERM
@@ -1977,17 +1981,24 @@ roots_running() {
 }
 
 # The background download runs detached from this process, so its progress is relayed from a file.
+relay_background() {
+  [ -n "${APPS_IN_DRIVE_STEPS:-}" ] || return 0
+  local progress line
+  progress=$(watch_progress "$1")
+  [ -f "$progress" ] || return 0
+  line=$(head -n 1 "$progress" 2>/dev/null) || return 0
+  case $line in
+    "@background done="*" total="*)
+      [ "$line" = "${RELAYED_BACKGROUND:-}" ] || { printf '%s\n' "$line" >&2; RELAYED_BACKGROUND=$line; } ;;
+  esac
+}
+
 wait_while_running() {
-  local seen=$SECONDS progress="" said="" line
-  [ -z "${2:-}" ] || [ -z "${APPS_IN_DRIVE_STEPS:-}" ] || progress=$(watch_progress "$2")
+  local seen=$SECONDS
   while [ $((SECONDS - seen)) -lt "$SESSION_GRACE" ]; do
     sleep 1
     if roots_running "$1"; then seen=$SECONDS; fi
-    [ -n "$progress" ] && [ -f "$progress" ] || continue
-    line=$(head -n 1 "$progress" 2>/dev/null) || continue
-    case $line in
-      "@background done="*" total="*) [ "$line" = "$said" ] || { printf '%s\n' "$line" >&2; said=$line; } ;;
-    esac
+    [ -z "${2:-}" ] || relay_background "$2"
   done
 }
 
