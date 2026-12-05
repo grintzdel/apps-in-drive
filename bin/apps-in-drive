@@ -2195,12 +2195,14 @@ verify_signature() {
     fi
   fi
   hdi detach -quiet "$mnt" || hdi detach -quiet -force "$mnt" || true
-  trap - INT TERM
+  trap '' INT TERM
   rmdir "$mnt" 2>/dev/null || true
   [ -z "$problem" ] || die "$problem"
+  # The app stops a check with SIGTERM: once the checksums are being written, it has to end with the lock released.
   lock_begin "$name"
   write_sums "$name"
   lock_end "$name"
+  trap - INT TERM
   check_image "$name" || die "the recorded checksums do not match the image"
   info "$outcome: image checksums recorded on the drive"
 }

@@ -2777,6 +2777,16 @@
         }
       }
     },
+    "Check of %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vérification de %@ s’est arrêtée"
+          }
+        }
+      }
+    },
     "Check the Image" : {
       "localizations" : {
         "fr" : {
@@ -4139,6 +4149,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vérification complète de %@ (lit toute l’app)…"
+          }
+        }
+      }
+    },
+    "Full check of %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vérification complète de %@ s’est arrêtée"
           }
         }
       }
@@ -5709,6 +5729,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien"
+          }
+        }
+      }
+    },
+    "Nothing changed on the drive. Check it again when you like." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a changé sur le disque. Vérifiez-la de nouveau quand vous voulez."
           }
         }
       }
@@ -7581,6 +7611,16 @@
         }
       }
     },
+    "Stop checking %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la vérification de %@"
+          }
+        }
+      }
+    },
     "Stop opening %@? What is downloaded stays on this Mac. Launch it again to go on from there." : {
       "localizations" : {
         "fr" : {
@@ -7597,6 +7637,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter le premier lancement de %@ ? Ce qui est téléchargé reste sur ce Mac. Relancez-le pour reprendre à partir de là."
+          }
+        }
+      }
+    },
+    "Stop: nothing changes on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter : rien ne change sur le disque"
           }
         }
       }
@@ -8943,6 +8993,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que la dernière mise à jour a modifié, conservé sur le disque."
+          }
+        }
+      }
+    },
+    "What was downloaded stays on this Mac, and nothing changed on the drive. Check it again when you like." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui a été téléchargé reste sur ce Mac, et rien n’a changé sur le disque. Vérifiez-la de nouveau quand vous voulez."
           }
         }
       }

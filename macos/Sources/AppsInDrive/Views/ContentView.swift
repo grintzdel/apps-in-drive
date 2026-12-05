@@ -118,13 +118,14 @@ struct ContentView: View {
       }
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
-          ActivityButton(store: drive) { appID in
-            nav.show(.library)
-            nav.detail = nil
-            nav.selection = "drive:\(appID)"
-          }
+          ActivityButton(store: drive) { show($0) }
         }
       }
+    }
+    .onChange(of: drive.showsAppRequest, initial: true) { _, appID in
+      guard let appID else { return }
+      drive.showsAppRequest = nil
+      show(appID)
     }
     .sheet(isPresented: $nav.addsDrive) {
       SetupView(
@@ -195,6 +196,12 @@ struct ContentView: View {
         )
       }
     }
+  }
+
+  private func show(_ appID: String) {
+    nav.show(.library)
+    nav.detail = nil
+    nav.selection = DriveStore.rowID(drive: appID)
   }
 
   private var confirmationTitle: String {
