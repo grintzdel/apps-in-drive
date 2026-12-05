@@ -43,6 +43,11 @@ final class Navigation {
     return nil
   }
 
+  var sidebarSelection: Pane? {
+    get { detail == nil ? pane : nil }
+    set { if let newValue { show(newValue) } }
+  }
+
   func show(_ pane: Pane) {
     detail = nil
     showsSetup = false
