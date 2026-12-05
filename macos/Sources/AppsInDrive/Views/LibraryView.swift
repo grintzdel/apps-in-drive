@@ -35,6 +35,7 @@ struct LibraryView: View {
       if let name = nav.detail {
         AppDetailView(
           drive: drive, name: name, original: items.first { $0.drive?.name == name }?.installed,
+          problemActions: ProblemActions(drive: drive, macApps: macApps, nav: nav),
           onBack: {
             returnTo = "drive:\(name)"
             nav.detail = nil
@@ -183,7 +184,21 @@ struct LibraryView: View {
     }
   }
 
-  @ViewBuilder private func row(_ item: LibraryApp) -> some View {
+  private func row(_ item: LibraryApp) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      rowContent(item)
+      if let problem = drive.rowProblems[item.id] {
+        ProblemBanner(
+          problem: problem, actions: ProblemActions(drive: drive, macApps: macApps, nav: nav),
+          onClose: { drive.dismissProblem(item.id) }
+        )
+        .padding(.leading, Size.iconAppRow + Spacing.m)
+        .padding(.bottom, Spacing.s)
+      }
+    }
+  }
+
+  @ViewBuilder private func rowContent(_ item: LibraryApp) -> some View {
     if let (progress, detail) = moving[item.name], item.place == .moving {
       HStack(alignment: .top, spacing: Spacing.m) {
         AppIcon(image: item.installed.map { NSWorkspace.shared.icon(forFile: $0.url.path) })

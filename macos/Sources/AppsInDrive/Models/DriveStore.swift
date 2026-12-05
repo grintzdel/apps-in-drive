@@ -57,6 +57,8 @@ final class DriveStore {
   private var list = DriveListTracker()
   var notice: String?
   var problem: Problem?
+  private(set) var rowProblems: [String: Problem] = [:]
+  private var writeKinds: [String: RunningWrite.Kind] = [:]
   private(set) var retries: [UUID: @MainActor () async -> Void] = [:]
 
   var error: String? {
@@ -96,6 +98,22 @@ final class DriveStore {
   }
 
   var listLoaded: Bool { list.isKnown }
+
+  var runningWrites: [RunningWrite] {
+    activities.compactMap { key, activity in
+      switch activity {
+      case .moving(_, let appName, _): RunningWrite(appName: appName, kind: .move)
+      case .relocating(let progress): RunningWrite(appName: progress.appName, kind: .relocate)
+      case .working:
+        writeKinds[key].map { RunningWrite(appName: apps.first { $0.name == key }?.displayName ?? key, kind: $0) }
+      case .opening: nil
+      }
+    }
+  }
+
+  func dismissProblem(_ rowID: String) {
+    rowProblems[rowID] = nil
+  }
   var busyNames: Set<String> { Set(activities.keys.filter { !$0.hasPrefix("move:") }) }
   var movingAppNames: Set<String> {
     var names = Set<String>()
@@ -450,6 +468,7 @@ final class DriveStore {
     }
     saveIcon(NSWorkspace.shared.icon(forFile: app.url.path), name: name)
     var progress = MoveProgress()
+    rowProblems[Self.rowID(installed: app.url)] = nil
     start(key, .moving(progress, appName: app.name, detail: nil))
     let watcher = Task.detached(priority: .utility) {
       while !Task.isCancelled {
@@ -479,7 +498,7 @@ final class DriveStore {
           text: String(localized: "Its image is checked. You can uninstall it from this Mac."), outcome: .done)
       } catch {
         let engineError = error as? EngineError
-        problem = Problem(
+        rowProblems[Self.rowID(installed: app.url)] = Problem(
           text: engineError?.code != nil
             ? describe(error, app: app.name) : String(localized: "Moving \(app.name): \(error.localizedDescription)"),
           code: engineError?.code, details: engineError?.details,
@@ -792,7 +811,9 @@ final class DriveStore {
     let key = app.name
     guard activities[key] == nil else { return }
     start(key, .working(label: label, detail: nil))
+    writeKinds[key] = RunningWrite.Kind(arguments: arguments)
     Task {
+      defer { writeKinds[key] = nil }
       var last: String?
       do {
         for try await line in engine.lines(arguments) {
@@ -826,6 +847,7 @@ final class DriveStore {
   }
 
   private func start(_ key: String, _ activity: Activity) {
+    rowProblems[Self.rowID(drive: key)] = nil
     activities[key] = activity
     startedAt[key] = Date()
     notifier.askOnce()
@@ -839,10 +861,15 @@ final class DriveStore {
 
   private func report(_ error: Error, app: DriveApp?, retry: (@MainActor () async -> Void)? = nil) {
     let engineError = error as? EngineError
-    problem = Problem(
+    let found = Problem(
       text: describe(error, app: app?.displayName), code: engineError?.code, app: app?.name,
       details: engineError?.details, retry: retry)
+    if let app { rowProblems[Self.rowID(drive: app.name)] = found } else { problem = found }
   }
+
+  static func rowID(drive name: String) -> String { "drive:\(name)" }
+
+  static func rowID(installed url: URL) -> String { "mac:\(url.path)" }
 
   private func finish(
     _ key: String, app: String, appID: String? = nil, title: String, text: String, outcome: FinishedTask.Outcome,
@@ -850,7 +877,10 @@ final class DriveStore {
   ) {
     let now = Date()
     let seconds = Int(now.timeIntervalSince(startedAt.removeValue(forKey: key) ?? now))
-    if outcome == .done, let appID, problem?.app == appID { problem = nil }
+    if outcome == .done, let appID {
+      if problem?.app == appID { problem = nil }
+      rowProblems[Self.rowID(drive: appID)] = nil
+    }
     guard recorded, outcome != .done || seconds >= 2 else { return }
     let task = FinishedTask(
       appName: app, appID: appID, title: title, text: text, outcome: outcome, endedAt: now, seconds: seconds,
