@@ -355,7 +355,10 @@ final class DriveStore {
     return image
   }
 
-  func move(_ app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?, to target: String = DriveInfo.mainID) {
+  func move(
+    _ app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?, to target: String = DriveInfo.mainID,
+    removingLeftover: Bool = false
+  ) {
     let key = "move:\(name)"
     guard activities[key] == nil else { return }
     guard listLoaded else {
@@ -370,16 +373,19 @@ final class DriveStore {
       error = String(localized: "\(app.name) cannot be moved: \(problem).")
       return
     }
+    let image = home.appendingPathComponent("staging/\(name).sparsebundle")
+    let leftover = removingLeftover
+      ? InstalledApps.allocatedSize(of: image) + InstalledApps.allocatedSize(of: home.appendingPathComponent("staging/\(name)"))
+      : 0
     let free = (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
       .volumeAvailableCapacityForImportantUsage) ?? 0
-    guard free > sizeBytes + 1_000_000_000 else {
+    guard free + leftover > sizeBytes + 1_000_000_000 else {
       error = String(localized: "Not enough free space: \(Bytes.text(sizeBytes + 1_000_000_000)) is needed while the image is prepared.")
       return
     }
     saveIcon(NSWorkspace.shared.icon(forFile: app.url.path), name: name)
     var progress = MoveProgress()
     start(key, .moving(progress, appName: app.name, detail: nil))
-    let image = home.appendingPathComponent("staging/\(name).sparsebundle")
     let watcher = Task.detached(priority: .utility) {
       while !Task.isCancelled {
         let bytes = InstalledApps.allocatedSize(of: image)
@@ -395,7 +401,8 @@ final class DriveStore {
       defer { watcher.cancel() }
       do {
         let drivePrefix = target == DriveInfo.mainID ? [] : ["--drive", target]
-        for try await line in engine.lines(drivePrefix + ["pack", app.url.path, "--name", name]) {
+        let options = removingLeftover ? ["--remove-leftover"] : []
+        for try await line in engine.lines(drivePrefix + ["pack", app.url.path, "--name", name] + options) {
           if case .moving(let current, _, _) = activities[key] { progress = current }
           progress.read(line)
           activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
@@ -410,7 +417,10 @@ final class DriveStore {
         problem = Problem(
           text: engineError?.code != nil
             ? describe(error, app: app.name) : String(localized: "Moving \(app.name): \(error.localizedDescription)"),
-          code: engineError?.code, details: engineError?.details)
+          code: engineError?.code, details: engineError?.details,
+          retry: engineError?.code == "move.leftover"
+            ? { self.move(app, sizeBytes: sizeBytes, name: name, launcher: launcher, to: target, removingLeftover: true) }
+            : nil)
         finish(key, app: app.name, title: String(localized: "Moving \(app.name) stopped"),
           text: String(localized: "Stopped at step \(progress.step.number) of \(MoveProgress.Step.allCases.count). \(app.name) is unchanged on this Mac."),
           outcome: .failed, details: details(error) ?? error.localizedDescription)

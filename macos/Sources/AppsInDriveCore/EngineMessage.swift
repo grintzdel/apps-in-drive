@@ -57,7 +57,10 @@ public enum EngineMessage {
     case "move.source-gone":
       return String(localized: "\(app) is no longer in Applications. It may have been moved or deleted since the list was read.")
     case "move.leftover":
-      return String(localized: "An earlier move did not finish and left temporary files on this Mac. Remove them to move \(app) again.")
+      guard let bytes = fields["bytes"].flatMap(Int64.init) else {
+        return String(localized: "An earlier move did not finish and left temporary files on this Mac. Remove them to move \(app) again.")
+      }
+      return String(localized: "An earlier move of \(app) did not finish and left \(Bytes.text(bytes)) of temporary files on this Mac. Remove them to move it again.")
     case "move.copy-failed":
       return String(localized: "Moving \(app) stopped at step 1 of 4: the app could not be copied into its image. \(app) is unchanged on this Mac.")
     case "move.copy-different":
@@ -117,7 +120,7 @@ public enum EngineMessage {
 }
 
 public enum ProblemAction: Hashable, Sendable {
-  case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand
+  case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand, removeAndMove
 
   public static let installCommand = "brew install rclone"
 
@@ -129,6 +132,7 @@ public enum ProblemAction: Hashable, Sendable {
     case .fullCheck: String(localized: "Full check…")
     case .refreshList: String(localized: "Refresh the list")
     case .copyInstallCommand: String(localized: "Copy the install command")
+    case .removeAndMove: String(localized: "Remove and move")
     }
   }
 }
@@ -143,6 +147,7 @@ extension EngineMessage {
     case "lock.held", "lock.lost": [.tryAgain]
     case "launch.gone", "move.source-gone", "move.not-listed-yet": [.refreshList]
     case "setup.rclone-missing": [.copyInstallCommand, .tryAgain]
+    case "move.leftover": [.removeAndMove]
     case nil, "drive.busy", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", EngineError.unexpected:
       [.tryAgain]
     default: []
