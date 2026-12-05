@@ -68,7 +68,10 @@ fails() { ! "$@" >/dev/null 2>&1; }
 fails_with() {
   local expected=$1
   shift
-  test "$(APPS_IN_DRIVE_STEPS=1 "$@" 2>&1 >/dev/null | grep '^@error ' | tail -n 1)" = "@error $expected"
+  local errors
+  errors=$(APPS_IN_DRIVE_STEPS=1 "$@" 2>&1 >/dev/null | grep '^@error ' || true)
+  printf 'got: %s\n' "$errors"
+  test "$({ printf '%s\n' "$errors" | grep -v '^@error engine.unexpected' || printf '%s\n' "$errors"; } | tail -n 1)" = "@error $expected"
 }
 
 make_fake_app() {
@@ -398,6 +401,7 @@ check "porcelain list gives no previous version before any update" test -z "$(fi
 check "status says nothing about a previous version before any update" \
   sh -c '! "$0" status hello-world | grep -q previous' "$BIN"
 check "rollback refuses an app without a previous version" fails "$BIN" rollback hello-world
+check "an app without a previous version has its code" fails_with "rollback.none name=hello-world" "$BIN" rollback hello-world
 check "the refusal says no previous version is kept yet" \
   sh -c '"$0" rollback hello-world 2>&1 | grep -q "no previous version"' "$BIN"
 if [ "$BACKEND" = folder ]; then
@@ -447,6 +451,7 @@ if [ "$BACKEND" = rclone ]; then
   "$BIN" eject hello-world >/dev/null
   "$BIN" mount hello-world >/dev/null
   check "evict refuses while the app is mounted" fails "$BIN" evict hello-world
+  check "an app in use has its code" fails_with "app.in-use name=hello-world" "$BIN" evict hello-world
   "$BIN" eject hello-world >/dev/null
   "$BIN" list >/dev/null
   band=$(uncached_band)
@@ -584,6 +589,7 @@ mkdir "$MNT/$RES/empty dir"
 ln -s blob.bin "$MNT/$RES/new link"
 chmod 600 "$MNT/$RES/lib/v1/data"
 check "keep-changes refuses while the app is mounted" fails "$BIN" keep-changes hello-world
+check "keep-changes of an app in use has its code" fails_with "app.in-use name=hello-world" "$BIN" keep-changes hello-world
 "$BIN" eject hello-world >/dev/null
 before_keep=$(bands_sum)
 check "status says the local writes can go to the drive" \
@@ -649,6 +655,8 @@ check "a writable mount takes the write lock on the drive" grep -qxF "host=$HOST
 check "the Mac that writes sees its own lock in the porcelain list" \
   test "$(other list --porcelain | awk -F'\t' '$1 == "hello-world"' | cut -f16)" = mine
 check "another Mac cannot mount the image for writing meanwhile" fails "$BIN" mount hello-world --writable --discard-shadow
+check "a write lock of another Mac has its code and names that Mac" \
+  fails_with "lock.held name=hello-world host=${HOST// /%20}" "$BIN" mount hello-world --writable --discard-shadow
 check "the refusal says which Mac writes and since when" \
   sh -c '"$0" mount hello-world --writable --discard-shadow 2>&1 | grep -F "$1" | grep -q since' "$BIN" "$HOST"
 check "another Mac cannot start an update session meanwhile" fails env APPS_IN_DRIVE_OPEN=true "$BIN" run hello-world --update

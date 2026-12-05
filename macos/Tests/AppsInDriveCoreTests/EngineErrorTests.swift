@@ -131,3 +131,20 @@ import Testing
     #expect(ProblemAction.copyInstallCommand.title == "Copy the install command")
   }
 }
+
+@Suite struct LockAndChangesMessageTests {
+  @Test func aLockNamesTheMacThatHoldsIt() {
+    let error = EngineError(stderr: ["@error lock.held name=goland host=Studio%20Mac"], status: 1)
+    #expect(error.text(app: "GoLand") == "Studio Mac is writing GoLand right now. Try again once it is done there.")
+  }
+
+  @Test func aFailedCheckAfterAChangeAsksForAFullCheck() {
+    #expect(EngineMessage.actions(for: "update.check-failed") == [.fullCheck])
+    #expect(EngineMessage.actions(for: "rollback.check-failed") == [.fullCheck])
+  }
+
+  @Test func aLockOfAnotherMacOffersToTryAgain() {
+    #expect(EngineMessage.actions(for: "lock.held") == [.tryAgain])
+    #expect(EngineMessage.actions(for: "lock.lost") == [.tryAgain])
+  }
+}
