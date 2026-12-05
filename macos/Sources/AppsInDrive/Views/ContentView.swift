@@ -118,7 +118,13 @@ struct ContentView: View {
         detail
       }
       .toolbar {
-        ToolbarItem(placement: .primaryAction) { ActivityButton(store: drive) }
+        ToolbarItem(placement: .primaryAction) {
+          ActivityButton(store: drive) { appID in
+            nav.show(.library)
+            nav.detail = nil
+            nav.selection = "drive:\(appID)"
+          }
+        }
       }
     }
     .sheet(isPresented: $nav.addsDrive) {

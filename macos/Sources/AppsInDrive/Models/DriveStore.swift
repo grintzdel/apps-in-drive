@@ -47,6 +47,7 @@ final class DriveStore {
   private var list = DriveListTracker()
   var notice: String?
   var problem: Problem?
+  private(set) var retries: [UUID: @MainActor () async -> Void] = [:]
 
   var error: String? {
     get { problem?.text }
@@ -194,7 +195,7 @@ final class DriveStore {
           if line == "@open" {
             opened = true
             let end = LaunchActivity.finished(app: app.displayName, label: label, bytes: download.totalBytes)
-            finish(app.name, app: app.displayName, title: end.title, text: end.text, outcome: .done,
+            finish(app.name, app: app.displayName, appID: app.name, title: end.title, text: end.text, outcome: .done,
               recorded: download.totalBytes > 0)
             activities[app.name] = .opening(isOpen: true, download: nil, label: nil)
           } else if let found = DownloadProgress.label(in: line) {
@@ -204,10 +205,11 @@ final class DriveStore {
           }
         }
       } catch {
-        report(error, app: app, retry: opened ? nil : { self.launch(app) })
-        finish(app.name, app: app.displayName,
+        let retry: (@MainActor () async -> Void)? = opened ? nil : { self.launch(app) }
+        report(error, app: app, retry: retry)
+        finish(app.name, app: app.displayName, appID: app.name,
           title: opened ? String(localized: "Ejecting \(app.displayName) after it quit stopped") : String(localized: "Opening \(app.displayName) stopped"),
-          text: describe(error, app: app.displayName), outcome: .failed, details: details(error))
+          text: describe(error, app: app.displayName), outcome: .failed, details: details(error), retry: retry)
       }
       startedAt[app.name] = nil
       activities[app.name] = nil
@@ -255,13 +257,15 @@ final class DriveStore {
           }
           freedKB += app.localKB
           freed += 1
-          finish(app.name, app: app.displayName, title: String(localized: "Space freed for \(app.displayName)"),
+          finish(app.name, app: app.displayName, appID: app.name, title: String(localized: "Space freed for \(app.displayName)"),
             text: String(localized: "\(Bytes.text(kb: app.localKB)) freed on this Mac."), outcome: .done)
           activities[app.name] = nil
         } catch {
           report(error, app: app, retry: { self.evict(app) })
-          finish(app.name, app: app.displayName, title: String(localized: "Freeing up space for \(app.displayName) stopped"),
-            text: describe(error, app: app.displayName), outcome: .failed, details: details(error))
+          finish(app.name, app: app.displayName, appID: app.name,
+            title: String(localized: "Freeing up space for \(app.displayName) stopped"),
+            text: describe(error, app: app.displayName), outcome: .failed, details: details(error),
+            retry: { self.evict(app) })
           activities[app.name] = nil
           break
         }
@@ -399,7 +403,7 @@ final class DriveStore {
         if let launcher { _ = try await engine.output(["set", name, "launch", launcher.path]) }
         let place = hasSeveralDrives ? drives.first { $0.id == target }?.displayName ?? target : String(localized: "the drive")
         notice = String(localized: "\(app.name) is on \(place) and its image has been checked. You can uninstall it from the Mac in \"On this Mac\".")
-        finish(key, app: app.name, title: String(localized: "\(app.name) is on \(place)"),
+        finish(key, app: app.name, appID: name, title: String(localized: "\(app.name) is on \(place)"),
           text: String(localized: "Its image is checked. You can uninstall it from this Mac."), outcome: .done)
       } catch {
         let engineError = error as? EngineError
@@ -446,7 +450,7 @@ final class DriveStore {
       moved = true
       finishedMoves[app.name] = target
       notice = String(localized: "\(app.displayName) is on \(to). What it needs on this Mac is downloaded again at the next launch.")
-      finish(app.name, app: app.displayName, title: String(localized: "\(app.displayName) is on \(to)"),
+      finish(app.name, app: app.displayName, appID: app.name, title: String(localized: "\(app.displayName) is on \(to)"),
         text: String(localized: "Its copy on \(from) is removed."), outcome: .done)
     } catch {
       let failure = DriveMove.failure(at: progress.step, appName: app.displayName, from: from, to: to)
@@ -721,13 +725,14 @@ final class DriveStore {
           activities[key] = .working(label: label, detail: Self.readable(line))
         }
         onSuccess?(last)
-        finish(key, app: app.displayName, title: done, text: last.map(Self.readable) ?? "", outcome: .done)
+        finish(key, app: app.displayName, appID: app.name, title: done, text: last.map(Self.readable) ?? "", outcome: .done)
       } catch {
-        report(error, app: app, retry: {
+        let retry: @MainActor () async -> Void = {
           self.perform(app, label: label, done: done, failed: failed, arguments, onSuccess: onSuccess)
-        })
-        finish(key, app: app.displayName, title: failed, text: describe(error, app: app.displayName), outcome: .failed,
-          details: details(error))
+        }
+        report(error, app: app, retry: retry)
+        finish(key, app: app.displayName, appID: app.name, title: failed, text: describe(error, app: app.displayName),
+          outcome: .failed, details: details(error), retry: retry)
       }
       activities[key] = nil
       await refresh()
@@ -754,15 +759,18 @@ final class DriveStore {
   }
 
   private func finish(
-    _ key: String, app: String, title: String, text: String, outcome: FinishedTask.Outcome, details: String? = nil,
-    recorded: Bool = true
+    _ key: String, app: String, appID: String? = nil, title: String, text: String, outcome: FinishedTask.Outcome,
+    details: String? = nil, recorded: Bool = true, retry: (@MainActor () async -> Void)? = nil
   ) {
     let now = Date()
     let seconds = Int(now.timeIntervalSince(startedAt.removeValue(forKey: key) ?? now))
+    if outcome == .done, let appID, problem?.app == appID { problem = nil }
     guard recorded, outcome != .done || seconds >= 2 else { return }
-    log.add(
-      FinishedTask(appName: app, title: title, text: text, outcome: outcome, endedAt: now, seconds: seconds, details: details),
-      now: now)
+    let task = FinishedTask(
+      appName: app, appID: appID, title: title, text: text, outcome: outcome, endedAt: now, seconds: seconds,
+      details: details)
+    if let retry { retries[task.id] = retry }
+    log.add(task, now: now)
     saveLog()
     AccessibilityNotification.Announcement("\(title). \(text)").post()
     if NotificationRule.shouldNotify(outcome, seconds: seconds, inFront: Notifier.appIsInFront) {
@@ -776,7 +784,13 @@ final class DriveStore {
     saveLog()
   }
 
+  func retry(_ task: FinishedTask) {
+    guard let retry = retries.removeValue(forKey: task.id) else { return }
+    Task { await retry() }
+  }
+
   func clearFinished() {
+    retries = [:]
     log.clear()
     saveLog()
   }

@@ -153,3 +153,29 @@ import Testing
     #expect(TransferSpeed.text(bytesPerSecond: 18_340_000) == "18.3 MB/s")
   }
 }
+
+@Suite struct FinishedTaskShowTests {
+  let ended = Date(timeIntervalSince1970: 1_800_000_000)
+
+  @Test func aDoneTaskAboutAnAppOnTheDriveCanBeShown() {
+    let task = FinishedTask(appName: "GoLand", appID: "goland", title: "t", text: "", outcome: .done, endedAt: ended, seconds: 70)
+    #expect(task.showsApp)
+  }
+
+  @Test func aTaskWithoutAnAppOrThatFailedIsNotShown() {
+    #expect(!FinishedTask(appName: "GoLand", title: "t", text: "", outcome: .done, endedAt: ended, seconds: 70).showsApp)
+    #expect(
+      !FinishedTask(appName: "GoLand", appID: "goland", title: "t", text: "", outcome: .failed, endedAt: ended, seconds: 70)
+        .showsApp)
+  }
+
+  @Test func aLogSavedBeforeAppIDsStillLoads() throws {
+    let json = #"{"finished":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","appName":"GoLand","title":"t","text":"","outcome":"done","endedAt":"2026-12-04T10:00:00Z","seconds":70}],"hasUnseenFailure":false}"#
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("activity-\(UUID().uuidString).json")
+    try json.write(to: url, atomically: true, encoding: .utf8)
+    defer { try? FileManager.default.removeItem(at: url) }
+    let log = ActivityLog.load(from: url, now: Date(timeIntervalSince1970: 1_796_378_400))
+    #expect(log.finished.first?.appName == "GoLand")
+    #expect(log.finished.first?.appID == nil)
+  }
+}

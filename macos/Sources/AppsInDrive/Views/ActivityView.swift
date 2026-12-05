@@ -46,6 +46,7 @@ struct RunningTask: Identifiable {
 
 struct ActivityButton: View {
   let store: DriveStore
+  let onShow: (String) -> Void
 
   var body: some View {
     let tasks = RunningTask.list(store)
@@ -72,7 +73,10 @@ struct ActivityButton: View {
     .help("Activity (⌥⌘A)")
     .accessibilityLabel(store.log.hasUnseenFailure ? "Activity, a task failed" : "Activity")
     .popover(isPresented: Binding(get: { store.showsActivity }, set: { store.showsActivity = $0 }), arrowEdge: .bottom) {
-      ActivityView(store: store)
+      ActivityView(store: store) { appID in
+        store.showsActivity = false
+        onShow(appID)
+      }
     }
     .onChange(of: store.showsActivity) { _, shown in
       if shown { store.markActivitySeen() }
@@ -100,6 +104,7 @@ struct ProgressRing: View {
 
 struct ActivityView: View {
   let store: DriveStore
+  let onShow: (String) -> Void
   @State private var openDetails: Set<UUID> = []
 
   var body: some View {
@@ -140,9 +145,13 @@ struct ActivityView: View {
         section(String(localized: "Finished")) {
           VStack(spacing: 0) {
             ForEach(store.log.finished) { task in
-              FinishedRow(task: task, showsDetails: openDetails.contains(task.id)) {
-                if openDetails.contains(task.id) { openDetails.remove(task.id) } else { openDetails.insert(task.id) }
-              }
+              FinishedRow(
+                task: task, showsDetails: openDetails.contains(task.id), canRetry: store.retries[task.id] != nil,
+                onToggleDetails: {
+                  if openDetails.contains(task.id) { openDetails.remove(task.id) } else { openDetails.insert(task.id) }
+                },
+                onRetry: { store.retry(task) },
+                onShow: { task.appID.map(onShow) })
               if task.id != store.log.finished.last?.id { Divider() }
             }
           }
@@ -224,7 +233,10 @@ struct RunningCard: View {
 struct FinishedRow: View {
   let task: FinishedTask
   let showsDetails: Bool
+  let canRetry: Bool
   let onToggleDetails: () -> Void
+  let onRetry: () -> Void
+  let onShow: () -> Void
 
   var body: some View {
     HStack(alignment: .top, spacing: Spacing.s) {
@@ -234,13 +246,22 @@ struct FinishedRow: View {
         if !task.text.isEmpty {
           Text(task.text).font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
         }
-        if task.details != nil {
-          Button(action: onToggleDetails) {
-            Label("Details", systemImage: showsDetails ? "chevron.down" : "chevron.right")
+        HStack(spacing: Spacing.m) {
+          if task.showsApp {
+            Button("Show", action: onShow)
+              .accessibilityLabel(String(localized: "Show \(task.appName)"))
           }
-          .buttonStyle(.link).controlSize(.small)
-          .accessibilityValue(showsDetails ? String(localized: "shown") : String(localized: "hidden"))
+          if task.outcome == .failed && canRetry {
+            Button(action: onRetry) { Label("Try again", systemImage: "arrow.clockwise") }
+          }
+          if task.details != nil {
+            Button(action: onToggleDetails) {
+              Label("Details", systemImage: showsDetails ? "chevron.down" : "chevron.right")
+            }
+            .accessibilityValue(showsDetails ? String(localized: "shown") : String(localized: "hidden"))
+          }
         }
+        .buttonStyle(.link).controlSize(.small)
         if showsDetails, let details = task.details {
           Text(details).font(.detailMono).textSelection(.enabled)
             .padding(Spacing.s).frame(maxWidth: .infinity, alignment: .leading)
