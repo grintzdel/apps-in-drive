@@ -67,6 +67,7 @@ final class DriveStore {
   let home: URL
   let notifier = Notifier()
   private let engine: AppsInDriveEngine
+  private var launcherObserver: NSObjectProtocol?
 
   init(home: URL = AppsInDriveHome.url, script: URL = AppsInDriveHome.script) {
     self.home = home
@@ -79,6 +80,19 @@ final class DriveStore {
     }
     loadSettings()
     notifier.onShow = { [weak self] in self?.showsActivity = true }
+    launcherObserver = NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
+    ) { [weak self] note in
+      guard let url = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleURL
+      else { return }
+      MainActor.assumeIsolated { self?.launcherOpened(url) }
+    }
+  }
+
+  private func launcherOpened(_ url: URL) {
+    for app in LauncherOpened.apps(opened: url, in: apps) where activities[app.name] == nil && !isUnreachable(app) {
+      launch(app, launcherIsOpen: true)
+    }
   }
 
   var listLoaded: Bool { list.isKnown }
@@ -193,7 +207,7 @@ final class DriveStore {
     let details: String?
   }
 
-  func launch(_ app: DriveApp) {
+  func launch(_ app: DriveApp, launcherIsOpen: Bool = false) {
     guard activities[app.name] == nil else { return }
     pausedLaunches[app.name] = nil
     start(app.name, .opening(isOpen: false, download: nil, label: nil))
@@ -202,7 +216,7 @@ final class DriveStore {
       var label: String?
       var opened = false
       do {
-        for try await line in engine.lines(["run", app.name, "--wait"]) {
+        for try await line in engine.lines(["run", app.name, launcherIsOpen ? "--attach" : "--wait"]) {
           if line == "@open" {
             opened = true
             let end = LaunchActivity.finished(app: app.displayName, label: label, bytes: download.totalBytes)
@@ -219,7 +233,7 @@ final class DriveStore {
           }
         }
       } catch where stopRequests[app.name] == nil {
-        let retry: (@MainActor () async -> Void)? = opened ? nil : { self.launch(app) }
+        let retry: (@MainActor () async -> Void)? = opened ? nil : { self.launch(app, launcherIsOpen: launcherIsOpen) }
         report(error, app: app, retry: retry)
         finish(app.name, app: app.displayName, appID: app.name,
           title: opened ? String(localized: "Ejecting \(app.displayName) after it quit stopped") : String(localized: "Opening \(app.displayName) stopped"),

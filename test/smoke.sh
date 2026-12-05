@@ -807,6 +807,30 @@ wait "$holder" 2>/dev/null || true
 check "run --wait ejects once that app quits" wait "$running"
 check "run --wait leaves the image unmounted" fails test -d "$MNT/Hello World.app"
 
+APPS_IN_DRIVE_STEPS=1 APPS_IN_DRIVE_OPEN=echo "$BIN" run hello-world --attach >"$WORK/attach.out" 2>"$WORK/attach.log"
+check "run --attach does not open the launcher again" test ! -s "$WORK/attach.out"
+check "run --attach announces the app as open" grep -qx @open "$WORK/attach.log"
+check "run --attach ejects once the launcher is not running" fails test -d "$MNT/Hello World.app"
+mkdir -p "$WORK/apps/Launcher.app/Contents/MacOS"
+ln -s /bin/sleep "$WORK/apps/Launcher.app/Contents/MacOS/launcher"
+"$WORK/apps/Launcher.app/Contents/MacOS/launcher" 60 &
+launcher=$!
+APPS_IN_DRIVE_STEPS=1 APPS_IN_DRIVE_OPEN=false "$BIN" run hello-world --attach >/dev/null 2>"$WORK/attach-running.log" &
+attached=$!
+waits_for @open "$WORK/attach-running.log" || true
+sleep 7
+check "run --attach keeps the image mounted while the launcher runs" test -d "$MNT/Hello World.app"
+kill "$launcher"
+wait "$launcher" 2>/dev/null || true
+check "run --attach ends once the launcher quits" wait "$attached"
+check "run --attach then leaves the image unmounted" fails test -d "$MNT/Hello World.app"
+MNT=$("$BIN" mount hello-world)
+check "run --attach leaves an image already mounted to the session that mounted it" \
+  env APPS_IN_DRIVE_OPEN=false "$BIN" run hello-world --attach
+check "run --attach does not eject an image another session mounted" test -d "$MNT/Hello World.app"
+"$BIN" eject hello-world >/dev/null
+rm -rf "$WORK/apps/Launcher.app/Contents"
+
 mkdir -p "$WORK/r2home"
 printf 'provider=r2\nendpoint=https://acc.r2.cloudflarestorage.com\nbucket=apps\n' >"$WORK/r2home/drive.conf"
 check "an R2 drive.conf maps to the r2 remote and its bucket" sh -c 'env -u APPS_IN_DRIVE_REMOTE -u APPS_IN_DRIVE_ROOT APPS_IN_DRIVE_HOME="$1" "$0" drive --porcelain | cut -f1,2 | grep -qx "r2	r2:apps"' "$BIN" "$WORK/r2home"
