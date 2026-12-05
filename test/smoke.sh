@@ -65,6 +65,11 @@ check() {
   fi
 }
 fails() { ! "$@" >/dev/null 2>&1; }
+fails_with() {
+  local expected=$1
+  shift
+  test "$(APPS_IN_DRIVE_STEPS=1 "$@" 2>&1 >/dev/null | grep '^@error ' | tail -n 1)" = "@error $expected"
+}
 
 make_fake_app() {
   local app="$1/Hello World.app/Contents"
@@ -311,6 +316,11 @@ check "pack records the bundle id" grep -qx 'bundle_id=io.apps-in-drive.hello' "
 check "pack refuses a second app with the same name" fails "$BIN" pack "$SRC" --band-mb 1
 check "pack rejects a path that is not an .app" fails "$BIN" pack "$WORK/src"
 check "pack rejects a name that is not lowercase letters, digits and dashes" fails "$BIN" pack "$SRC" --name "Hello World"
+check "a failure gives its code to the app" fails_with "move.name-taken name=hello-world" "$BIN" pack "$SRC" --band-mb 1
+check "a path that is not an app has its code" fails_with check.not-an-app "$BIN" pack "$WORK/src"
+check "a name in the wrong form has its code" fails_with move.name-format "$BIN" pack "$SRC" --name "Hello World"
+check "the command line gets no codes" sh -c '! "$0" pack "$1" --band-mb 1 2>&1 | grep -q "^@error"' "$BIN" "$SRC"
+check "an app not on the drive has its code" fails_with "launch.gone name=nope" "$BIN" run nope
 mkdir -p "$WORK/odd/日本.app"
 check "pack asks for a name when the app name gives none" \
   sh -c '"$0" pack "$1" 2>&1 | grep -qF -- "--name"' "$BIN" "$WORK/odd/日本.app"
@@ -700,6 +710,10 @@ check "set refuses a launcher that does not exist" fails "$BIN" set hello-world 
 check "porcelain list shows the launcher" test "$(field 9)" = "$WORK/apps/Launcher.app"
 check "set leaves no write lock on the drive" fails test -e "$LOCK"
 check "run announces when the app opens" sh -c 'APPS_IN_DRIVE_STEPS=1 APPS_IN_DRIVE_OPEN=true "$0" run hello-world 2>&1 >/dev/null | grep -qx @open' "$BIN"
+"$BIN" eject hello-world >/dev/null
+check "an app macOS cannot open has its code" fails_with "launch.open-failed name=hello-world" env APPS_IN_DRIVE_OPEN=false "$BIN" run hello-world
+"$BIN" eject hello-world >/dev/null
+check "an unexpected failure gives its step" fails_with "engine.unexpected step=open" env APPS_IN_DRIVE_OPEN=false "$BIN" run hello-world --wait
 "$BIN" eject hello-world >/dev/null
 check "run opens the launcher instead of the app" sh -c 'APPS_IN_DRIVE_OPEN=echo "$0" run hello-world 2>/dev/null | grep -qxF "$1"' "$BIN" "$WORK/apps/Launcher.app"
 "$BIN" eject hello-world >/dev/null
@@ -1250,6 +1264,7 @@ APPS_IN_DRIVE_STEPS=1 "$BIN" pack "$WORK/src3/Hello World.app" --name third --ba
 check "pack announces its steps in order" test "$(grep '^@' "$WORK/steps.log" | tr '\n' ' ')" = "@copy @check @upload @verify "
 rm "$(stored_dir third)/image.md5"
 check "verify refuses an image without a fingerprint" fails "$BIN" verify third
+check "an image without a fingerprint has its code" fails_with "check.no-checksums name=third" "$BIN" verify third
 check "a deep verify checks the app signature and records a fingerprint" \
   sh -c '"$0" verify third --deep && test -s "$1/image.md5"' "$BIN" "$(stored_dir third)"
 check "a deep verify leaves no write lock on the drive" fails test -e "$(stored_dir third)/write.lock"
@@ -1258,6 +1273,7 @@ check "verify passes once the deep verify recorded a fingerprint" "$BIN" verify 
 cp "$(stored_dir third)/image/bands/0" "$WORK/third-band-0"
 printf x >>"$(stored_dir third)/image/bands/0"
 check "verify catches a damaged block" fails "$BIN" verify third
+check "a failed check gives its code and how many files differ" fails_with "check.failed name=third bad=1" "$BIN" verify third
 failed_check_time() { field_of third 21 | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T'; }
 check "porcelain list gives the time of a failed check in the 21st field" failed_check_time
 check "porcelain list gives the number of files a failed check found in the 22nd field" test "$(field_of third 22)" = 1

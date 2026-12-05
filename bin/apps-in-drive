@@ -1,5 +1,5 @@
 #!/bin/bash
-set -euo pipefail
+set -Eeuo pipefail
 
 LEGACY_HOME="$HOME/Library/Application Support/AppDrive"
 LEGACY_ICLOUD="$HOME/Library/Mobile Documents/com~apple~CloudDocs/AppDrive"
@@ -104,8 +104,31 @@ die() {
   printf 'apps-in-drive: %s\n' "$*" >&2
   exit 1
 }
+
+fail() {
+  local code=$1 fields=""
+  shift
+  while [ $# -gt 1 ]; do
+    fields="$fields ${1// /%20}"
+    shift
+  done
+  if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then printf '@error %s%s\n' "$code" "$fields" >&2; fi
+  die "$1"
+}
+
+LAST_STEP=none
+on_error() {
+  if [ "$BASH_SUBSHELL" = 0 ] && [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then
+    printf '@error engine.unexpected step=%s\n' "$LAST_STEP" >&2
+  fi
+}
+trap on_error ERR
+
 info() { printf '%s\n' "$*" >&2; }
-step() { if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then printf '@%s\n' "$1" >&2; fi; }
+step() {
+  LAST_STEP=$1
+  if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then printf '@%s\n' "$1" >&2; fi
+}
 
 usage() {
   cat <<'EOF'
@@ -641,7 +664,7 @@ conf_get() { sed -n "s/^$2=//p" "$(conf_file "$1")" | head -n 1; }
 
 require_packed() {
   [ -n "${1:-}" ] || die "missing app name (apps-in-drive list)"
-  [ -f "$(conf_file "$1")" ] || die "\"$1\" is not on the drive ($(drive_label))"
+  [ -f "$(conf_file "$1")" ] || fail launch.gone name="$1" "\"$1\" is not on the drive ($(drive_label))"
 }
 
 drive_label() {
@@ -661,7 +684,7 @@ keychain_get() { security find-generic-password -s apps-in-drive -a "$1" -w 2>/d
 
 require_rclone() {
   [ -z "${RCLONE_READY:-}" ] || return 0
-  command -v rclone >/dev/null || die "rclone not found (brew install rclone)"
+  command -v rclone >/dev/null || fail setup.rclone-missing "rclone not found (brew install rclone)"
   RCLONE_READY=1
   case $PROVIDER in r2 | s3) ;; *) return 0 ;; esac
   local prefix key secret vars=APPS_IN_DRIVE account=""
@@ -701,11 +724,11 @@ drive_lock() {
       if [ "$(cat "$lock/pid" 2>/dev/null || true)" = "$owner" ]; then rm -rf "$lock"; fi
       continue
     fi
-    [ "$tries" -lt 600 ] || die "another apps-in-drive command is busy with the drive: try again in a moment"
+    [ "$tries" -lt 600 ] || fail drive.busy "another apps-in-drive command is busy with the drive: try again in a moment"
     sleep 0.2
     tries=$((tries + 1))
   done
-  printf '%s\n' "$$" >"$lock/pid" 2>/dev/null || die "the drive lock was taken by another command: try again"
+  printf '%s\n' "$$" >"$lock/pid" 2>/dev/null || fail drive.lock-lost "the drive lock was taken by another command: try again"
 }
 
 drive_unlock() {
@@ -767,7 +790,7 @@ drive_socket() {
 
 start_drive() {
   local waited=0 sock
-  stop_drive || die "the drive is still stopping: try again in a moment"
+  stop_drive || fail drive.stopping "the drive is still stopping: try again in a moment"
   apply_pending_shrinks
   mkdir -p "$APPS_IN_DRIVE_ROOT" "$CACHE_DIR" "$DRIVE_DIR/state" "$APPS_IN_DRIVE_HOME/state"
   : >"$(drive_stamp)"
@@ -780,10 +803,10 @@ start_drive() {
     --dir-cache-time 30s --use-server-modtime --vfs-fast-fingerprint --transfers 16 -o locallocks \
     --rc --rc-addr "unix://$sock" --rc-no-auth \
     --daemon --daemon-wait 0 --log-file "$DRIVE_DIR/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
-    die "could not mount the drive (see $DRIVE_DIR/rclone.log)"
+    fail drive.unreachable "could not mount the drive (see $DRIVE_DIR/rclone.log)"
   waited=0
   until is_mounted "$APPS_IN_DRIVE_ROOT"; do
-    [ "$waited" -lt 300 ] || die "the drive did not mount (see $DRIVE_DIR/rclone.log)"
+    [ "$waited" -lt 300 ] || fail drive.unreachable "the drive did not mount (see $DRIVE_DIR/rclone.log)"
     sleep 0.1
     waited=$((waited + 1))
   done
@@ -799,7 +822,7 @@ migrate_app_settings() {
 }
 
 cmd_migrate() {
-  [ "$APPS_IN_DRIVE_HOME" != "$LEGACY_HOME" ] || die "eject the open apps first, then run apps-in-drive migrate again"
+  [ "$APPS_IN_DRIVE_HOME" != "$LEGACY_HOME" ] || fail legacy.migrate-blocked "eject the open apps first, then run apps-in-drive migrate again"
   ensure_drive
   migrate_app_settings
   info "Everything uses the apps-in-drive names"
@@ -1511,7 +1534,7 @@ name_taken() {
   held=$(rclone lsf "$APPS_IN_DRIVE_REMOTE/$1" 2>/dev/null) || rc=$?
   case $rc in
     0 | 3) [ -n "$(printf '%s\n' "$held" | grep -vx 'write.lock' || true)" ] ;;
-    *) die "could not check whether \"$1\" is already on the drive ($APPS_IN_DRIVE_REMOTE unreachable?)" ;;
+    *) fail move.drive-unreachable "could not check whether \"$1\" is already on the drive ($APPS_IN_DRIVE_REMOTE unreachable?)" ;;
   esac
 }
 
@@ -1548,8 +1571,8 @@ cmd_pack() {
   done
   [ -n "$src" ] || die "usage: apps-in-drive pack <App.app> [--name NAME] [--band-mb N]"
   src=${src%/}
-  case $src in *.app) ;; *) die "$src is not a .app application" ;; esac
-  [ -d "$src" ] || die "$src not found"
+  case $src in *.app) ;; *) fail check.not-an-app "$src is not a .app application" ;; esac
+  [ -d "$src" ] || fail move.source-gone "$src not found"
   case $band_mb in '' | *[!0-9]*) die "--band-mb expects a number of MB" ;; esac
 
   local app
@@ -1558,19 +1581,19 @@ cmd_pack() {
     name=$(slug "$app")
     [ -n "$name" ] || die "no usable name in \"$app\": choose one with --name"
   fi
-  printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || die "--name expects lowercase letters, digits and dashes"
+  printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || fail move.name-format "--name expects lowercase letters, digits and dashes"
   local dest
   dest=$(app_dir "$name")
-  [ ! -f "$(drive_record "$name")" ] || on_this_drive "$name" || die "\"$name\" is already the name of an app on the drive \"$(drive_of "$name")\""
+  [ ! -f "$(drive_record "$name")" ] || on_this_drive "$name" || fail move.name-taken name="$name" "\"$name\" is already the name of an app on the drive \"$(drive_of "$name")\""
   lock_check "$name"
-  ! name_taken "$name" || die "\"$name\" already exists on the drive"
+  ! name_taken "$name" || fail move.name-taken name="$name" "\"$name\" already exists on the drive"
 
   local kb out stage stage_mnt
   kb=$(du -sk "$src" | cut -f1)
   out="$APPS_IN_DRIVE_HOME/staging/$name"
   stage="$APPS_IN_DRIVE_HOME/staging/$name.sparsebundle"
   stage_mnt="$APPS_IN_DRIVE_HOME/staging/$name.mnt"
-  [ ! -e "$stage" ] && [ ! -e "$out" ] || die "a temporary image is already in $APPS_IN_DRIVE_HOME/staging (delete it, then try again)"
+  [ ! -e "$stage" ] && [ ! -e "$out" ] || fail move.leftover "a temporary image is already in $APPS_IN_DRIVE_HOME/staging (delete it, then try again)"
   mkdir -p "$APPS_IN_DRIVE_HOME/staging" "$stage_mnt"
 
   step copy
@@ -1581,19 +1604,19 @@ cmd_pack() {
   info "Copying the app into the image…"
   if ! ditto "$src" "$stage_mnt/$app"; then
     hdi detach -quiet -force "$stage_mnt" || true
-    die "copy failed, temporary image left in $stage"
+    fail move.copy-failed "copy failed, temporary image left in $stage"
   fi
   step check
   info "Checking the copy…"
-  local problem=""
+  local problem="" code=""
   if [ "$(find "$src" | wc -l)" != "$(find "$stage_mnt/$app" | wc -l)" ]; then
-    problem="the copy does not have the same number of files as the original"
+    problem="the copy does not have the same number of files as the original" code=move.copy-different
   elif codesign --verify --deep --strict "$src" 2>/dev/null && ! codesign --verify --deep --strict "$stage_mnt/$app" 2>/dev/null; then
-    problem="the signature of the copy is not valid"
+    problem="the signature of the copy is not valid" code=move.copy-signature
   fi
   if [ -n "$problem" ]; then
     hdi detach -quiet -force "$stage_mnt" || true
-    die "$problem: nothing was uploaded, temporary image left in $stage"
+    fail "$code" "$problem: nothing was uploaded, temporary image left in $stage"
   fi
   hdi detach -quiet "$stage_mnt"
   rmdir "$stage_mnt" 2>/dev/null || true
@@ -1626,7 +1649,7 @@ cmd_pack() {
     local start=$SECONDS
     rclone move "$out" "$APPS_IN_DRIVE_REMOTE/$name" --transfers "$APPS_IN_DRIVE_PARALLEL" --delete-empty-src-dirs \
       --stats 2s --stats-one-line --stats-log-level NOTICE ||
-      die "upload interrupted: run \"rclone move \"$out\" \"$APPS_IN_DRIVE_REMOTE/$name\"\" to resume it"
+      fail move.upload-interrupted "upload interrupted: run \"rclone move \"$out\" \"$APPS_IN_DRIVE_REMOTE/$name\"\" to resume it"
     rmdir "$out" 2>/dev/null || true
     info "  uploaded in $((SECONDS - start)) s"
     lock_release "$name"
@@ -1637,7 +1660,7 @@ cmd_pack() {
     local waited=0
     until [ -f "$APPS_IN_DRIVE_ROOT/$name/apps-in-drive.conf" ]; do
       force_nfs_listing_refresh
-      [ "$waited" -lt 90 ] || die "\"$name\" is uploaded but does not show on the drive yet: try again in a minute"
+      [ "$waited" -lt 90 ] || fail move.not-listed-yet "\"$name\" is uploaded but does not show on the drive yet: try again in a minute"
       sleep 2
       waited=$((waited + 2))
     done
@@ -1655,7 +1678,7 @@ cmd_pack() {
   info "Checking the image on the drive…"
   local status=0
   check_image "$name" || status=$?
-  [ "$status" = 0 ] || die "the image on the drive does not match the uploaded copy (${CHECK_BAD:-?} file(s) affected): the original was not touched"
+  [ "$status" = 0 ] || fail move.verify-failed bad="${CHECK_BAD:-0}" "the image on the drive does not match the uploaded copy (${CHECK_BAD:-?} file(s) affected): the original was not touched"
   info "\"$name\" is on the drive ($(drive_label)), $CHECKED_FILES files checked"
   if uses_rclone; then
     info "The original was not touched."
@@ -1684,7 +1707,7 @@ cmd_mount() {
     return 0
   fi
   if [ "$writable" = 1 ] && [ -e "$shadow" ] && [ "$discard" != 1 ]; then
-    die "local writes exist ($shadow); use --discard-shadow to drop them"
+    fail update.writes-exist "local writes exist ($shadow); use --discard-shadow to drop them"
   fi
   local started=${SESSION_START:-$(now_s)}
   if [ "$writable" = 1 ]; then lock_acquire "$name"; else lock_note "$name"; fi
@@ -1738,7 +1761,8 @@ cmd_mount() {
     volume_files "$mnt" >"$(version_work "$name" update)-files" 2>/dev/null || true
     start_lock_keeper "$name"
   else
-    hdi attach -quiet -nobrowse -noautoopen -mountpoint "$mnt" -shadow "$shadow" "$(image_dir "$name")" >/dev/null
+    hdi attach -quiet -nobrowse -noautoopen -mountpoint "$mnt" -shadow "$shadow" "$(image_dir "$name")" >/dev/null ||
+      fail launch.image-not-opened name="$name" "could not open the image of \"$name\""
   fi
   printf 'start=%s\nkind=%s\nmount=%s\n' "$started" "$session" "$(seconds_between "$started" "$(now_s)")" >"$(stats_file "$name")"
   printf '%s\n' "$mnt"
@@ -1809,7 +1833,7 @@ cmd_run() {
     mnt=$(cmd_mount "$name")
   fi
   app="$mnt/$(conf_get "$name" app)"
-  [ -d "$app" ] || die "$app not found in the image"
+  [ -d "$app" ] || fail launch.app-missing name="$name" "$app not found in the image"
   target=$(conf_get "$name" launch)
   if [ -z "$target" ] && [ -f "$(link_record "$name")" ]; then
     target=$(cat "$(link_record "$name")")
@@ -1819,7 +1843,7 @@ cmd_run() {
   info "Image mounted in $((SECONDS - start)) s, launching $(basename "$target")…"
   step open
   if [ "$wait" = 0 ]; then
-    "$APPS_IN_DRIVE_OPEN" "$target"
+    "$APPS_IN_DRIVE_OPEN" "$target" || fail launch.open-failed name="$name" "macOS could not open $target"
     [ "$fresh" = 0 ] || note_launch "$name"
     return 0
   fi
@@ -2018,8 +2042,8 @@ cmd_verify() {
   check_image "$name" || status=$?
   case $status in
     0) info "Image intact on the drive: $CHECKED_FILES files checked" ;;
-    2) die "no checksums for \"$name\" (uploaded before this version): apps-in-drive verify $name --deep" ;;
-    *) die "$CHECK_BAD image file(s) missing or different on the drive" ;;
+    2) fail check.no-checksums name="$name" "no checksums for \"$name\" (uploaded before this version): apps-in-drive verify $name --deep" ;;
+    *) fail check.failed name="$name" bad="$CHECK_BAD" "$CHECK_BAD image file(s) missing or different on the drive" ;;
   esac
 }
 
@@ -2421,7 +2445,7 @@ cmd_use() {
       ;;
     icloud) [ "$DRIVE_ID" = main ] || die "iCloud Drive can only be the main drive" ;;
     /* | *:*)
-      command -v rclone >/dev/null || die "rclone not found (brew install rclone)"
+      command -v rclone >/dev/null || fail setup.rclone-missing "rclone not found (brew install rclone)"
       rclone lsf --max-depth 1 "$target" >/dev/null || die "$target unreachable (rclone config?)"
       ;;
     *) die "usage: apps-in-drive use <remote:path> | icloud" ;;
@@ -2489,7 +2513,7 @@ move_lock_refresher() {
 move_copy() {
   local name=$1 src=$2 dst
   dst=$(app_store "$name")
-  command -v rclone >/dev/null || die "rclone not found (brew install rclone)"
+  command -v rclone >/dev/null || fail setup.rclone-missing "rclone not found (brew install rclone)"
   if uses_rclone; then require_rclone; fi
   [ "$(journal_get "$name" step)" = copy ] || ! name_taken "$name" || die "\"$name\" already exists on the drive \"$DRIVE_ID\""
   journal_put "$name" "$3" "$DRIVE_ID" copy
@@ -2986,7 +3010,7 @@ main() {
     case $cmd in
       use | drives | help | -h | --help | stop | drive) ;;
       list) [ "${1:-}" = --porcelain ] || info "no drive set up yet"; return 0 ;;
-      *) die "no drive set up yet: open Apps in Drive, or choose one with apps-in-drive use <remote:path> | icloud" ;;
+      *) fail setup.no-drive "no drive set up yet: open Apps in Drive, or choose one with apps-in-drive use <remote:path> | icloud" ;;
     esac
   fi
   trap release_drive EXIT
