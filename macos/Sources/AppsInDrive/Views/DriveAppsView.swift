@@ -76,6 +76,9 @@ struct DriveAppRow: View {
         if case .working(let label, let detail) = activity { ActivityLine(label: label, detail: detail) }
         if case .relocating(let progress) = activity { StepProgress(StepProgressModel(move: progress)) }
         if case .opening(false, let download?, let label) = activity { DownloadLine(download: download, label: label) }
+        if case .opening(true, let download?, _) = activity, BackgroundDownload.isRunning(download) {
+          DownloadLine(download: download, label: BackgroundDownload.title(app: app.displayName))
+        }
       }
       Spacer()
       switch openState {

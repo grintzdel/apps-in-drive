@@ -187,7 +187,7 @@ struct HelpCommands: View {
 
 extension DriveStore {
   var menuBarMenu: MenuBarMenu {
-    let tasks = RunningTask.list(self).filter { !$0.paused }.map { task -> MenuBarTask in
+    let tasks = RunningTask.list(self).filter { !$0.paused && !$0.inBackground }.map { task -> MenuBarTask in
       switch task.activity {
       case .moving(let progress, let appName, _): MenuBarTask.moving(key: task.id, app: appName, progress: progress)
       case .opening(_, let download, let label):

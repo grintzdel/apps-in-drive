@@ -29,8 +29,8 @@ public struct DownloadProgress: Equatable, Sendable {
   }
 
   @discardableResult
-  public mutating func read(_ line: String, at now: Date = Date()) -> Bool {
-    guard let (done, total) = Self.parse(line) else { return false }
+  public mutating func read(_ line: String, at now: Date = Date(), tag: String = "progress") -> Bool {
+    guard let (done, total) = Self.parse(line, tag: tag) else { return false }
     record(done: done, total: total, at: now)
     return true
   }
@@ -52,10 +52,11 @@ public struct DownloadProgress: Equatable, Sendable {
     return String(line[..<colon.lowerBound])
   }
 
-  static func parse(_ line: String) -> (Int64, Int64)? {
-    guard line.hasPrefix("@progress ") else { return nil }
+  static func parse(_ line: String, tag: String = "progress") -> (Int64, Int64)? {
+    let prefix = "@\(tag) "
+    guard line.hasPrefix(prefix) else { return nil }
     var values: [String: Int64] = [:]
-    for field in line.dropFirst("@progress ".count).split(separator: " ") {
+    for field in line.dropFirst(prefix.count).split(separator: " ") {
       let pair = field.split(separator: "=", maxSplits: 1)
       guard pair.count == 2, let value = Int64(pair[1]) else { return nil }
       values[String(pair[0])] = value

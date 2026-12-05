@@ -669,6 +669,16 @@
         }
       }
     },
+    "%@ is open. What it usually reads later, such as a loading screen, downloads in the background so it waits less for it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est ouverte. Ce qu’elle lit d’habitude plus tard, comme un écran de chargement, se télécharge en arrière-plan pour qu’elle l’attende moins."
+          }
+        }
+      }
+    },
     "%@ is removed from the drive" : {
       "localizations" : {
         "fr" : {
@@ -3547,6 +3557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Téléchargement de l’app entière"
+          }
+        }
+      }
+    },
+    "Downloading what %@ reads later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement de ce que %@ lit plus tard"
           }
         }
       }

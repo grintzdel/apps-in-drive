@@ -9,6 +9,11 @@ struct RunningTask: Identifiable {
   let startedAt: Date
   var paused = false
 
+  var inBackground: Bool {
+    if case .opening(true, _, _) = activity { return true }
+    return false
+  }
+
   var download: DownloadProgress? {
     switch activity {
     case .opening(_, let download, _): download
@@ -28,7 +33,7 @@ struct RunningTask: Identifiable {
 
   @MainActor static func list(_ store: DriveStore) -> [RunningTask] {
     let running = store.activities.compactMap { key, activity -> RunningTask? in
-      if case .opening(true, _, _) = activity { return nil }
+      if case .opening(true, let download, _) = activity, !BackgroundDownload.isRunning(download) { return nil }
       let name: String
       if case .moving(_, let appName, _) = activity {
         name = appName
@@ -47,7 +52,7 @@ struct RunningTask: Identifiable {
   }
 
   static func lead(_ tasks: [RunningTask]) -> RunningTask? {
-    tasks.filter { !$0.paused }.max { ($0.download?.secondsLeft ?? -1) < ($1.download?.secondsLeft ?? -1) }
+    tasks.filter { !$0.paused && !$0.inBackground }.max { ($0.download?.secondsLeft ?? -1) < ($1.download?.secondsLeft ?? -1) }
   }
 }
 
@@ -197,6 +202,8 @@ struct RunningCard: View {
         StepProgress(StepProgressModel(progress: progress, appName: appName), style: .expanded, detail: detail)
       case .relocating(let progress):
         StepProgress(StepProgressModel(move: progress), style: .expanded)
+      case .opening(true, let download?, _):
+        background(download)
       case .opening(_, let download, let label):
         opening(download: download, label: label)
       case .working(let label, let detail):
@@ -212,6 +219,21 @@ struct RunningCard: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(Palette.surface, in: RoundedRectangle(cornerRadius: Radius.l))
     .overlay(RoundedRectangle(cornerRadius: Radius.l).stroke(Palette.line))
+  }
+
+  @ViewBuilder private func background(_ download: DownloadProgress) -> some View {
+    Text(BackgroundDownload.title(app: task.appName)).font(.headline)
+    Text(BackgroundDownload.explanation(app: task.appName))
+      .font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
+    if let fraction = download.fraction {
+      ProgressView(value: fraction)
+        .accessibilityValue("\(Int(fraction * 100)) percent, \(TimeLeft.long(seconds: download.secondsLeft))")
+    }
+    HStack {
+      Text(numbers(download)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
+      Spacer()
+      Text(TimeLeft.long(seconds: download.secondsLeft)).font(.callout).monospacedDigit()
+    }
   }
 
   @ViewBuilder private func opening(download: DownloadProgress?, label: String?) -> some View {

@@ -1355,13 +1355,17 @@ check "status says which startup bands are prefetched before the app opens" \
 if [ "$BACKEND" = rclone ]; then
   launch_before=$(launch_list)
   "$BIN" evict staged >/dev/null 2>&1
+  export APPS_IN_DRIVE_STEPS=1
   staged_run
   eventually test -e "$WORK/staged-a"
   check "a later launch prefetches only what the app reads while it launches before it opens" \
     grep -qx "Prefetching what the app reads at launch: $(launch_list | wc -l | tr -d ' ') bands, .*" "$WORK/staged.log"
   check "the rest of the startup list downloads once the launch settled, before the app reads it" \
     until_cached staged $(later_list)
+  check "run --wait reports the background download until it is done" eventually \
+    awk -F'[ =]' '$1 == "@background" && $3 > 0 && $3 == $5 { found = 1 } END { exit !found }' "$WORK/staged.log"
   staged_end
+  unset APPS_IN_DRIVE_STEPS
   check "a launch whose reads came from the prefetch keeps the launch list" test "$(launch_list)" = "$launch_before"
 fi
 unset APPS_IN_DRIVE_LAUNCH_QUIET
