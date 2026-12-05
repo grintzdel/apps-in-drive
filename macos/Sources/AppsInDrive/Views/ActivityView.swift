@@ -150,6 +150,10 @@ struct ActivityView: View {
       }
       if !running.isEmpty {
         section(String(localized: "In progress")) {
+          if store.keepsMacAwake {
+            Label(KeepAwake.note, systemImage: "powerplug")
+              .font(.callout).foregroundStyle(Palette.inkMuted)
+          }
           ForEach(running) { task in
             RunningCard(
               task: task, canStop: store.canStopLaunch(task.id), canStopWork: store.canStopWork(task.id),

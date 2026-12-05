@@ -46,13 +46,13 @@ final class DriveStore {
   private(set) var checkingHealth = false
   private(set) var settings: DriveSettings = .empty
   private(set) var hasKeys = false
-  private(set) var activities: [String: Activity] = [:]
+  private(set) var activities: [String: Activity] = [:] { didSet { updateSleepGuard() } }
   private(set) var startedAt: [String: Date] = [:]
   private(set) var pausedLaunches: [String: PausedLaunch] = [:]
   private var launchTasks: [String: Task<Void, Never>] = [:]
   private var stopRequests: [String: Bool] = [:]
   private var workTasks: [String: Task<Void, Never>] = [:]
-  private var stoppableWork: Set<String> = []
+  private var stoppableWork: Set<String> = [] { didSet { updateSleepGuard() } }
   private(set) var log: ActivityLog
   var showsActivity = false
   var showsAppRequest: String?
@@ -61,7 +61,9 @@ final class DriveStore {
   var notice: String?
   var problem: Problem?
   private(set) var rowProblems: [String: Problem] = [:]
-  private var writeKinds: [String: RunningWrite.Kind] = [:]
+  private var writeKinds: [String: RunningWrite.Kind] = [:] { didSet { updateSleepGuard() } }
+  private let sleepGuard = SleepGuard()
+  private(set) var keepsMacAwake = false
   private(set) var retries: [UUID: @MainActor () async -> Void] = [:]
 
   var error: String? {
@@ -879,6 +881,21 @@ final class DriveStore {
     let note = waiting.notification(app: app)
     AccessibilityNotification.Announcement("\(note.title). \(note.body)").post()
     if !Notifier.appIsInFront { notifier.post(id: key, title: note.title, body: note.body) }
+  }
+
+  private func updateSleepGuard() {
+    let transfers = activities.filter { isTransfer($0.value, key: $0.key) }.count
+    let needed = KeepAwake.isNeeded(transfers: transfers, onPower: transfers > 0 && KeepAwake.isOnPower)
+    sleepGuard.hold(needed, reason: String(localized: "Apps in Drive is moving data to or from the drive"))
+    if keepsMacAwake != sleepGuard.isHeld { keepsMacAwake = sleepGuard.isHeld }
+  }
+
+  private func isTransfer(_ activity: Activity, key: String) -> Bool {
+    switch activity {
+    case .opening(_, let download, _): BackgroundDownload.isRunning(download)
+    case .moving, .relocating: true
+    case .working: writeKinds[key] != nil || stoppableWork.contains(key)
+    }
   }
 
   private func start(_ key: String, _ activity: Activity) {
