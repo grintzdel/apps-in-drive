@@ -194,6 +194,7 @@ extension DriveStore {
         MenuBarTask.opening(key: task.id, app: task.appName, label: label, download: download)
       case .working(let label, _): MenuBarTask.working(key: task.id, label: label)
       case .relocating(let progress): MenuBarTask.relocating(key: task.id, progress: progress)
+      case .waiting(let title, _): MenuBarTask.working(key: task.id, label: title)
       }
     }
     return MenuBarMenu.make(

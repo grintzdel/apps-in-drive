@@ -4573,6 +4573,16 @@
         }
       }
     },
+    "Keeping %@ whole on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservation de %@ en entier sur ce Mac"
+          }
+        }
+      }
+    },
     "Keeping %@ whole on this Mac…" : {
       "localizations" : {
         "fr" : {
@@ -6773,6 +6783,16 @@
         }
       }
     },
+    "Remove %@ from the list" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer « %@ » de la liste"
+          }
+        }
+      }
+    },
     "Remove Drive" : {
       "localizations" : {
         "fr" : {
@@ -6819,6 +6839,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer du disque"
+          }
+        }
+      }
+    },
+    "Remove from the list" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de la liste"
           }
         }
       }
@@ -7569,6 +7599,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Début"
+          }
+        }
+      }
+    },
+    "Starts once the transfer before it ends. One transfer runs at a time, so each gets the full speed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commence une fois le transfert précédent terminé. Un seul transfert à la fois, pour que chacun ait toute la vitesse."
           }
         }
       }
@@ -8937,12 +8977,32 @@
         }
       }
     },
+    "Waiting" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente"
+          }
+        }
+      }
+    },
     "Waiting for %@ to quit" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente de la fermeture de %@"
+          }
+        }
+      }
+    },
+    "Waiting for the transfer before it" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attend la fin du transfert précédent"
           }
         }
       }
