@@ -4,8 +4,8 @@ import UserNotifications
 
 @MainActor
 final class Notifier: NSObject, UNUserNotificationCenterDelegate {
-  var onShow: (() -> Void)?
-  var onAction: ((NotificationAction, UUID) -> Void)?
+  var onShow: ((UUID?) -> Void)?
+  var onAction: ((NotificationAction, UUID?) -> Void)?
   private var asked = false
 
   private var center: UNUserNotificationCenter? {
@@ -27,16 +27,20 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
           actions: category.actions.map { UNNotificationAction(identifier: $0.rawValue, title: $0.title, options: [.foreground]) },
           intentIdentifiers: [])
       }))
-    center.requestAuthorization(options: [.alert]) { _, _ in }
+    center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
   }
 
-  func post(id: String, title: String, body: String, taskID: UUID? = nil, category: NotificationCategory? = nil) {
+  func post(
+    id: String, title: String, body: String, thread: String, taskID: UUID? = nil, category: NotificationCategory? = nil,
+    sound: Bool = false
+  ) {
     guard let center else { return }
     center.delegate = self
     let content = UNMutableNotificationContent()
     content.title = title
     content.body = body
-    content.threadIdentifier = id
+    content.threadIdentifier = thread
+    if sound { content.sound = .default }
     if let category { content.categoryIdentifier = category.id }
     if let taskID { content.userInfo = ["task": taskID.uuidString] }
     content.interruptionLevel = .active
@@ -51,7 +55,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     let taskID = (response.notification.request.content.userInfo["task"] as? String).flatMap(UUID.init(uuidString:))
     Task { @MainActor in
       NSApp.activate()
-      if let action, let taskID { self.onAction?(action, taskID) } else { self.onShow?() }
+      if let action { self.onAction?(action, taskID) } else { self.onShow?(taskID) }
     }
     completionHandler()
   }

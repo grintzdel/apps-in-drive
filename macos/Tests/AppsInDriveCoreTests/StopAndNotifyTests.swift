@@ -27,9 +27,17 @@ import Testing
 }
 
 @Suite struct NotificationActionsTests {
-  @Test func aFailureThatCanBeRetriedOffersTryAgainThenShow() {
+  @Test func aFailureThatCanBeRetriedOffersOnlyTryAgain() {
     let category = NotificationActions.category(outcome: .failed, hasApp: true, canRetry: true)
-    #expect(category?.actions == [.tryAgain, .show])
+    #expect(category?.actions == [.tryAgain])
+  }
+
+  @Test func everyNotificationHasAtMostOneButton() {
+    #expect(NotificationActions.all.allSatisfy { $0.actions.count <= 1 })
+  }
+
+  @Test func aTaskThatNeedsYouOffersShow() {
+    #expect(NotificationActions.needsYou.actions == [.show])
   }
 
   @Test func aFailureWithoutRetryOffersShow() {

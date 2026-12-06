@@ -83,6 +83,11 @@ import Testing
   @Test func aTaskStoppedByThePersonNeverNotifies() {
     #expect(!NotificationRule.shouldNotify(.stopped, seconds: 600, inFront: false))
   }
+
+  @Test func aQuietTaskNeverNotifiesEvenWhenItFails() {
+    #expect(!NotificationRule.shouldNotify(.failed, seconds: 600, inFront: false, quiet: true))
+    #expect(!NotificationRule.shouldNotify(.done, seconds: 600, inFront: false, quiet: true))
+  }
 }
 
 @Suite struct ActivityTimeTests {
@@ -122,8 +127,8 @@ import Testing
 
   @Test func saysWhatAFirstLaunchLeftOnThisMac() {
     let end = LaunchActivity.finished(app: "League of Legends", label: "First launch on this Mac (macOS checks the whole app)", bytes: 39_500_000_000)
-    #expect(end.title == "League of Legends opened for the first time")
-    #expect(end.text == "All \(Bytes.text(39_500_000_000)) are on this Mac and it is open.")
+    #expect(end.title == "League of Legends is ready")
+    #expect(end.text == "Its first launch on this Mac is done and it is open.")
   }
 
   @Test func saysWhatAnotherLaunchDownloaded() {
@@ -207,5 +212,23 @@ import Testing
     let log = ActivityLog.load(from: url, now: Date(timeIntervalSince1970: 1_796_378_400))
     #expect(log.finished.first?.appName == "GoLand")
     #expect(log.finished.first?.appID == nil)
+  }
+}
+
+@Suite struct PauseNotificationTests {
+  @Test func waitsTwoMinutesBeforeSayingATransferIsPaused() {
+    #expect(TransferPause.notifyAfterSeconds == 120)
+  }
+
+  @Test func namesThePausedTaskAndSaysItGoesOnByItself() {
+    let note = TransferPause.unreachable.notification(task: "Moving Xcode")
+    #expect(note.title == "Moving Xcode is paused")
+    #expect(note.body == "The drive does not answer. It goes on by itself once it answers.")
+  }
+
+  @Test func saysWhenThisMacIsOffline() {
+    let note = TransferPause.offline.notification(task: "First launch of League of Legends")
+    #expect(note.title == "First launch of League of Legends is paused")
+    #expect(note.body == "This Mac is offline. It goes on by itself once the network is back.")
   }
 }

@@ -36,16 +36,12 @@ public enum NotificationActions {
   public static let all = [
     NotificationCategory(id: "show", actions: [.show]),
     NotificationCategory(id: "retry", actions: [.tryAgain]),
-    NotificationCategory(id: "retry-show", actions: [.tryAgain, .show]),
   ]
 
+  public static var needsYou: NotificationCategory { all[0] }
+
   public static func category(outcome: FinishedTask.Outcome, hasApp: Bool, canRetry: Bool) -> NotificationCategory? {
-    let retry = outcome == .failed && canRetry
-    switch (retry, hasApp) {
-    case (true, true): return all[2]
-    case (true, false): return all[1]
-    case (false, true): return all[0]
-    case (false, false): return nil
-    }
+    if outcome == .failed && canRetry { return all[1] }
+    return hasApp ? all[0] : nil
   }
 }

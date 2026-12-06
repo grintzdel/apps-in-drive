@@ -21,7 +21,7 @@ import Testing
 
   @Test func notifiesWhatToQuit() {
     let note = WaitingForApp(line: "@waiting app=Riot%20Client")?.notification(app: "League of Legends")
-    #expect(note?.title == "League of Legends waits for Riot Client")
-    #expect(note?.body == "Quit Riot Client so League of Legends can finish.")
+    #expect(note?.title == "Quit Riot Client so League of Legends can finish")
+    #expect(note?.body == "League of Legends goes on as soon as Riot Client quits.")
   }
 }

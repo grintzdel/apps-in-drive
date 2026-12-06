@@ -137,10 +137,18 @@ struct ActivityView: View {
       .padding(.horizontal, Spacing.l)
       .padding(.vertical, Spacing.m)
       Divider()
-      ScrollView {
-        content(running).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+      ScrollViewReader { reader in
+        ScrollView {
+          content(running).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .frame(height: min(contentHeight, 500))
+        .task(id: store.activityFocus) {
+          guard let focus = store.activityFocus else { return }
+          openDetails.insert(focus)
+          try? await Task.sleep(for: .milliseconds(100))
+          reader.scrollTo(focus, anchor: .top)
+        }
       }
-      .frame(height: min(contentHeight, 500))
     }
     .frame(width: 420)
   }
@@ -186,6 +194,8 @@ struct ActivityView: View {
                 },
                 onRetry: { store.retry(task) },
                 onShow: { task.appID.map(onShow) })
+              .id(task.id)
+              .background(store.activityFocus == task.id ? Palette.surfaceAlt : .clear)
               if task.id != store.log.finished.last?.id { Divider() }
             }
           }

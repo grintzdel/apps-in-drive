@@ -90,8 +90,8 @@ public struct ActivityLog: Codable, Equatable, Sendable {
 public enum NotificationRule {
   public static let minimumSeconds = 60
 
-  public static func shouldNotify(_ outcome: FinishedTask.Outcome, seconds: Int, inFront: Bool) -> Bool {
-    guard !inFront else { return false }
+  public static func shouldNotify(_ outcome: FinishedTask.Outcome, seconds: Int, inFront: Bool, quiet: Bool = false) -> Bool {
+    guard !inFront, !quiet else { return false }
     switch outcome {
     case .done: return seconds >= minimumSeconds
     case .failed: return true
@@ -122,8 +122,7 @@ public enum LaunchActivity {
   public static func finished(app: String, label: String?, bytes: Int64) -> (title: String, text: String) {
     if isFirstLaunch(label) {
       return (
-        String(localized: "\(app) opened for the first time"),
-        String(localized: "All \(Bytes.text(bytes)) are on this Mac and it is open.")
+        String(localized: "\(app) is ready"), String(localized: "Its first launch on this Mac is done and it is open.")
       )
     }
     return (

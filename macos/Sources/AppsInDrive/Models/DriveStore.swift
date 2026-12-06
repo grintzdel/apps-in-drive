@@ -86,6 +86,9 @@ final class DriveStore {
   private let sleepGuard = SleepGuard()
   private(set) var keepsMacAwake = false
   private(set) var retries: [UUID: @MainActor () async -> Void] = [:]
+  private var pauseNotified: Set<String> = []
+  var activityFocus: UUID?
+  private(set) var windowRequests = 0
 
   var error: String? {
     get { problem?.text }
@@ -112,7 +115,7 @@ final class DriveStore {
         driveKeys: Keychain.otherDriveKeys(home: home))
     }
     loadSettings()
-    notifier.onShow = { [weak self] in self?.showsActivity = true }
+    notifier.onShow = { [weak self] taskID in self?.showActivity(focusing: taskID) }
     notifier.onAction = { [weak self] action, taskID in self?.notificationAction(action, taskID: taskID) }
     launcherObserver = NSWorkspace.shared.notificationCenter.addObserver(
       forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
@@ -279,7 +282,7 @@ final class DriveStore {
             opened = true
             let end = LaunchActivity.finished(app: app.displayName, label: label, bytes: download.totalBytes)
             finish(app.name, app: app.displayName, appID: app.name, title: end.title, text: end.text, outcome: .done,
-              recorded: download.totalBytes > 0)
+              recorded: download.totalBytes > 0, offersShow: false)
             activities[app.name] = .opening(isOpen: true, download: nil, label: nil)
           } else if let waiting = WaitingForApp(line: line) {
             startedAt[app.name] = startedAt[app.name] ?? Date()
@@ -288,7 +291,7 @@ final class DriveStore {
             transferPauses[app.name] = nil
             background = DownloadProgress()
             finish(app.name, app: app.displayName, appID: app.name, title: BackgroundDownload.stoppedTitle(app: app.displayName),
-              text: BackgroundDownload.stopped(app: app.displayName, code: code), outcome: .failed, details: code)
+              text: BackgroundDownload.stopped(app: app.displayName, code: code), outcome: .failed, details: code, quiet: true)
             activities[app.name] = .opening(isOpen: true, download: nil, label: nil)
           } else if opened, background.read(line, tag: BackgroundDownload.tag) {
             activities[app.name] = .opening(isOpen: true, download: background, label: nil)
@@ -324,14 +327,21 @@ final class DriveStore {
     }
   }
 
-  private func notificationAction(_ action: NotificationAction, taskID: UUID) {
-    guard let task = log.finished.first(where: { $0.id == taskID }) else {
-      showsActivity = true
-      return
+  func showActivity(focusing taskID: UUID? = nil) {
+    activityFocus = taskID
+    windowRequests += 1
+    showsActivity = true
+  }
+
+  private func notificationAction(_ action: NotificationAction, taskID: UUID?) {
+    guard let taskID, let task = log.finished.first(where: { $0.id == taskID }) else {
+      return showActivity(focusing: taskID)
     }
     switch action {
     case .tryAgain: retry(task)
-    case .show: showsAppRequest = task.appID
+    case .show:
+      windowRequests += 1
+      showsAppRequest = task.appID
     }
   }
 
@@ -392,7 +402,7 @@ final class DriveStore {
 
   func evict(_ app: DriveApp) {
     perform(app, label: String(localized: "Freeing up space for \(app.displayName)…"), done: String(localized: "Space freed for \(app.displayName)"),
-      failed: String(localized: "Freeing up space for \(app.displayName) stopped"), ["evict", app.name])
+      failed: String(localized: "Freeing up space for \(app.displayName) stopped"), ["evict", app.name], quiet: true)
   }
 
   func evict(_ apps: [DriveApp]) {
@@ -409,14 +419,14 @@ final class DriveStore {
           freedKB += app.localKB
           freed += 1
           finish(app.name, app: app.displayName, appID: app.name, title: String(localized: "Space freed for \(app.displayName)"),
-            text: String(localized: "\(Bytes.text(kb: app.localKB)) freed on this Mac."), outcome: .done)
+            text: String(localized: "\(Bytes.text(kb: app.localKB)) freed on this Mac."), outcome: .done, quiet: true)
           activities[app.name] = nil
         } catch {
           report(error, app: app, retry: { self.evict(app) })
           finish(app.name, app: app.displayName, appID: app.name,
             title: String(localized: "Freeing up space for \(app.displayName) stopped"),
             text: describe(error, app: app.displayName), outcome: .failed, details: details(error),
-            retry: { self.evict(app) })
+            retry: { self.evict(app) }, quiet: true)
           activities[app.name] = nil
           break
         }
@@ -452,7 +462,7 @@ final class DriveStore {
     let label = keep ? String(localized: "Keeping \(app.displayName) whole on this Mac…") : String(localized: "Keeping only what \(app.displayName) reads…")
     perform(app, label: label,
       done: keep ? String(localized: "\(app.displayName) is kept whole on this Mac") : String(localized: "\(app.displayName) keeps only what it reads"),
-      failed: String(localized: "Changing what \(app.displayName) keeps stopped"), ["set", app.name, "cache", keep ? "all" : "read"])
+      failed: String(localized: "Changing what \(app.displayName) keeps stopped"), ["set", app.name, "cache", keep ? "all" : "read"], quiet: !keep)
   }
 
   func setCacheLimit(_ kb: Int64?, for app: DriveApp) {
@@ -460,7 +470,7 @@ final class DriveStore {
       ?? String(localized: "Removing the cache limit of \(app.displayName)…")
     perform(app, label: label, done: String(localized: "The cache limit of \(app.displayName) changed"),
       failed: String(localized: "Changing the cache limit of \(app.displayName) stopped"),
-      ["set", app.name, "cache-limit", CacheLimit.argument(kb)])
+      ["set", app.name, "cache-limit", CacheLimit.argument(kb)], quiet: true)
   }
 
   func rollback(_ app: DriveApp) {
@@ -500,7 +510,7 @@ final class DriveStore {
 
   func setLauncher(_ launcher: URL?, for app: DriveApp) {
     perform(app, label: String(localized: "Setting the launcher…"), done: String(localized: "The launcher of \(app.displayName) is set"),
-      failed: String(localized: "Setting the launcher of \(app.displayName) stopped"), ["set", app.name, "launch", launcher?.path ?? ""])
+      failed: String(localized: "Setting the launcher of \(app.displayName) stopped"), ["set", app.name, "launch", launcher?.path ?? ""], quiet: true)
   }
 
   func icon(for app: DriveApp) -> NSImage? {
@@ -583,16 +593,16 @@ final class DriveStore {
         moved = true
       } catch {
         let engineError = error as? EngineError
+        let removesLeftover = EngineMessage.retryRemovesLeftover(engineError?.code)
+        let text = engineError?.code != nil
+          ? describe(error, app: app.name) : String(localized: "Moving \(app.name): \(error.localizedDescription)")
+        let again: @MainActor () async -> Void = {
+          self.move(app, sizeBytes: sizeBytes, name: name, launcher: launcher, to: target, removingLeftover: removesLeftover)
+        }
         rowProblems[Self.rowID(installed: app.url)] = Problem(
-          text: engineError?.code != nil
-            ? describe(error, app: app.name) : String(localized: "Moving \(app.name): \(error.localizedDescription)"),
-          code: engineError?.code, details: engineError?.details,
-          retry: EngineMessage.retryRemovesLeftover(engineError?.code)
-            ? { self.move(app, sizeBytes: sizeBytes, name: name, launcher: launcher, to: target, removingLeftover: true) }
-            : nil)
-        finish(key, app: app.name, title: String(localized: "Moving \(app.name) stopped"),
-          text: String(localized: "Stopped at step \(progress.step.number) of \(MoveProgress.Step.allCases.count). \(app.name) is unchanged on this Mac."),
-          outcome: .failed, details: details(error) ?? error.localizedDescription)
+          text: text, code: engineError?.code, details: engineError?.details, retry: removesLeftover ? again : nil)
+        finish(key, app: app.name, title: String(localized: "Moving \(app.name) stopped"), text: text,
+          outcome: .failed, details: details(error) ?? error.localizedDescription, retry: again)
       }
       if moved {
         let place = hasSeveralDrives ? drives.first { $0.id == target }?.displayName ?? target : String(localized: "the drive")
@@ -663,7 +673,7 @@ final class DriveStore {
         at: progress.step, appName: app.displayName, from: from, to: to, code: (error as? EngineError)?.code)
       stalledMoves[app.name] = StalledMove(target: target, progress: progress, failure: failure)
       finish(app.name, app: app.displayName, title: failure.title, text: failure.text, outcome: .failed,
-        details: details(error) ?? error.localizedDescription)
+        details: details(error) ?? error.localizedDescription, retry: { self.relocate(app, to: target) })
     }
     activities[app.name] = nil
     await refresh()
@@ -920,15 +930,44 @@ final class DriveStore {
 
   private func notePause(_ line: String, key: String) -> Bool {
     switch TransferPause.change(in: line) {
-    case .paused(let reason)?: transferPauses[key] = reason
+    case .paused(let reason)?:
+      transferPauses[key] = reason
+      notifyPauseLater(key)
     case .resumed?: transferPauses[key] = nil
     case nil: return false
     }
     return true
   }
 
+  private func notifyPauseLater(_ key: String) {
+    guard !pauseNotified.contains(key), let started = startedAt[key] else { return }
+    Task {
+      try? await Task.sleep(for: .seconds(TransferPause.notifyAfterSeconds))
+      guard startedAt[key] == started, let reason = transferPauses[key], !pauseNotified.contains(key),
+        let task = taskTitle(key)
+      else { return }
+      pauseNotified.insert(key)
+      if !Notifier.appIsInFront {
+        let note = reason.notification(task: task.title)
+        notifier.post(id: key, title: note.title, body: note.body, thread: task.app)
+      }
+    }
+  }
+
+  private func taskTitle(_ key: String) -> (title: String, app: String)? {
+    let app = apps.first { $0.name == key }?.displayName ?? key
+    switch activities[key] {
+    case .opening(false, _, let label)?: return (LaunchActivity.title(app: app, label: label), app)
+    case .opening(true, _, _)?: return nil
+    case .moving(_, let appName, _)?: return (String(localized: "Moving \(appName) to the drive"), appName)
+    case .relocating(let progress)?: return (String(localized: "Moving \(progress.appName) to \(progress.to)"), progress.appName)
+    case .working(let label, _)?: return (label.trimmingCharacters(in: CharacterSet(charactersIn: "…")), app)
+    case .waiting?, nil: return nil
+    }
+  }
+
   private func perform(
-    _ app: DriveApp, label: String, done: String, failed: String, _ arguments: [String],
+    _ app: DriveApp, label: String, done: String, failed: String, _ arguments: [String], quiet: Bool = false,
     onSuccess: ((String?) -> Void)? = nil
   ) {
     let key = app.name
@@ -937,7 +976,7 @@ final class DriveStore {
     writeKinds[key] = RunningWrite.Kind(arguments: arguments)
     if CheckActivity.canStop(arguments: arguments) { stoppableWork.insert(key) }
     let retry: @MainActor () async -> Void = {
-      self.perform(app, label: label, done: done, failed: failed, arguments, onSuccess: onSuccess)
+      self.perform(app, label: label, done: done, failed: failed, arguments, quiet: quiet, onSuccess: onSuccess)
     }
     workTasks[key] = Task {
       var last: String?
@@ -953,11 +992,12 @@ final class DriveStore {
         }
         if stopRequests[key] != nil { throw CancellationError() }
         onSuccess?(last)
-        finish(key, app: app.displayName, appID: app.name, title: done, text: last.map(Self.readable) ?? "", outcome: .done)
+        finish(key, app: app.displayName, appID: app.name, title: done, text: last.map(Self.readable) ?? "", outcome: .done,
+          quiet: quiet)
       } catch where stopRequests[key] == nil {
         report(error, app: app, retry: retry)
         finish(key, app: app.displayName, appID: app.name, title: failed, text: describe(error, app: app.displayName),
-          outcome: .failed, details: details(error), retry: retry)
+          outcome: .failed, details: details(error), retry: retry, quiet: quiet)
       } catch {}
       if stopRequests.removeValue(forKey: key) != nil {
         let end = CheckActivity.stopped(app: app.displayName, arguments: arguments)
@@ -977,7 +1017,9 @@ final class DriveStore {
     activities[key] = .working(label: waiting.label, detail: waiting.detail(app: app))
     let note = waiting.notification(app: app)
     AccessibilityNotification.Announcement("\(note.title). \(note.body)").post()
-    if !Notifier.appIsInFront { notifier.post(id: key, title: note.title, body: note.body) }
+    if !Notifier.appIsInFront {
+      notifier.post(id: key, title: note.title, body: note.body, thread: app, category: NotificationActions.needsYou, sound: true)
+    }
   }
 
   private func updateSleepGuard() {
@@ -1042,6 +1084,7 @@ final class DriveStore {
 
   private func start(_ key: String, _ activity: Activity) {
     rowProblems[Self.rowID(drive: key)] = nil
+    pauseNotified.remove(key)
     activities[key] = activity
     startedAt[key] = Date()
     notifier.askOnce()
@@ -1069,7 +1112,7 @@ final class DriveStore {
   private func finish(
     _ key: String, app: String, appID: String? = nil, title: String, text: String, outcome: FinishedTask.Outcome,
     details: String? = nil, recorded: Bool = true, retry: (@MainActor () async -> Void)? = nil,
-    againTitle: String? = nil
+    againTitle: String? = nil, offersShow: Bool = true, quiet: Bool = false
   ) {
     let now = Date()
     let seconds = Int(now.timeIntervalSince(startedAt.removeValue(forKey: key) ?? now))
@@ -1085,10 +1128,10 @@ final class DriveStore {
     log.add(task, now: now)
     saveLog()
     AccessibilityNotification.Announcement("\(title). \(text)").post()
-    if NotificationRule.shouldNotify(outcome, seconds: seconds, inFront: Notifier.appIsInFront) {
+    if NotificationRule.shouldNotify(outcome, seconds: seconds, inFront: Notifier.appIsInFront, quiet: quiet) {
       notifier.post(
-        id: key, title: title, body: text, taskID: task.id,
-        category: NotificationActions.category(outcome: outcome, hasApp: appID != nil, canRetry: retry != nil))
+        id: key, title: title, body: text, thread: app, taskID: task.id,
+        category: NotificationActions.category(outcome: outcome, hasApp: appID != nil && offersShow, canRetry: retry != nil))
     }
   }
 
