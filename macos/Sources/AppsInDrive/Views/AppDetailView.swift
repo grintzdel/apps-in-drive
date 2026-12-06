@@ -161,7 +161,7 @@ struct AppDetailView: View {
     if let failed = app.failedCheck {
       Banner(
         .failed,
-        message: String(localized: "The check on \(CheckDate.text(failed)) found \(app.failedCheckFiles ?? 1) file(s) of the image missing or different on \(driveLabel). \(app.displayName) may not open, or may open damaged.")
+        message: String(localized: "The check on \(CheckDate.text(failed)) found \(app.failedCheckFiles ?? 1) files of the image missing or different on \(driveLabel). \(app.displayName) may not open, or may open damaged.")
       ) {
         Button("Check again") { check(app) }.disabled(busy || DetailAction.check.blocker(app) != nil)
         if app.hasPreviousVersion {
@@ -331,7 +331,7 @@ struct AppDetailView: View {
   }
 
   private func summaryLine(_ summary: SessionSummary) -> String {
-    var parts = [String(localized: "\(summary.sessions) session(s) on this Mac")]
+    var parts = [String(localized: "\(summary.sessions) sessions on this Mac")]
     if let average = summary.averageLaunchSeconds { parts.append(String(localized: "average launch \(LastLaunch.text(seconds: average))")) }
     parts.append(String(localized: "\(Bytes.text(kb: summary.downloadedKB)) downloaded in all"))
     return parts.joined(separator: " · ")
@@ -389,7 +389,7 @@ struct AppDetailView: View {
   @ViewBuilder private func checkResult(_ app: DriveApp) -> some View {
     if let failed = app.failedCheck {
       Label {
-        Text("\(app.failedCheckFiles ?? 1) file(s) missing or different, \(CheckDate.text(failed))")
+        Text("\(app.failedCheckFiles ?? 1) files missing or different, \(CheckDate.text(failed))")
       } icon: {
         Image(systemName: "xmark.octagon.fill").foregroundStyle(Palette.error)
       }

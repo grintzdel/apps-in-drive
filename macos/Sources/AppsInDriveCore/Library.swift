@@ -40,7 +40,19 @@ public enum LibrarySort: Equatable, Sendable {
   case sizeHere([URL: Int64])
 }
 
+public enum LibraryRow: Equatable, Sendable {
+  case installed(URL)
+  case drive(String)
+}
+
 public enum Library {
+  public static func rowID(of row: LibraryRow, in items: [LibraryApp]) -> String? {
+    switch row {
+    case .installed(let url): items.first { $0.installed?.url == url }?.id
+    case .drive(let name): items.first { $0.drive?.name == name }?.id
+    }
+  }
+
   public static func items(
     installed: [InstalledApp], driveApps: [DriveApp], moving: Set<String>, ownBundleID: String? = nil
   ) -> [LibraryApp] {

@@ -51,7 +51,7 @@ import Testing
 
   @Test func givesTheNumbersTheEngineSent() {
     let error = EngineError(stderr: ["@error check.failed name=goland bad=3"], status: 1)
-    #expect(error.text(app: "GoLand").contains("3 part(s)"))
+    #expect(error.text(app: "GoLand").contains("3 parts"))
   }
 
   @Test func aSentenceAboutAnAppNeedsTheAppName() {

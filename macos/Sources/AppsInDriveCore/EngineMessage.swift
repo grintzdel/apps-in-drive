@@ -77,14 +77,14 @@ public enum EngineMessage {
       guard let bad else {
         return String(localized: "Moving \(app) stopped at step 4 of 4: its image on the drive differs from what was uploaded. \(app) is unchanged on this Mac. Remove the copy on the drive, then move it again.")
       }
-      return String(localized: "Moving \(app) stopped at step 4 of 4: \(bad) part(s) of its image on the drive differ from what was uploaded. \(app) is unchanged on this Mac. Remove the copy on the drive, then move it again.")
+      return String(localized: "Moving \(app) stopped at step 4 of 4: \(bad) parts of its image on the drive differ from what was uploaded. \(app) is unchanged on this Mac. Remove the copy on the drive, then move it again.")
     case "check.no-checksums":
       return String(localized: "\(app) was moved with an older version of Apps in Drive, so the quick check is not available. Run a full check once: it downloads the whole app and makes later checks quick.")
     case "check.failed":
       guard let bad else {
         return String(localized: "The check of \(app) failed: parts of its image are missing or different on the drive, so it may not open correctly. If \(app) is still installed on this Mac, move it to the drive again to replace the image.")
       }
-      return String(localized: "The check of \(app) failed: \(bad) part(s) of its image are missing or different on the drive, so it may not open correctly. If \(app) is still installed on this Mac, move it to the drive again to replace the image.")
+      return String(localized: "The check of \(app) failed: \(bad) parts of its image are missing or different on the drive, so it may not open correctly. If \(app) is still installed on this Mac, move it to the drive again to replace the image.")
     case "app.in-use":
       return String(localized: "\(app) is open on this Mac. Quit it, then try again.")
     case "rollback.none":

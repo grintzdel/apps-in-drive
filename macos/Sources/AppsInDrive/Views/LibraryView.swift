@@ -11,7 +11,9 @@ struct LibraryView: View {
   @AppStorage("libraryFilter") private var filter: LibraryFilter = .all
   @AppStorage("librarySortBySize") private var sortBySize = false
   @State private var query = ""
-  @State private var returnTo: String?
+  @State private var returnTo: LibraryRow?
+  @FocusState private var listFocused: Bool
+  @AccessibilityFocusState private var spokenRow: String?
 
   private var actions: AppActions { AppActions(drive: drive, macApps: macApps, nav: nav) }
 
@@ -49,7 +51,7 @@ struct LibraryView: View {
           drive: drive, name: name, original: items.first { $0.drive?.name == name }?.installed,
           problemActions: ProblemActions(drive: drive, macApps: macApps, nav: nav),
           onBack: {
-            returnTo = "drive:\(name)"
+            returnTo = .drive(name)
             nav.detail = nil
           },
           onRemoveOriginal: { nav.uninstalling = Uninstall(app: $0, copy: $1) })
@@ -73,6 +75,7 @@ struct LibraryView: View {
       stalledMoveBanner
       ScrollViewReader { proxy in
         List(shown, selection: $nav.selection) { item in row(item) }
+          .focused($listFocused)
           .contextMenu(forSelectionType: String.self) { ids in
             if let item = ids.first.flatMap({ id in shown.first { $0.id == id } }) {
               AppMenuItems(sections: actions.sections(for: item)) { actions.perform($0, on: item) }
@@ -90,9 +93,15 @@ struct LibraryView: View {
           }
           .overlay { emptyState(shown.isEmpty, total: items.count) }
           .onAppear {
-            guard let id = returnTo else { return }
+            guard let row = returnTo, let id = Library.rowID(of: row, in: items) else { return }
             returnTo = nil
             proxy.scrollTo(id, anchor: .center)
+            Task { focus(id) }
+          }
+          .onChange(of: nav.sheetSubject) { closed, open in
+            guard open == nil, let closed, let id = Library.rowID(of: closed, in: items) else { return }
+            proxy.scrollTo(id)
+            Task { focus(id) }
           }
       }
     }
@@ -119,6 +128,12 @@ struct LibraryView: View {
         }
       }
     }
+  }
+
+  private func focus(_ id: String) {
+    nav.selection = id
+    listFocused = true
+    spokenRow = id
   }
 
   private var driveChoice: Binding<String?> {
@@ -237,7 +252,8 @@ struct LibraryView: View {
     } else if let app = item.installed {
       MacAppRow(
         app: app, size: macApps.sizes[app.url], why: actions.moveBlocker(app),
-        menu: actions.sections(for: item), onAction: { actions.perform($0, on: item) })
+        menu: actions.sections(for: item), spoken: $spokenRow, rowID: item.id,
+        onAction: { actions.perform($0, on: item) })
     }
   }
 
@@ -254,6 +270,7 @@ struct LibraryView: View {
       drive: drive.hasSeveralDrives ? drive.drive(of: app) : nil,
       isUnreachable: drive.isUnreachable(app),
       pause: drive.transferPauses[app.name],
+      spoken: $spokenRow, rowID: item.id,
       onAction: { actions.perform($0, on: item) })
   }
 
@@ -311,6 +328,8 @@ struct MacAppRow: View {
   let size: Int64?
   let why: String?
   let menu: [[AppMenuItem]]
+  let spoken: AccessibilityFocusState<String?>.Binding
+  let rowID: String
   let onAction: (AppAction) -> Void
 
   private var sizeLine: String {
@@ -323,23 +342,24 @@ struct MacAppRow: View {
       VStack(alignment: .leading, spacing: Spacing.xs) {
         HStack(spacing: Spacing.s) {
           Text(app.name).font(.headline)
-          if let version = app.version { Text(version).foregroundStyle(Palette.inkMuted) }
+          if let version = app.version { Text(version).foregroundStyle(RowInk(.inkMuted)) }
           StatusBadge(.onMac)
         }
         Text(sizeLine)
-          .font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
+          .font(.callout).foregroundStyle(RowInk(.inkMuted)).monospacedDigit()
         if let why {
           Label {
             Text(why)
           } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.inkMuted)
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(RowInk(.inkMuted))
           }
-          .font(.callout).foregroundStyle(Palette.inkMuted)
+          .font(.callout).foregroundStyle(RowInk(.inkMuted))
         }
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(AppRowModel.label(name: app.name, version: app.version ?? ""))
       .accessibilityValue(AppRowModel.value(attention: nil, words: [AppStatus.onMac.word], lines: [sizeLine, why ?? ""]))
+      .accessibilityFocused(spoken, equals: rowID)
       .accessibilityActions {
         ForEach(menu.joined().filter(\.isEnabled), id: \.action) { item in
           Button(item.title) { onAction(item.action) }

@@ -79,7 +79,11 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     }
   }
 
-  public var color: Color {
+  public var color: Color { Self.colors[self] ?? made }
+
+  private static let colors = Dictionary(uniqueKeysWithValues: allCases.map { ($0, $0.made) })
+
+  private var made: Color {
     switch self {
     case .surface: Color(nsColor: .controlBackgroundColor)
     case .surfaceAlt, .progressSoft: Color(nsColor: NSColor.alternatingContentBackgroundColors.last ?? .controlBackgroundColor)

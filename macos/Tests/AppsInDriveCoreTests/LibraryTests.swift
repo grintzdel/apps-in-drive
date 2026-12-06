@@ -24,6 +24,23 @@ import Testing
     #expect(items.map(\.place) == [.both, .drive, .mac])
   }
 
+  @Test func findsTheRowOfAnAppMovedToTheDrive() {
+    let xcode = installed("Xcode", id: "xcode")
+    let items = Library.items(installed: [xcode], driveApps: [onDrive("Xcode", id: "xcode")], moving: [])
+    #expect(Library.rowID(of: .installed(xcode.url), in: items) == "drive:xcode")
+  }
+
+  @Test func findsTheDriveRowOnceTheOriginalIsGone() {
+    let items = Library.items(installed: [], driveApps: [onDrive("Xcode", id: "xcode")], moving: [])
+    #expect(Library.rowID(of: .drive("xcode"), in: items) == "drive:xcode")
+  }
+
+  @Test func findsNoRowForAnAppNoLongerListed() {
+    let items = Library.items(installed: [installed("Steam", id: "steam")], driveApps: [], moving: [])
+    #expect(Library.rowID(of: .drive("xcode"), in: items) == nil)
+    #expect(Library.rowID(of: .installed(URL(fileURLWithPath: "/Applications/Xcode.app")), in: items) == nil)
+  }
+
   @Test func aMovingAppIsMovingNotOnThisMacOnly() {
     let items = Library.items(installed: [installed("Xcode", id: "xcode")], driveApps: [], moving: ["Xcode"])
     #expect(items.first?.place == .moving)
