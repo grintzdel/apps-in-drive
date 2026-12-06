@@ -18,6 +18,8 @@ public enum EngineMessage {
       String(localized: "The drive does not answer, so apps cannot open from it and this list may be out of date. Check that this Mac is online, then try again.")
     case "drive.busy":
       String(localized: "The drive is busy with another task. Try again once it ends.")
+    case "transfer.network-lost":
+      String(localized: "The drive did not answer for a long time, so the transfer stopped. What was already sent is kept: try again once the drive answers.")
     case "drive.lock-lost":
       String(localized: "Another task took the drive at the same moment. Try again.")
     case "drive.stopping":
@@ -144,7 +146,7 @@ extension EngineMessage {
     case "launch.image-not-opened": [.checkImage]
     case "launch.open-failed": [.tryAgain, .checkImage]
     case "launch.app-missing", "check.no-checksums", "update.check-failed", "rollback.check-failed": [.fullCheck]
-    case "lock.held", "lock.lost": [.tryAgain]
+    case "lock.held", "lock.lost", "transfer.network-lost": [.tryAgain]
     case "launch.gone", "move.source-gone", "move.not-listed-yet": [.refreshList]
     case "setup.rclone-missing": [.copyInstallCommand, .tryAgain]
     case "move.leftover": [.removeAndMove]

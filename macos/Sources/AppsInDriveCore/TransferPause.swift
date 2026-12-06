@@ -1,0 +1,38 @@
+import Foundation
+
+public enum TransferPause: String, Equatable, Sendable {
+  case offline, unreachable
+
+  public enum Change: Equatable, Sendable {
+    case paused(TransferPause)
+    case resumed
+  }
+
+  public static func change(in line: String) -> Change? {
+    if line == "@resumed" { return .resumed }
+    guard line == "@paused" || line.hasPrefix("@paused ") else { return nil }
+    let reason = line.split(separator: " ").first { $0.hasPrefix("reason=") }.map { String($0.dropFirst("reason=".count)) }
+    return .paused(reason.flatMap(TransferPause.init(rawValue:)) ?? .unreachable)
+  }
+
+  public var title: String {
+    switch self {
+    case .offline: String(localized: "Paused: this Mac is offline")
+    case .unreachable: String(localized: "Paused: the drive does not answer")
+    }
+  }
+
+  public var text: String {
+    switch self {
+    case .offline: String(localized: "The transfer resumes by itself once the network is back.")
+    case .unreachable: String(localized: "The transfer resumes by itself once the drive answers again.")
+    }
+  }
+
+  public var symbol: String {
+    switch self {
+    case .offline: "wifi.slash"
+    case .unreachable: "pause.circle"
+    }
+  }
+}

@@ -8,6 +8,7 @@ struct RunningTask: Identifiable {
   let activity: Activity
   let startedAt: Date
   var paused = false
+  var pause: TransferPause?
 
   var inBackground: Bool {
     if case .opening(true, _, _) = activity { return true }
@@ -41,7 +42,9 @@ struct RunningTask: Identifiable {
       } else {
         name = store.apps.first { $0.name == key }.map(\.displayName) ?? key
       }
-      return RunningTask(id: key, appName: name, activity: activity, startedAt: store.startedAt[key] ?? .distantPast)
+      return RunningTask(
+        id: key, appName: name, activity: activity, startedAt: store.startedAt[key] ?? .distantPast,
+        pause: store.transferPauses[key])
     }
     let paused = store.pausedLaunches.map { key, launch in
       RunningTask(
@@ -263,6 +266,7 @@ struct RunningCard: View {
           Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
         }
       }
+      if let pause = task.pause { PauseLine(pause: pause) }
     }
     .padding(.horizontal, Spacing.m)
     .padding(.vertical, Spacing.s + 2)

@@ -51,8 +51,12 @@ final class DriveStore {
     didSet {
       updateSleepGuard()
       scheduleNextTransfer()
+      if transferPauses.keys.contains(where: { activities[$0] == nil }) {
+        transferPauses = transferPauses.filter { activities[$0.key] != nil }
+      }
     }
   }
+  private(set) var transferPauses: [String: TransferPause] = [:]
   private var transferQueue = TransferQueue()
   private var queuedStarts: [String: @MainActor () -> Void] = [:]
   private var transferWork: Set<String> = []
@@ -258,6 +262,7 @@ final class DriveStore {
       var opened = false
       do {
         for try await line in engine.lines(["run", app.name, launcherIsOpen ? "--attach" : "--wait"]) {
+          if notePause(line, key: app.name) { continue }
           if line == "@open" {
             opened = true
             let end = LaunchActivity.finished(app: app.displayName, label: label, bytes: download.totalBytes)
@@ -551,6 +556,7 @@ final class DriveStore {
         let drivePrefix = target == DriveInfo.mainID ? [] : ["--drive", target]
         let options = removingLeftover ? ["--remove-leftover"] : []
         for try await line in engine.lines(drivePrefix + ["pack", app.url.path, "--name", name] + options) {
+          if notePause(line, key: key) { continue }
           if case .moving(let current, _, _) = activities[key] { progress = current }
           progress.read(line)
           activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
@@ -606,6 +612,7 @@ final class DriveStore {
     var moved = false
     do {
       for try await line in engine.lines(["move", app.name, "--to", target]) {
+        if notePause(line, key: app.name) { continue }
         progress.read(line)
         activities[app.name] = .relocating(progress)
       }
@@ -872,6 +879,15 @@ final class DriveStore {
     _ = try? await Rclone.output(["config", "delete", remote])
   }
 
+  private func notePause(_ line: String, key: String) -> Bool {
+    switch TransferPause.change(in: line) {
+    case .paused(let reason)?: transferPauses[key] = reason
+    case .resumed?: transferPauses[key] = nil
+    case nil: return false
+    }
+    return true
+  }
+
   private func perform(
     _ app: DriveApp, label: String, done: String, failed: String, _ arguments: [String],
     onSuccess: ((String?) -> Void)? = nil
@@ -888,6 +904,7 @@ final class DriveStore {
       var last: String?
       do {
         for try await line in engine.lines(arguments) {
+          if notePause(line, key: key) { continue }
           if let waiting = WaitingForApp(line: line) {
             wait(for: waiting, key: key, app: app.displayName)
           } else if !line.hasPrefix("@") {
