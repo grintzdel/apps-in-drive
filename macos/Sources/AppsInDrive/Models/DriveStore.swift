@@ -284,6 +284,12 @@ final class DriveStore {
           } else if let waiting = WaitingForApp(line: line) {
             startedAt[app.name] = startedAt[app.name] ?? Date()
             wait(for: waiting, key: app.name, app: app.displayName)
+          } else if opened, let code = BackgroundDownload.failure(in: line) {
+            transferPauses[app.name] = nil
+            background = DownloadProgress()
+            finish(app.name, app: app.displayName, appID: app.name, title: BackgroundDownload.stoppedTitle(app: app.displayName),
+              text: BackgroundDownload.stopped(app: app.displayName, code: code), outcome: .failed, details: code)
+            activities[app.name] = .opening(isOpen: true, download: nil, label: nil)
           } else if opened, background.read(line, tag: BackgroundDownload.tag) {
             activities[app.name] = .opening(isOpen: true, download: background, label: nil)
           } else if let found = DownloadProgress.label(in: line) {

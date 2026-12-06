@@ -1036,14 +1036,16 @@ band_names() { LC_ALL=C grep -xE '[0-9a-f]+' || true; }
 
 watch_stop() { printf '%s.stop' "$(watcher_record "$1")"; }
 watch_progress() { printf '%s.progress' "$(watcher_record "$1")"; }
+watch_events() { printf '%s.events' "$(watcher_record "$1")"; }
 
 band_sizes() { tr '\n' '\0' | xargs -0 stat -f '%z%t%N' 2>/dev/null || true; }
 
 progress_lines() {
-  awk -v sizes="$1" -v tag="$2" -v out="${3:-/dev/stderr}" '
+  awk -v sizes="$1" -v tag="$2" -v out="${3:-/dev/stderr}" -v prior="${4:-}" '
     BEGIN {
       while ((getline l < sizes) > 0) { i = index(l, "\t"); n = substr(l, 1, i - 1) + 0; size[substr(l, i + 1)] = n; total += n }
-      report(0)
+      if (prior != "") while ((getline l < prior) > 0) done += size[l]
+      report(total > 0 ? int(done * 100 / total) : 0)
     }
     total > 0 { done += size[$0]; pct = int(done * 100 / total); if (pct != last) report(pct) }
     function report(p) {
@@ -1068,20 +1070,32 @@ watch_launch() {
   bands_read_since "$name" "$marker" | band_names | sort -u >"$(launch_reads "$name").new"
   mv "$(launch_reads "$name").new" "$(launch_reads "$name")"
   [ -s "$(deferred_file "$name")" ] || return 0
-  local sizes
-  sizes="$(watch_progress "$name").sizes"
-  band_sizes <"$(deferred_file "$name")" >"$sizes"
-  tr '\n' '\0' <"$(deferred_file "$name")" |
-    xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" sh -c '[ -e "$0" ] || { cat -- "$@" >/dev/null 2>&1; printf "%s\n" "$@"; }' "$stop" |
-    progress_lines "$sizes" background "$(watch_progress "$name")" || true
-  rm -f "$sizes"
+  band_sizes <"$(deferred_file "$name")" >"$(watch_progress "$name").sizes"
+  : >"$(watch_progress "$name").done"
+  retry_transfer "what \"$name\" did not download yet downloads when it reads it" download_deferred "$name" || true
+  rm -f "$(watch_progress "$name").sizes" "$(watch_progress "$name").done"
+}
+
+download_deferred() {
+  local name=$1 stop progress
+  stop=$(watch_stop "$name")
+  progress=$(watch_progress "$name")
+  [ ! -e "$stop" ] || return 0
+  { grep -vxF -f "$progress.done" "$(deferred_file "$name")" || true; } | tr '\n' '\0' |
+    xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" sh -c '
+      [ -e "$0" ] && exit 0
+      s=0
+      for b; do if cat -- "$b" >/dev/null 2>&1; then printf "%s\n" "$b"; else s=1; fi; done
+      exit "$s"' "$stop" |
+    tee -a "$progress.done" | progress_lines "$progress.sizes" background "$progress" "$progress.done"
 }
 
 start_launch_watch() {
   local name=$1
   [ "$(sed -n 1p "$(session_marker "$name")" 2>/dev/null)" = normal ] || return 0
-  rm -f "$(watch_stop "$name")" "$(launch_reads "$name")" "$(watch_progress "$name")"
-  watch_launch "$name" </dev/null >/dev/null 2>&1 &
+  rm -f "$(watch_stop "$name")" "$(launch_reads "$name")" "$(watch_progress "$name")" "$(watch_events "$name")"
+  RELAYED_EVENTS=0
+  watch_launch "$name" </dev/null >/dev/null 2>"$(watch_events "$name")" &
   printf '%s\n' "$!" >"$(watcher_record "$name")"
 }
 
@@ -1093,7 +1107,8 @@ stop_launch_watch() {
   touch "$(watch_stop "$name")"
   for i in $(seq 1 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done
   kill "$pid" 2>/dev/null || true
-  rm -f "$(watcher_record "$name")" "$(watch_stop "$name")" "$(watch_progress "$name")" "$(watch_progress "$name").sizes"
+  rm -f "$(watcher_record "$name")" "$(watch_stop "$name")" "$(watch_progress "$name")" "$(watch_progress "$name").sizes" \
+    "$(watch_progress "$name").done" "$(watch_events "$name")"
 }
 
 reset_access_times() {
@@ -1595,37 +1610,9 @@ cmd_unlock() {
   info "Write lock of \"$name\" removed (it was held by $(lock_holder "$lock"))"
 }
 
-cmd_pack() {
-  local src="" name="" band_mb=8 remove_leftover=""
-  while [ $# -gt 0 ]; do
-    case $1 in
-      --name) name=$2; shift 2 ;;
-      --band-mb) band_mb=$2; shift 2 ;;
-      --remove-leftover) remove_leftover=1; shift ;;
-      -*) die "unknown option: $1" ;;
-      *) src=$1; shift ;;
-    esac
-  done
-  [ -n "$src" ] || die "usage: apps-in-drive pack <App.app> [--name NAME] [--band-mb N] [--remove-leftover]"
-  src=${src%/}
-  case $src in *.app) ;; *) fail check.not-an-app "$src is not a .app application" ;; esac
-  [ -d "$src" ] || fail move.source-gone "$src not found"
-  case $band_mb in '' | *[!0-9]*) die "--band-mb expects a number of MB" ;; esac
-
-  local app
+pack_image() {
+  local src=$1 name=$2 band_mb=$3 remove_leftover=$4 app kb out stage stage_mnt
   app=$(basename "$src")
-  if [ -z "$name" ]; then
-    name=$(slug "$app")
-    [ -n "$name" ] || die "no usable name in \"$app\": choose one with --name"
-  fi
-  printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || fail move.name-format "--name expects lowercase letters, digits and dashes"
-  local dest
-  dest=$(app_dir "$name")
-  [ ! -f "$(drive_record "$name")" ] || on_this_drive "$name" || fail move.name-taken name="$name" "\"$name\" is already the name of an app on the drive \"$(drive_of "$name")\""
-  lock_check "$name"
-  ! name_taken "$name" || fail move.name-taken name="$name" "\"$name\" already exists on the drive"
-
-  local kb out stage stage_mnt
   kb=$(du -sk "$src" | cut -f1)
   out="$APPS_IN_DRIVE_HOME/staging/$name"
   stage="$APPS_IN_DRIVE_HOME/staging/$name.sparsebundle"
@@ -1681,12 +1668,50 @@ cmd_pack() {
     printf 'packed_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   } >"$out/apps-in-drive.conf"
   image_sums "$out/image" >"$out/image.md5"
-  local version
-  version=$(version_of <"$out/image.md5")
+}
+
+cmd_pack() {
+  local src="" name="" band_mb=8 remove_leftover=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --name) name=$2; shift 2 ;;
+      --band-mb) band_mb=$2; shift 2 ;;
+      --remove-leftover) remove_leftover=1; shift ;;
+      -*) die "unknown option: $1" ;;
+      *) src=$1; shift ;;
+    esac
+  done
+  [ -n "$src" ] || die "usage: apps-in-drive pack <App.app> [--name NAME] [--band-mb N] [--remove-leftover]"
+  src=${src%/}
+  case $src in *.app) ;; *) fail check.not-an-app "$src is not a .app application" ;; esac
+  [ -d "$src" ] || fail move.source-gone "$src not found"
+  case $band_mb in '' | *[!0-9]*) die "--band-mb expects a number of MB" ;; esac
+
+  local app
+  app=$(basename "$src")
+  if [ -z "$name" ]; then
+    name=$(slug "$app")
+    [ -n "$name" ] || die "no usable name in \"$app\": choose one with --name"
+  fi
+  printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || fail move.name-format "--name expects lowercase letters, digits and dashes"
+  local dest out resume="" version=""
+  dest=$(app_dir "$name")
+  out="$APPS_IN_DRIVE_HOME/staging/$name"
+  [ ! -f "$(drive_record "$name")" ] || on_this_drive "$name" || fail move.name-taken name="$name" "\"$name\" is already the name of an app on the drive \"$(drive_of "$name")\""
+  lock_check "$name"
+  if [ -z "$remove_leftover" ] && [ -d "$out" ] && [ ! -e "$out.sparsebundle" ] && uses_rclone &&
+    lock_mine "$(lock_read "$name" 2>/dev/null)"; then
+    resume=1
+    info "Picking up the upload of the image waiting in ${out}…"
+  else
+    ! name_taken "$name" || fail move.name-taken name="$name" "\"$name\" already exists on the drive"
+    pack_image "$src" "$name" "$band_mb" "$remove_leftover"
+    version=$(version_of <"$out/image.md5")
+  fi
 
   step upload
   lock_acquire "$name"
-  if name_taken "$name"; then
+  if [ -z "$resume" ] && name_taken "$name"; then
     lock_release "$name"
     die "\"$name\" was packed by another Mac meanwhile: nothing was uploaded, the image is in $out"
   fi
@@ -1723,6 +1748,7 @@ cmd_pack() {
 
   rm -f "$(shadow_file "$name")" "$(verified_marker "$name")" "$(session_marker "$name")"
   record_drive "$name"
+  [ -n "$version" ] || version=$(version_of <"$(sums_file "$name")")
   remember_version "$name" "$version"
   step verify
   info "Checking the image on the drive…"
@@ -1991,10 +2017,19 @@ roots_running() {
     END { exit !found }'
 }
 
-# The background download runs detached from this process, so its progress is relayed from a file.
+# The background download runs detached from this process, so its progress and its messages are relayed from files.
 relay_background() {
+  local events new line
+  events=$(watch_events "$1")
+  if [ -s "$events" ]; then
+    new=$(tail -n "+$((${RELAYED_EVENTS:-0} + 1))" "$events" 2>/dev/null) || new=""
+    if [ -n "$new" ]; then
+      RELAYED_EVENTS=$((${RELAYED_EVENTS:-0} + $(printf '%s\n' "$new" | wc -l)))
+      printf '%s\n' "$new" | sed 's/^@error /@background-error /' >&2
+    fi
+  fi
   [ -n "${APPS_IN_DRIVE_STEPS:-}" ] || return 0
-  local progress line
+  local progress
   progress=$(watch_progress "$1")
   [ -f "$progress" ] || return 0
   line=$(head -n 1 "$progress" 2>/dev/null) || return 0

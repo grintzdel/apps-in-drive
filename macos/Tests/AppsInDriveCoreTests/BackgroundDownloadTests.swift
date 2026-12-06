@@ -30,4 +30,28 @@ import Testing
   @Test func namesTheApp() {
     #expect(BackgroundDownload.title(app: "League of Legends") == "Downloading what League of Legends reads later")
   }
+
+  @Test func readsTheErrorThatStoppedTheBackgroundDownload() {
+    #expect(BackgroundDownload.failure(in: "@background-error transfer.network-lost") == "transfer.network-lost")
+    #expect(BackgroundDownload.failure(in: "@background-error transfer.network-lost name=lol") == "transfer.network-lost")
+  }
+
+  @Test func leavesOtherLinesAlone() {
+    #expect(BackgroundDownload.failure(in: "@error transfer.network-lost") == nil)
+    #expect(BackgroundDownload.failure(in: "@background done=100 total=400") == nil)
+    #expect(BackgroundDownload.failure(in: "@background-error") == nil)
+  }
+
+  @Test func saysTheDriveStoppedAnsweringAndWhatHappensToTheRest() {
+    let text = BackgroundDownload.stopped(app: "Figma", code: "transfer.network-lost")
+    #expect(text.contains("did not answer"))
+    #expect(text.contains("Figma"))
+    #expect(BackgroundDownload.stoppedTitle(app: "Figma") == "Downloading what Figma reads later stopped")
+  }
+
+  @Test func saysLessWhenTheReasonIsUnknown() {
+    let text = BackgroundDownload.stopped(app: "Figma", code: "engine.unexpected")
+    #expect(!text.contains("did not answer"))
+    #expect(text.contains("Figma"))
+  }
 }

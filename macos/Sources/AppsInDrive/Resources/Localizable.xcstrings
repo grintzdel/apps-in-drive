@@ -3623,6 +3623,16 @@
         }
       }
     },
+    "Downloading what %@ reads later stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléchargement de ce que %@ lit plus tard s’est arrêté"
+          }
+        }
+      }
+    },
     "Downloading what the app reads before it opens" : {
       "localizations" : {
         "fr" : {
@@ -8281,6 +8291,16 @@
         }
       }
     },
+    "The drive did not answer for a long time, so this download stopped. What %@ still needs downloads when it reads it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque n’a pas répondu pendant longtemps, ce téléchargement s’est donc arrêté. Ce dont %@ a encore besoin se télécharge quand l’app le lit."
+          }
+        }
+      }
+    },
     "The drive does not answer" : {
       "localizations" : {
         "fr" : {
@@ -8825,6 +8845,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette app n’est plus sur le disque"
+          }
+        }
+      }
+    },
+    "This download stopped. What %@ still needs downloads when it reads it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce téléchargement s’est arrêté. Ce dont %@ a encore besoin se télécharge quand l’app le lit."
           }
         }
       }
