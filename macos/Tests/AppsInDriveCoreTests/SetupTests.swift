@@ -256,7 +256,7 @@ private let us = Locale(identifier: "en_US")
   }
 
   @Test func estimatesTheUploadAtTheTestedSpeed() {
-    #expect(FirstApp.uploadText(bytes: 39_500_000_000, bytesPerSecond: 21_000_000) == "about 30 min")
+    #expect(FirstApp.uploadText(bytes: 39_500_000_000, bytesPerSecond: 21_000_000, locale: Locale(identifier: "en_US")) == "about 30 min")
     #expect(FirstApp.uploadText(bytes: 39_500_000_000, bytesPerSecond: nil) == nil)
   }
 }

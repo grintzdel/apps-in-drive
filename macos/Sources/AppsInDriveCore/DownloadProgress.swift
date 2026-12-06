@@ -101,77 +101,57 @@ public struct DownloadProgress: Equatable, Sendable {
 }
 
 public enum TimeLeft {
-  public static func text(seconds: Int?, pause: TransferPause?) -> String {
-    pause?.state ?? text(seconds: seconds)
+  public static func text(seconds: Int?, pause: TransferPause?, locale: Locale = .current) -> String {
+    pause?.state ?? text(seconds: seconds, locale: locale)
   }
 
-  public static func long(seconds: Int?, pause: TransferPause?) -> String {
-    pause?.longState ?? long(seconds: seconds)
+  public static func long(seconds: Int?, pause: TransferPause?, locale: Locale = .current) -> String {
+    pause?.longState ?? long(seconds: seconds, locale: locale)
   }
 
-  public static func text(seconds: Int?) -> String {
+  public static func text(seconds: Int?, locale: Locale = .current) -> String {
     guard let seconds else { return String(localized: "estimating time left") }
     return switch short(seconds) {
     case .underAMinute: String(localized: "less than 1 min left")
     case .overTenHours: String(localized: "more than 10 h left")
-    case let .minutes(minutes): String(localized: "about \(minutes) min left")
-    case let .hours(hours, 0): String(localized: "about \(hours) h left")
-    case let .hours(hours, minutes): String(localized: "about \(hours) h \(minutes) min left")
+    case let .minutes(minutes): String(localized: "about \(abbreviated(minutes, locale)) left")
     }
   }
 
-  public static func span(seconds: Int) -> String {
+  public static func span(seconds: Int, locale: Locale = .current) -> String {
     switch short(seconds) {
     case .underAMinute: String(localized: "less than 1 min")
     case .overTenHours: String(localized: "more than 10 h")
-    case let .minutes(minutes): String(localized: "about \(minutes) min")
-    case let .hours(hours, 0): String(localized: "about \(hours) h")
-    case let .hours(hours, minutes): String(localized: "about \(hours) h \(minutes) min")
+    case let .minutes(minutes): String(localized: "about \(abbreviated(minutes, locale))")
     }
   }
 
-  public static func long(seconds: Int?) -> String {
+  public static func long(seconds: Int?, locale: Locale = .current) -> String {
     guard let seconds else { return String(localized: "Estimating…") }
-    if seconds < 45 { return String(localized: "Less than a minute left") }
-    if seconds < 90 { return String(localized: "About 1 minute left") }
-    if seconds >= tenHours { return String(localized: "More than 10 hours left") }
-    let minutes = Double(seconds) / 60
-    var rounded: Int
-    if minutes < 20 {
-      rounded = Int(minutes.rounded())
-    } else if minutes < 57.5 {
-      rounded = Int((minutes / 5).rounded()) * 5
-    } else {
-      rounded = Int((minutes / 10).rounded()) * 10
+    return switch short(seconds, fiveMinutesBelow: 57.5) {
+    case .underAMinute: String(localized: "Less than a minute left")
+    case .overTenHours: String(localized: "More than 10 hours left")
+    case let .minutes(minutes):
+      String(localized: "About \(DurationText.long(seconds: Double(minutes * 60), [.hours, .minutes], locale: locale)) left")
     }
-    if rounded < 60 { return String(localized: "About \(rounded) minutes left") }
-    let hours = rounded / 60, rest = rounded % 60
-    return switch (hours, rest) {
-    case (1, 0): String(localized: "About 1 hour left")
-    case (_, 0): String(localized: "About \(hours) hours left")
-    case (1, _): String(localized: "About 1 hour \(rest) minutes left")
-    default: String(localized: "About \(hours) hours \(rest) minutes left")
-    }
+  }
+
+  private static func abbreviated(_ minutes: Int, _ locale: Locale) -> String {
+    DurationText.short(seconds: Double(minutes * 60), [.hours, .minutes], locale: locale)
   }
 
   private enum Short {
-    case underAMinute, overTenHours, minutes(Int), hours(Int, Int)
+    case underAMinute, overTenHours, minutes(Int)
   }
 
-  private static func short(_ seconds: Int) -> Short {
+  private static func short(_ seconds: Int, fiveMinutesBelow: Double = 60) -> Short {
     if seconds < 45 { return .underAMinute }
     if seconds < 90 { return .minutes(1) }
     if seconds >= tenHours { return .overTenHours }
     let minutes = Double(seconds) / 60
-    let rounded: Int
-    if minutes < 20 {
-      rounded = Int(minutes.rounded())
-    } else if minutes < 60 {
-      rounded = Int((minutes / 5).rounded()) * 5
-    } else {
-      rounded = Int((minutes / 10).rounded()) * 10
-    }
-    return rounded < 60 ? .minutes(rounded) : .hours(rounded / 60, rounded % 60)
+    if minutes < 20 { return .minutes(Int(minutes.rounded())) }
+    if minutes < fiveMinutesBelow { return .minutes(Int((minutes / 5).rounded()) * 5) }
+    return .minutes(Int((minutes / 10).rounded()) * 10)
   }
 
   private static let tenHours = 36_000

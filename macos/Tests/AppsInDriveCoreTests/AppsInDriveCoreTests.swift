@@ -296,17 +296,18 @@ import Testing
   private let posix = Locale(identifier: "en_US_POSIX")
 
   @Test func showsShortLaunchesToATenthOfASecond() {
-    #expect(LastLaunch.text(seconds: 2.44, locale: posix) == "2.4 s")
-    #expect(LastLaunch.text(seconds: 0.04, locale: posix) == "0.0 s")
+    #expect(LastLaunch.text(seconds: 2.44, locale: posix) == "2.4 sec")
+    #expect(LastLaunch.text(seconds: 0.04, locale: posix) == "0.0 sec")
   }
 
   @Test func showsLongerLaunchesInWholeSeconds() {
-    #expect(LastLaunch.text(seconds: 12.6, locale: posix) == "13 s")
-    #expect(LastLaunch.text(seconds: 150.2, locale: posix) == "2 min 30 s")
+    #expect(LastLaunch.text(seconds: 12.6, locale: posix) == "13 sec")
+    #expect(LastLaunch.text(seconds: 150.2, locale: posix) == "2 min, 30 sec")
   }
 
   @Test func usesTheDecimalSeparatorOfTheLocale() {
-    #expect(LastLaunch.text(seconds: 2.4, locale: Locale(identifier: "fr_FR")) == "2,4 s")
+    #expect(LastLaunch.text(seconds: 2.4, locale: Locale(identifier: "fr_FR")) == "2,4\u{202F}s")
+    #expect(LastLaunch.text(seconds: 150.2, locale: Locale(identifier: "fr_FR")) == "2\u{00A0}min et 30\u{202F}s")
   }
 }
 
@@ -791,23 +792,25 @@ import Testing
 }
 
 @Suite struct TimeLeftTests {
-  @Test func saysWhileItEstimates() { #expect(TimeLeft.text(seconds: nil) == "estimating time left") }
-  @Test func saysLessThanAMinute() { #expect(TimeLeft.text(seconds: 42) == "less than 1 min left") }
+  private let en = Locale(identifier: "en_US")
+
+  @Test func saysWhileItEstimates() { #expect(TimeLeft.text(seconds: nil, locale: en) == "estimating time left") }
+  @Test func saysLessThanAMinute() { #expect(TimeLeft.text(seconds: 42, locale: en) == "less than 1 min left") }
   @Test func saysAboutOneMinuteFromFortyFiveSeconds() {
-    #expect(TimeLeft.text(seconds: 50) == "about 1 min left")
-    #expect(TimeLeft.text(seconds: 85) == "about 1 min left")
-    #expect(TimeLeft.span(seconds: 30) == "less than 1 min")
+    #expect(TimeLeft.text(seconds: 50, locale: en) == "about 1 min left")
+    #expect(TimeLeft.text(seconds: 85, locale: en) == "about 1 min left")
+    #expect(TimeLeft.span(seconds: 30, locale: en) == "less than 1 min")
   }
   @Test func aPausedTransferSaysWhatItWaitsForInsteadOfATime() {
-    #expect(TimeLeft.long(seconds: 600, pause: .unreachable) == "Paused until the drive answers")
-    #expect(TimeLeft.long(seconds: 600, pause: .offline) == "Paused until the network is back")
-    #expect(TimeLeft.text(seconds: 600, pause: .unreachable) == "paused until the drive answers")
-    #expect(TimeLeft.text(seconds: 600, pause: nil) == "about 10 min left")
+    #expect(TimeLeft.long(seconds: 600, pause: .unreachable, locale: en) == "Paused until the drive answers")
+    #expect(TimeLeft.long(seconds: 600, pause: .offline, locale: en) == "Paused until the network is back")
+    #expect(TimeLeft.text(seconds: 600, pause: .unreachable, locale: en) == "paused until the drive answers")
+    #expect(TimeLeft.text(seconds: 600, pause: nil, locale: en) == "about 10 min left")
   }
-  @Test func roundsToTheMinuteUnderTwentyMinutes() { #expect(TimeLeft.text(seconds: 7 * 60 + 40) == "about 8 min left") }
-  @Test func roundsToFiveMinutesUnderAnHour() { #expect(TimeLeft.text(seconds: 33 * 60) == "about 35 min left") }
-  @Test func roundsToTenMinutesFromAnHour() { #expect(TimeLeft.text(seconds: 84 * 60) == "about 1 h 20 min left") }
-  @Test func saysWholeHours() { #expect(TimeLeft.text(seconds: 2 * 3600 + 120) == "about 2 h left") }
+  @Test func roundsToTheMinuteUnderTwentyMinutes() { #expect(TimeLeft.text(seconds: 7 * 60 + 40, locale: en) == "about 8 min left") }
+  @Test func roundsToFiveMinutesUnderAnHour() { #expect(TimeLeft.text(seconds: 33 * 60, locale: en) == "about 35 min left") }
+  @Test func roundsToTenMinutesFromAnHour() { #expect(TimeLeft.text(seconds: 84 * 60, locale: en) == "about 1 hr, 20 min left") }
+  @Test func saysWholeHours() { #expect(TimeLeft.text(seconds: 2 * 3600 + 120, locale: en) == "about 2 hr left") }
 }
 
 @Suite struct DownloadLabelTests {

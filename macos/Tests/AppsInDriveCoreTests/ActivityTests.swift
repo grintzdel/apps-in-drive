@@ -91,29 +91,33 @@ import Testing
 }
 
 @Suite struct ActivityTimeTests {
+  private let en = Locale(identifier: "en_US")
+
   @Test func saysHowLongATaskTook() {
-    #expect(ActivityTime.took(.done, seconds: 20) == "took under 1 min")
-    #expect(ActivityTime.took(.done, seconds: 170) == "took 3 min")
-    #expect(ActivityTime.took(.done, seconds: 2 * 3600 + 160) == "took 2 h 3 min")
+    #expect(ActivityTime.took(.done, seconds: 20, locale: en) == "took under 1 min")
+    #expect(ActivityTime.took(.done, seconds: 170, locale: en) == "took 3 min")
+    #expect(ActivityTime.took(.done, seconds: 2 * 3600 + 160, locale: en) == "took 2 hr, 3 min")
   }
 
   @Test func aStoppedOrFailedTaskSaysAfter() {
-    #expect(ActivityTime.took(.failed, seconds: 360) == "after 6 min")
-    #expect(ActivityTime.took(.stopped, seconds: 3600) == "after 1 h")
+    #expect(ActivityTime.took(.failed, seconds: 360, locale: en) == "after 6 min")
+    #expect(ActivityTime.took(.stopped, seconds: 3600, locale: en) == "after 1 hr")
   }
 }
 
 @Suite struct LongTimeLeftTests {
-  @Test func estimatesFirst() { #expect(TimeLeft.long(seconds: nil) == "Estimating…") }
-  @Test func underFortyFiveSeconds() { #expect(TimeLeft.long(seconds: 44) == "Less than a minute left") }
-  @Test func aboutOneMinute() { #expect(TimeLeft.long(seconds: 80) == "About 1 minute left") }
-  @Test func toTheMinuteUnderTwenty() { #expect(TimeLeft.long(seconds: 12 * 60 + 40) == "About 13 minutes left") }
-  @Test func toFiveMinutesUnderAnHour() { #expect(TimeLeft.long(seconds: 33 * 60 + 12) == "About 35 minutes left") }
-  @Test func toTenMinutesAbove() { #expect(TimeLeft.long(seconds: 83 * 60) == "About 1 hour 20 minutes left") }
-  @Test func wholeHours() { #expect(TimeLeft.long(seconds: 2 * 3600 + 100) == "About 2 hours left") }
+  private let en = Locale(identifier: "en_US")
+
+  @Test func estimatesFirst() { #expect(TimeLeft.long(seconds: nil, locale: en) == "Estimating…") }
+  @Test func underFortyFiveSeconds() { #expect(TimeLeft.long(seconds: 44, locale: en) == "Less than a minute left") }
+  @Test func aboutOneMinute() { #expect(TimeLeft.long(seconds: 80, locale: en) == "About 1 minute left") }
+  @Test func toTheMinuteUnderTwenty() { #expect(TimeLeft.long(seconds: 12 * 60 + 40, locale: en) == "About 13 minutes left") }
+  @Test func toFiveMinutesUnderAnHour() { #expect(TimeLeft.long(seconds: 33 * 60 + 12, locale: en) == "About 35 minutes left") }
+  @Test func toTenMinutesAbove() { #expect(TimeLeft.long(seconds: 83 * 60, locale: en) == "About 1 hour, 20 minutes left") }
+  @Test func wholeHours() { #expect(TimeLeft.long(seconds: 2 * 3600 + 100, locale: en) == "About 2 hours left") }
   @Test func moreThanTenHours() {
-    #expect(TimeLeft.long(seconds: 11 * 3600) == "More than 10 hours left")
-    #expect(TimeLeft.text(seconds: 11 * 3600) == "more than 10 h left")
+    #expect(TimeLeft.long(seconds: 11 * 3600, locale: en) == "More than 10 hours left")
+    #expect(TimeLeft.text(seconds: 11 * 3600, locale: en) == "more than 10 h left")
   }
 }
 
@@ -168,7 +172,7 @@ import Testing
   }
 
   @Test func theToolbarShowsTheShortTimeLeft() {
-    #expect(ActivityButtonText.text(seconds: 33 * 60, running: true) == "about 35 min")
+    #expect(ActivityButtonText.text(seconds: 33 * 60, running: true, locale: Locale(identifier: "en_US")) == "about 35 min")
     #expect(ActivityButtonText.text(seconds: nil, running: true) == "estimating…")
     #expect(ActivityButtonText.text(seconds: nil, running: false) == "Activity")
   }
