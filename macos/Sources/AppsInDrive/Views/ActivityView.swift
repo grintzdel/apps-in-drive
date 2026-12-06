@@ -19,7 +19,8 @@ struct RunningTask: Identifiable {
     switch activity {
     case .opening(_, let download, _): download
     case .moving(let progress, _, _): progress.transfer
-    case .working, .relocating, .waiting: nil
+    case .working(_, _, let download): download
+    case .relocating, .waiting: nil
     }
   }
 
@@ -28,7 +29,8 @@ struct RunningTask: Identifiable {
     case .opening(_, let download, _): download?.fraction
     case .moving(let progress, _, _): progress.fraction
     case .relocating(let progress): progress.fraction
-    case .working, .waiting: nil
+    case .working(_, _, let download): download?.fraction
+    case .waiting: nil
     }
   }
 
@@ -251,7 +253,8 @@ struct RunningCard: View {
     VStack(alignment: .leading, spacing: Spacing.s) {
       switch task.activity {
       case .moving(let progress, let appName, let detail):
-        StepProgress(StepProgressModel(progress: progress, appName: appName), style: .expanded, detail: detail)
+        StepProgress(
+          StepProgressModel(progress: progress, appName: appName, pause: task.pause), style: .expanded, detail: detail)
       case .relocating(let progress):
         StepProgress(StepProgressModel(move: progress), style: .expanded)
       case .opening(true, let download?, _):
@@ -260,7 +263,7 @@ struct RunningCard: View {
         opening(download: download, label: label)
       case .waiting(let title, _):
         Text(title).font(.headline)
-      case .working(let label, let detail):
+      case .working(let label, let detail, let download):
         HStack(alignment: .firstTextBaseline) {
           Text(label.hasSuffix("…") ? String(label.dropLast()) : label).font(.headline)
           Spacer()
@@ -271,7 +274,17 @@ struct RunningCard: View {
               .accessibilityLabel(String(localized: "Stop checking \(task.appName)"))
           }
         }
-        ProgressView().progressViewStyle(.linear)
+        if let download, let fraction = download.fraction {
+          ProgressView(value: fraction)
+            .accessibilityValue("\(Int(fraction * 100)) percent, \(timeLeft(download))")
+          HStack {
+            Text(numbers(download)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
+            Spacer()
+            Text(timeLeft(download)).font(.callout).monospacedDigit()
+          }
+        } else {
+          ProgressView().progressViewStyle(.linear)
+        }
         if let detail {
           Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
         }
@@ -291,12 +304,12 @@ struct RunningCard: View {
       .font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
     if let fraction = download.fraction {
       ProgressView(value: fraction)
-        .accessibilityValue("\(Int(fraction * 100)) percent, \(TimeLeft.long(seconds: download.secondsLeft))")
+        .accessibilityValue("\(Int(fraction * 100)) percent, \(timeLeft(download))")
     }
     HStack {
       Text(numbers(download)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
       Spacer()
-      Text(TimeLeft.long(seconds: download.secondsLeft)).font(.callout).monospacedDigit()
+      Text(timeLeft(download)).font(.callout).monospacedDigit()
     }
   }
 
@@ -324,11 +337,11 @@ struct RunningCard: View {
       }
     } else if let download, let fraction = download.fraction, !downloaded {
       ProgressView(value: fraction)
-        .accessibilityValue("\(Int(fraction * 100)) percent, \(TimeLeft.long(seconds: download.secondsLeft))")
+        .accessibilityValue("\(Int(fraction * 100)) percent, \(timeLeft(download))")
       HStack {
         Text(numbers(download)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
         Spacer()
-        Text(TimeLeft.long(seconds: download.secondsLeft)).font(.callout).monospacedDigit()
+        Text(timeLeft(download)).font(.callout).monospacedDigit()
       }
     } else {
       ProgressView().progressViewStyle(.linear)
@@ -375,6 +388,10 @@ struct RunningCard: View {
       }
       .buttonStyle(.bordered).controlSize(.small)
     }
+  }
+
+  private func timeLeft(_ download: DownloadProgress) -> String {
+    TimeLeft.long(seconds: download.secondsLeft, pause: task.pause)
   }
 
   private func numbers(_ download: DownloadProgress) -> String {

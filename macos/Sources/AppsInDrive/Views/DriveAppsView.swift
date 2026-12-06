@@ -76,13 +76,17 @@ struct DriveAppRow: View {
             Button("Put them on the drive…") { onAction(.keepChanges) }.disabled(activity != nil)
           }
         }
-        if case .working(let label, let detail) = activity { ActivityLine(label: label, detail: detail) }
+        if case .working(let label, let detail, let download) = activity {
+          ActivityLine(label: label, detail: detail, download: download, pause: pause)
+        }
         if case .relocating(let progress) = activity { StepProgress(StepProgressModel(move: progress)) }
         if case .waiting(let title, _) = activity { WaitingLine(title: title) }
         if let pause { PauseLine(pause: pause) }
-        if case .opening(false, let download?, let label) = activity { DownloadLine(download: download, label: label) }
+        if case .opening(false, let download?, let label) = activity {
+          DownloadLine(download: download, label: label, pause: pause)
+        }
         if case .opening(true, let download?, _) = activity, BackgroundDownload.isRunning(download) {
-          DownloadLine(download: download, label: BackgroundDownload.title(app: app.displayName))
+          DownloadLine(download: download, label: BackgroundDownload.title(app: app.displayName), pause: pause)
         }
       }
       Spacer()
@@ -210,11 +214,17 @@ struct PauseLine: View {
 struct ActivityLine: View {
   let label: String
   let detail: String?
+  var download: DownloadProgress?
+  var pause: TransferPause?
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(label).font(.callout)
-      ProgressView().progressViewStyle(.linear).accessibilityLabel(label)
+      if let download, download.fraction != nil {
+        DownloadLine(download: download, label: label, pause: pause)
+      } else {
+        Text(label).font(.callout)
+        ProgressView().progressViewStyle(.linear).accessibilityLabel(label)
+      }
       if let detail {
         Text(detail).font(.detailMono).foregroundStyle(RowInk(.inkMuted)).lineLimit(1).truncationMode(.middle)
       }
@@ -225,9 +235,10 @@ struct ActivityLine: View {
 struct DownloadLine: View {
   let download: DownloadProgress
   let label: String?
+  var pause: TransferPause?
 
   private var numbers: String {
-    String(localized: "\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024)) · \(TimeLeft.text(seconds: download.secondsLeft))")
+    String(localized: "\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024)) · \(TimeLeft.text(seconds: download.secondsLeft, pause: pause))")
   }
 
   var body: some View {

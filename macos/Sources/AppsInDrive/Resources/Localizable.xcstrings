@@ -7271,6 +7271,26 @@
         }
       }
     },
+    "Paused until the drive answers" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause jusqu’à ce que le disque réponde"
+          }
+        }
+      }
+    },
+    "Paused until the network is back" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause jusqu’au retour du réseau"
+          }
+        }
+      }
+    },
     "Paused: the drive does not answer" : {
       "localizations" : {
         "fr" : {
@@ -11333,22 +11353,22 @@
         }
       }
     },
-    "less than a minute" : {
+    "less than 1 min" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "moins d’une minute"
+            "value" : "moins d’1 min"
           }
         }
       }
     },
-    "less than a minute left" : {
+    "less than 1 min left" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "il reste moins d’une minute"
+            "value" : "il reste moins d’1 min"
           }
         }
       }
@@ -11499,6 +11519,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "réussi"
+          }
+        }
+      }
+    },
+    "paused until the drive answers" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en pause jusqu’à ce que le disque réponde"
+          }
+        }
+      }
+    },
+    "paused until the network is back" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en pause jusqu’au retour du réseau"
           }
         }
       }

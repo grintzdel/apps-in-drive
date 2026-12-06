@@ -40,6 +40,20 @@ public enum TransferPause: String, Equatable, Sendable {
     return (String(localized: "\(task) is paused"), body)
   }
 
+  public var longState: String {
+    switch self {
+    case .offline: String(localized: "Paused until the network is back")
+    case .unreachable: String(localized: "Paused until the drive answers")
+    }
+  }
+
+  public var state: String {
+    switch self {
+    case .offline: String(localized: "paused until the network is back")
+    case .unreachable: String(localized: "paused until the drive answers")
+    }
+  }
+
   public var symbol: String {
     switch self {
     case .offline: "wifi.slash"

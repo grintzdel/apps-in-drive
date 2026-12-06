@@ -13,7 +13,7 @@ public struct DownloadProgress: Equatable, Sendable {
   private var shownAt: Date?
 
   private static let window: TimeInterval = 20
-  private static let minimumSpan: TimeInterval = 5
+  private static let minimumSpan: TimeInterval = 10
   private static let steadyFor: TimeInterval = 10
 
   public init() {}
@@ -43,6 +43,12 @@ public struct DownloadProgress: Equatable, Sendable {
       samples.removeFirst(firstKept)
     }
     show(estimate(at: now), at: now)
+  }
+
+  public mutating func restartEstimate() {
+    samples = []
+    shown = nil
+    shownAt = nil
   }
 
   public static func label(in line: String) -> String? {
@@ -95,10 +101,18 @@ public struct DownloadProgress: Equatable, Sendable {
 }
 
 public enum TimeLeft {
+  public static func text(seconds: Int?, pause: TransferPause?) -> String {
+    pause?.state ?? text(seconds: seconds)
+  }
+
+  public static func long(seconds: Int?, pause: TransferPause?) -> String {
+    pause?.longState ?? long(seconds: seconds)
+  }
+
   public static func text(seconds: Int?) -> String {
     guard let seconds else { return String(localized: "estimating time left") }
     return switch short(seconds) {
-    case .underAMinute: String(localized: "less than a minute left")
+    case .underAMinute: String(localized: "less than 1 min left")
     case .overTenHours: String(localized: "more than 10 h left")
     case let .minutes(minutes): String(localized: "about \(minutes) min left")
     case let .hours(hours, 0): String(localized: "about \(hours) h left")
@@ -108,7 +122,7 @@ public enum TimeLeft {
 
   public static func span(seconds: Int) -> String {
     switch short(seconds) {
-    case .underAMinute: String(localized: "less than a minute")
+    case .underAMinute: String(localized: "less than 1 min")
     case .overTenHours: String(localized: "more than 10 h")
     case let .minutes(minutes): String(localized: "about \(minutes) min")
     case let .hours(hours, 0): String(localized: "about \(hours) h")
@@ -145,7 +159,8 @@ public enum TimeLeft {
   }
 
   private static func short(_ seconds: Int) -> Short {
-    if seconds < 60 { return .underAMinute }
+    if seconds < 45 { return .underAMinute }
+    if seconds < 90 { return .minutes(1) }
     if seconds >= tenHours { return .overTenHours }
     let minutes = Double(seconds) / 60
     let rounded: Int
