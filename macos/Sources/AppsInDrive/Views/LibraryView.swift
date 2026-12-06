@@ -236,7 +236,7 @@ struct LibraryView: View {
       HStack(alignment: .top, spacing: Spacing.m) {
         AppIcon(image: item.installed.map { NSWorkspace.shared.icon(forFile: $0.url.path) })
         VStack(alignment: .leading, spacing: Spacing.s) {
-          StepProgress(StepProgressModel(progress: progress, appName: item.name), detail: detail)
+          StepProgress(StepProgressModel(progress: progress, appName: item.name, pause: movePause(item.name)), detail: detail)
           if let pause = movePause(item.name) { PauseLine(pause: pause) }
         }
       }

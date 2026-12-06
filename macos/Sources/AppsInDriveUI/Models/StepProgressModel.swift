@@ -36,13 +36,13 @@ public struct StepProgressModel: Equatable, Sendable {
     return [title, AppRowModel.spoken(stepLine)].joined(separator: ", ")
   }
 
-  public init(progress: MoveProgress, appName: String, stopped: Bool = false) {
+  public init(progress: MoveProgress, appName: String, stopped: Bool = false, pause: TransferPause? = nil) {
     self.init(
       title: stopped ? String(localized: "Moving \(appName) stopped") : String(localized: "Moving \(appName) to the drive"),
       stepTitles: MoveProgress.Step.allCases.map(\.title), current: progress.step.number, stopped: stopped,
       fraction: progress.fraction,
       numbers: progress.transfer.map {
-        String(localized: "\(Bytes.text($0.doneBytes)) of \(Bytes.text($0.totalBytes)) · \(TimeLeft.text(seconds: $0.secondsLeft))")
+        String(localized: "\(Bytes.text($0.doneBytes)) of \(Bytes.text($0.totalBytes)) · \(TimeLeft.text(seconds: $0.secondsLeft, pause: pause))")
       })
   }
 

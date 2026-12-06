@@ -718,11 +718,25 @@ import Testing
     #expect(progress.fraction == nil)
   }
 
-  @Test func estimatesNothingBeforeFiveSecondsOfData() {
+  @Test func estimatesNothingBeforeTenSecondsOfData() {
     var progress = DownloadProgress()
     progress.read("@progress done=0 total=1000000", at: start)
-    progress.read("@progress done=10000 total=1000000", at: start.addingTimeInterval(3))
+    progress.read("@progress done=10000 total=1000000", at: start.addingTimeInterval(8))
     #expect(progress.secondsLeft == nil)
+  }
+
+  @Test func estimatesAgainFromScratchAfterAResume() {
+    var progress = DownloadProgress()
+    progress.read("@progress done=0 total=1000000", at: start)
+    progress.read("@progress done=100000 total=1000000", at: start.addingTimeInterval(10))
+    progress.restartEstimate()
+    #expect(progress.secondsLeft == nil)
+    #expect(progress.fraction == 0.1)
+    progress.read("@progress done=110000 total=1000000", at: start.addingTimeInterval(300))
+    progress.read("@progress done=150000 total=1000000", at: start.addingTimeInterval(308))
+    #expect(progress.secondsLeft == nil)
+    progress.read("@progress done=210000 total=1000000", at: start.addingTimeInterval(310))
+    #expect(progress.secondsLeft == 79)
   }
 
   @Test func estimatesFromTheRecentSpeed() {
@@ -772,7 +786,18 @@ import Testing
 
 @Suite struct TimeLeftTests {
   @Test func saysWhileItEstimates() { #expect(TimeLeft.text(seconds: nil) == "estimating time left") }
-  @Test func saysLessThanAMinute() { #expect(TimeLeft.text(seconds: 42) == "less than a minute left") }
+  @Test func saysLessThanAMinute() { #expect(TimeLeft.text(seconds: 42) == "less than 1 min left") }
+  @Test func saysAboutOneMinuteFromFortyFiveSeconds() {
+    #expect(TimeLeft.text(seconds: 50) == "about 1 min left")
+    #expect(TimeLeft.text(seconds: 85) == "about 1 min left")
+    #expect(TimeLeft.span(seconds: 30) == "less than 1 min")
+  }
+  @Test func aPausedTransferSaysWhatItWaitsForInsteadOfATime() {
+    #expect(TimeLeft.long(seconds: 600, pause: .unreachable) == "Paused until the drive answers")
+    #expect(TimeLeft.long(seconds: 600, pause: .offline) == "Paused until the network is back")
+    #expect(TimeLeft.text(seconds: 600, pause: .unreachable) == "paused until the drive answers")
+    #expect(TimeLeft.text(seconds: 600, pause: nil) == "about 10 min left")
+  }
   @Test func roundsToTheMinuteUnderTwentyMinutes() { #expect(TimeLeft.text(seconds: 7 * 60 + 40) == "about 8 min left") }
   @Test func roundsToFiveMinutesUnderAnHour() { #expect(TimeLeft.text(seconds: 33 * 60) == "about 35 min left") }
   @Test func roundsToTenMinutesFromAnHour() { #expect(TimeLeft.text(seconds: 84 * 60) == "about 1 h 20 min left") }

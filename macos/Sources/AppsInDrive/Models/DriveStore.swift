@@ -22,7 +22,7 @@ struct Notice {
 enum Activity: Equatable {
   case opening(isOpen: Bool, download: DownloadProgress?, label: String?)
   case moving(MoveProgress, appName: String, detail: String?)
-  case working(label: String, detail: String?)
+  case working(label: String, detail: String?, download: DownloadProgress? = nil)
   case relocating(DriveMoveProgress)
   case waiting(title: String, appName: String)
 }
@@ -277,7 +277,13 @@ final class DriveStore {
       var opened = false
       do {
         for try await line in engine.lines(["run", app.name, launcherIsOpen ? "--attach" : "--wait"]) {
-          if notePause(line, key: app.name) { continue }
+          if notePause(line, key: app.name) {
+            if line == "@resumed" {
+              download.restartEstimate()
+              background.restartEstimate()
+            }
+            continue
+          }
           if line == "@open" {
             opened = true
             let end = LaunchActivity.finished(app: app.displayName, label: label, bytes: download.totalBytes)
@@ -585,8 +591,14 @@ final class DriveStore {
         let drivePrefix = target == DriveInfo.mainID ? [] : ["--drive", target]
         let options = removingLeftover ? ["--remove-leftover"] : []
         for try await line in engine.lines(drivePrefix + ["pack", app.url.path, "--name", name] + options) {
-          if notePause(line, key: key) { continue }
           if case .moving(let current, _, _) = activities[key] { progress = current }
+          if notePause(line, key: key) {
+            if line == "@resumed" {
+              progress.restartEstimate()
+              activities[key] = .moving(progress, appName: app.name, detail: nil)
+            }
+            continue
+          }
           progress.read(line)
           activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
         }
@@ -980,14 +992,22 @@ final class DriveStore {
     }
     workTasks[key] = Task {
       var last: String?
+      var download = DownloadProgress()
       do {
         for try await line in engine.lines(arguments) {
-          if notePause(line, key: key) { continue }
+          if notePause(line, key: key) {
+            if line == "@resumed" { download.restartEstimate() }
+            continue
+          }
           if let waiting = WaitingForApp(line: line) {
             wait(for: waiting, key: key, app: app.displayName)
+          } else if download.read(line) {
+            activities[key] = .working(label: label, detail: nil, download: download)
           } else if !line.hasPrefix("@") {
             last = line
-            activities[key] = .working(label: label, detail: Self.readable(line))
+            if let fraction = download.fraction, fraction >= 1 { download = DownloadProgress() }
+            activities[key] = .working(
+              label: label, detail: Self.readable(line), download: download.fraction == nil ? nil : download)
           }
         }
         if stopRequests[key] != nil { throw CancellationError() }

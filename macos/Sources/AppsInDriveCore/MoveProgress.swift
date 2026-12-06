@@ -37,6 +37,8 @@ public struct MoveProgress: Equatable, Sendable {
     }
   }
 
+  public mutating func restartEstimate() { transfer?.restartEstimate() }
+
   public mutating func copied(bytes: Int64, of total: Int64) {
     guard step == .copy, total > 0 else { return }
     fraction = min(Double(bytes) / Double(total), 0.99)

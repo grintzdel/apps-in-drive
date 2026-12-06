@@ -274,8 +274,8 @@ struct StorageRow: View {
             if app.keepsWholeApp && showsLimit { StatusBadge(.keptOnMac) }
           }
           Text(subline).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
-          if case .working(let label, let detail)? = activity {
-            ActivityLine(label: label, detail: detail).frame(maxWidth: 320)
+          if case .working(let label, let detail, let download)? = activity {
+            ActivityLine(label: label, detail: detail, download: download).frame(maxWidth: 320)
           }
           if app.isMounted {
             Text("Quit \(app.displayName) to free it up.").font(.callout).foregroundStyle(Palette.inkMuted)

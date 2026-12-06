@@ -39,6 +39,13 @@ import Testing
     #expect(uploading.numbers?.hasPrefix("\(Bytes.text(1 << 30)) of \(Bytes.text(4 << 30)) · ") == true)
   }
 
+  @Test func aPausedUploadSaysWhatItWaitsForInsteadOfATime() {
+    let model = StepProgressModel(
+      progress: progress(["@upload", "2026/12/04 03:00:00 NOTICE: Transferred:   1 GiB / 4 GiB, 25%, 10 MiB/s, ETA 5m"]),
+      appName: "GoLand", pause: .unreachable)
+    #expect(model.numbers == "\(Bytes.text(1 << 30)) of \(Bytes.text(4 << 30)) · paused until the drive answers")
+  }
+
   @Test func readsEachStepWithItsStateForVoiceOver() {
     let model = StepProgressModel(progress: progress(["@check"]), appName: "GoLand")
     #expect(model.steps.map(\.accessibilityLabel) == [
