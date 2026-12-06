@@ -109,3 +109,36 @@ public enum DriveHealth {
     return String(localized: "\(number) GB")
   }
 }
+
+public struct SettingsCheckStatus: Equatable, Sendable {
+  public let ok: Bool
+  public let text: String
+  public let detail: String?
+}
+
+public enum SettingsCheck {
+  public static func status(_ report: CheckReport) -> SettingsCheckStatus {
+    let detail = report.detail.isEmpty ? nil : report.detail
+    let text: String
+    switch report.kind {
+    case "ok": return SettingsCheckStatus(ok: true, text: report.summary, detail: nil)
+    case "readonly":
+      text = String(
+        localized:
+          "The keys can read the storage but not write to it. Moving apps and saving updates need writing: make a token with the Object Read & Write permission and enter its keys."
+      )
+    case "keys":
+      text = String(
+        localized: "The storage refused the keys. Copy both keys again from the page where the token was made, or make a new token.")
+    case "nokeys": text = String(localized: "No keys are saved on this Mac. Enter the Access Key ID and the Secret Access Key.")
+    case "nobucket": text = String(localized: "The bucket or folder was not found. Create it, or correct its name.")
+    case "unreachable":
+      text = String(localized: "The storage does not answer. The address may have a typo, or the network blocks it.")
+    case "offline": text = String(localized: "This Mac is not connected to the internet. Connect to a network, then test again.")
+    case "norclone":
+      text = String(localized: "rclone is not on this Mac. Install it with Homebrew (brew install rclone), then test again.")
+    default: text = String(localized: "The test stopped before the end. Try again in a moment.")
+    }
+    return SettingsCheckStatus(ok: false, text: text, detail: detail)
+  }
+}

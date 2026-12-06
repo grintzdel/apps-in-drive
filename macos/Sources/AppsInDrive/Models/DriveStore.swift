@@ -806,8 +806,10 @@ final class DriveStore {
       report = CheckReport.parse(output) ?? CheckReport(kind: "error", detail: output)
     } catch is TimeLimit.Exceeded {
       report = CheckReport(kind: "unreachable")
+    } catch let error as EngineError where error.code == "setup.rclone-missing" {
+      report = CheckReport(kind: "norclone")
     } catch {
-      report = CheckReport(kind: "error", detail: error.localizedDescription)
+      report = CheckReport(kind: "error", detail: (error as? EngineError)?.message ?? error.localizedDescription)
     }
     healthReports[id] = report
     return report
@@ -842,15 +844,6 @@ final class DriveStore {
       self.error = error.localizedDescription
     }
     await refresh()
-  }
-
-  func checkConnection() async -> Result<String, Error> {
-    do {
-      let out = try await engine.output(["check"])
-      return .success(out.trimmingCharacters(in: .whitespacesAndNewlines))
-    } catch {
-      return .failure(error)
-    }
   }
 
   var setupPostponed: Bool {
@@ -1058,7 +1051,8 @@ final class DriveStore {
   }
 
   private func describe(_ error: Error, app: String?) -> String {
-    (error as? EngineError)?.text(app: app) ?? error.localizedDescription
+    (error as? EngineError)?.text(app: app, names: Dictionary(apps.map { ($0.name, $0.displayName) }) { first, _ in first })
+      ?? error.localizedDescription
   }
 
   private func details(_ error: Error) -> String? { (error as? EngineError)?.details }

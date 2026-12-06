@@ -1,11 +1,39 @@
 import Foundation
 
 public enum EngineMessage {
-  public static func text(for error: EngineError, app: String?) -> String? {
+  public static func text(for error: EngineError, app: String?, names: [String: String] = [:]) -> String? {
     guard let code = error.code else { return nil }
     if let text = aboutTheDrive(code, error.fields) { return text }
     guard let app else { return nil }
+    if code == "drive.needs-stop" { return needsStop(app: app, error.fields, names: names) }
     return aboutAnApp(code, app: app, error.fields)
+  }
+
+  private static func needsStop(app: String, _ fields: [String: String], names: [String: String]) -> String {
+    switch fields["why"] {
+    case "apps":
+      let open = (fields["open"] ?? "").split(separator: ",").map { names[String($0)] ?? String($0) }
+      let quit = open.isEmpty
+        ? String(localized: "the other apps open from the drive") : open.formatted(.list(type: .and))
+      return switch fields["task"] {
+      case "remove":
+        String(localized: "To remove \(app), the drive must stop for a moment: quit \(quit), then try again.")
+      case "rollback":
+        String(localized: "To roll \(app) back, the drive must stop for a moment: quit \(quit), then try again.")
+      case "check":
+        String(localized: "To check \(app), the drive must stop for a moment: quit \(quit), then try again.")
+      default:
+        String(
+          localized:
+            "\(app) was updated from another Mac. To open the new version, the drive must stop for a moment: quit \(quit), then try again."
+        )
+      }
+    case "command":
+      return String(
+        localized: "Another task is using the drive, and \(app) needs it stopped for a moment. Try again once that task ends.")
+    default:
+      return String(localized: "The drive did not stop when \(app) needed it to. Try again in a moment.")
+    }
   }
 
   private static func aboutTheDrive(_ code: String, _ fields: [String: String]) -> String? {
@@ -167,7 +195,7 @@ extension EngineMessage {
     case let code? where leftoverCodes.contains(code): [.removeAndMove]
     case AppProblem.launcherNotSet: [.chooseLauncher]
     case AppProblem.trashFailed, AppProblem.linkFailed: [.tryAgain, .showInFinder]
-    case nil, "drive.busy", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", "eject.still-used",
+    case nil, "drive.busy", "drive.needs-stop", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", "eject.still-used",
       EngineError.unexpected:
       [.tryAgain]
     default: []
@@ -180,7 +208,7 @@ extension EngineMessage {
 
   public static func tone(for code: String?) -> ProblemTone {
     switch code {
-    case "drive.busy", "drive.stopping", "move.leftover", "move.not-listed-yet", "check.no-checksums", "eject.still-used",
+    case "drive.busy", "drive.needs-stop", "drive.stopping", "move.leftover", "move.not-listed-yet", "check.no-checksums", "eject.still-used",
       "legacy.migrate-blocked", AppProblem.launcherNotSet, AppProblem.linkFailed:
       .attention
     default: .failure
