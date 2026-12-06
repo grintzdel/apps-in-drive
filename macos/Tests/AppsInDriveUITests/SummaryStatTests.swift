@@ -1,0 +1,18 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import AppsInDriveUI
+
+@MainActor @Suite struct SummaryStatTests {
+  func height(detail: String, width: CGFloat) -> CGFloat {
+    NSHostingController(rootView: SummaryStat(title: "Drive", value: "iCloud Drive", detail: detail))
+      .sizeThatFits(in: CGSize(width: width, height: 10_000)).height
+  }
+
+  @Test func aDetailTooLongForItsColumnStaysOnOneLine() {
+    let path = "/Users/someone/Library/Mobile Documents/com~apple~CloudDocs/apps-in-drive"
+    for width: CGFloat in [40, 120, 300] {
+      #expect(height(detail: path, width: width) == height(detail: "r2:apps", width: width))
+    }
+  }
+}

@@ -40,11 +40,7 @@ struct SummaryBar: View {
   }
 
   private func stat(_ title: String, _ value: String, detail: String?) -> some View {
-    VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(title).font(.caption).foregroundStyle(Palette.inkMuted)
-      Text(value).font(.headline)
-      if let detail { Text(detail).font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true) }
-    }
+    SummaryStat(title: title, value: value, detail: detail)
   }
 }
 
