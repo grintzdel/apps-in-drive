@@ -21,6 +21,7 @@ import SwiftUI
       quitWhenDone()
       return .terminateCancel
     case .alertThirdButtonReturn:
+      drive.stopWritesForQuit()
       return .terminateNow
     default:
       quitsWhenDone = false

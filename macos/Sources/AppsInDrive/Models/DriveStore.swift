@@ -58,6 +58,9 @@ final class DriveStore {
   private(set) var drives: [DriveInfo] = []
   private(set) var unreachable: [String: String] = [:]
   private(set) var stalledMoves: [String: StalledMove] = [:]
+  private var pendingAttach: [String: EngineTask] = [:]
+  private var replaying: Set<String> = []
+  private var pickedUpTasks = false
   private(set) var emptyingDrive: String?
   private(set) var finishedMoves: [String: String] = [:]
   private(set) var healthReports: [String: CheckReport] = [:]
@@ -133,7 +136,7 @@ final class DriveStore {
     self.log = ActivityLog.load(from: home.appendingPathComponent("activity.json"), now: Date())
     self.speeds = DriveSpeeds.load(from: home.appendingPathComponent("drive-speeds.json"))
     Keychain.migrate()
-    self.engine = AppsInDriveEngine(script: script) {
+    self.engine = AppsInDriveEngine(script: script, tasks: home.appendingPathComponent("state/tasks")) {
       EngineEnvironment.make(
         base: ProcessInfo.processInfo.environment, keys: Keychain.storageKeys(),
         driveKeys: Keychain.otherDriveKeys(home: home))
@@ -167,6 +170,12 @@ final class DriveStore {
         writeKinds[key].map { RunningWrite(appName: apps.first { $0.name == key }?.displayName ?? key, kind: $0) }
       case .opening, .waiting: nil
       }
+    }
+  }
+
+  func stopWritesForQuit() {
+    for task in engine.running() where RunningWrite.Kind(arguments: task.arguments) != nil && !task.hasEnded {
+      engine.stop(task)
     }
   }
 
@@ -292,6 +301,67 @@ final class DriveStore {
     if !hasLoaded { loadSettings() }
     hasLoaded = true
     pickUpStoppedMoves()
+    if listLoaded, !pickedUpTasks {
+      pickedUpTasks = true
+      pickUpRunningTasks()
+    }
+  }
+
+  private func pickUpRunningTasks() {
+    for task in engine.running() {
+      if let resumed = ResumedTask(arguments: task.arguments), resume(resumed, from: task) { continue }
+      if task.hasEnded { try? FileManager.default.removeItem(at: task.folder) }
+    }
+  }
+
+  private func resume(_ resumed: ResumedTask, from task: EngineTask) -> Bool {
+    if case .move(let name, let target, let retry) = resumed {
+      guard let source = task.context["source"], let installed = InstalledApps.read(URL(fileURLWithPath: source)) else {
+        return false
+      }
+      let key = "move:\(name)"
+      guard activities[key] == nil else { return false }
+      pendingAttach[key] = task
+      startMove(
+        installed, key: key, image: home.appendingPathComponent("staging/\(name).sparsebundle"),
+        sizeBytes: task.context["sizeBytes"].flatMap { Int64($0) } ?? 0, name: name,
+        launcher: task.context["launcher"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }, target: target,
+        retry: retry)
+      return true
+    }
+    let name: String
+    switch resumed {
+    case .launch(let n, _, _), .update(let n), .check(let n, _, _), .keepChanges(let n), .rollback(let n), .freeUp(let n),
+      .keepWhole(let n, _), .other(let n), .move(let n, _, _):
+      name = n
+    }
+    guard let app = apps.first(where: { $0.name == name }), activities[name] == nil else { return false }
+    pendingAttach[name] = task
+    switch resumed {
+    case .launch(_, let launcherIsOpen, let direct): launch(app, launcherIsOpen: launcherIsOpen, direct: direct)
+    case .update: update(app)
+    case .check(_, let deep, let against): verify(app, installedCopy: against.map { URL(fileURLWithPath: $0) }, deep: deep)
+    case .keepChanges: keepChanges(app)
+    case .rollback: rollback(app)
+    case .freeUp: evict([app])
+    case .keepWhole(_, let keep):
+      if keep { transferWork.insert(name) }
+      startKeepsWholeApp(keep, for: app)
+    case .other, .move:
+      perform(app, label: String(localized: "Finishing a task on \(app.displayName)…"),
+        done: String(localized: "The task on \(app.displayName) is done"),
+        failed: String(localized: "The task on \(app.displayName) stopped"), task.arguments)
+    }
+    return true
+  }
+
+  private func taskLines(_ arguments: [String], key: String, context: [String: String] = [:]) -> FollowedLines {
+    guard let task = pendingAttach.removeValue(forKey: key) else {
+      return FollowedLines(source: engine.lines(arguments, context: context)) {}
+    }
+    replaying.insert(key)
+    startedAt[key] = task.startedAt
+    return FollowedLines(source: engine.attach(task)) { self.replaying.remove(key) }
   }
 
   private func pickUpStoppedMoves() {
@@ -339,7 +409,7 @@ final class DriveStore {
           recorded: download.totalBytes > 0, offersShow: false)
       }
       do {
-        for try await line in engine.lines(LaunchArguments.make(name: app.name, launcherIsOpen: launcherIsOpen, direct: direct)) {
+        for try await line in taskLines(LaunchArguments.make(name: app.name, launcherIsOpen: launcherIsOpen, direct: direct), key: app.name) {
           if notePause(line, key: app.name) {
             if line == "@resumed" {
               download.restartEstimate()
@@ -511,7 +581,7 @@ final class DriveStore {
         start(app.name, .working(label: label, detail: nil))
         do {
           var result: FreedSpace?
-          for try await line in engine.lines(["evict", app.name]) {
+          for try await line in taskLines(["evict", app.name], key: app.name) {
             if let reported = FreedSpace(line: line) { result = reported }
             guard !line.hasPrefix("@") else { continue }
             activities[app.name] = .working(label: label, detail: Self.readable(line))
@@ -721,7 +791,8 @@ final class DriveStore {
       var moved = false
       do {
         let arguments = PackArguments.make(source: app.url.path, name: name, target: target, retry: retry)
-        for try await line in engine.lines(arguments) {
+        let context = ["source": app.url.path, "sizeBytes": "\(sizeBytes)", "launcher": launcher?.path ?? ""]
+        for try await line in taskLines(arguments, key: key, context: context) {
           if case .moving(let current, _, _) = activities[key] { progress = current }
           if notePause(line, key: key) {
             if line == "@resumed" {
@@ -1218,7 +1289,7 @@ final class DriveStore {
       var last: String?
       var download = DownloadProgress()
       do {
-        for try await line in engine.lines(arguments) {
+        for try await line in taskLines(arguments, key: key) {
           if notePause(line, key: key) {
             if line == "@resumed" { download.restartEstimate() }
             continue
@@ -1266,7 +1337,7 @@ final class DriveStore {
     let note = waiting.notification(app: app)
     needsYou[key] = note.title
     AccessibilityNotification.Announcement("\(note.title). \(note.body)").post()
-    if !Notifier.appIsInFront {
+    if !Notifier.appIsInFront, !replaying.contains(key) {
       notifier.post(id: key, title: note.title, body: note.body, thread: app, category: NotificationActions.needsYou, sound: true)
     }
   }
@@ -1375,6 +1446,7 @@ final class DriveStore {
     details: String? = nil, recorded: Bool = true, retry: (@MainActor () async -> Void)? = nil,
     againTitle: String? = nil, offersShow: Bool = true, quiet: Bool = false
   ) {
+    guard !replaying.contains(key) else { return }
     let now = Date()
     try? speeds.save(to: home.appendingPathComponent("drive-speeds.json"))
     let seconds = Int(now.timeIntervalSince(startedAt.removeValue(forKey: key) ?? now))

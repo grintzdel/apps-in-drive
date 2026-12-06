@@ -4443,6 +4443,16 @@
         }
       }
     },
+    "Finishing a task on %@…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin d’une tâche sur %@…"
+          }
+        }
+      }
+    },
     "First app" : {
       "localizations" : {
         "fr" : {
@@ -10163,6 +10173,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le stockage a refusé les clés. Copiez à nouveau les deux clés depuis la page où le jeton a été créé, ou créez un nouveau jeton."
+          }
+        }
+      }
+    },
+    "The task on %@ is done" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tâche sur %@ est terminée"
+          }
+        }
+      }
+    },
+    "The task on %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tâche sur %@ s’est arrêtée"
           }
         }
       }
