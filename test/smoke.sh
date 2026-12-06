@@ -378,6 +378,11 @@ check "porcelain list shows no write lock" test -z "$(field 14)$(field 15)$(fiel
 check "pack leaves a fingerprint of the image on the drive" test -s "$(stored_dir hello-world)/image.md5"
 check "pack checks the image on the drive after sending it" test -n "$(field 11)"
 check "porcelain list says the image has a fingerprint" test "$(field 12)" = 1
+DRIVE_KB=$(field 4)
+printf '%s\n%s\n' "$(md5 -q "$(stored_dir hello-world)/image.md5")" 4242 >"$APPS_IN_DRIVE_HOME/state/hello-world.drive-kb"
+check "porcelain list reuses the image size while the image does not change" test "$(field 4)" = 4242
+printf '%s\n%s\n' "not-this-image" 4242 >"$APPS_IN_DRIVE_HOME/state/hello-world.drive-kb"
+check "porcelain list measures the image again once it changed" test "$(field 4)" = "$DRIVE_KB"
 check "verify accepts an intact image" "$BIN" verify hello-world
 check "porcelain list gives no failed check for an intact image" test -z "$(field 21)"
 if [ "$BACKEND" = folder ]; then
