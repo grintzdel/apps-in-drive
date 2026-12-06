@@ -8307,6 +8307,26 @@
         }
       }
     },
+    "Replace %@ on the drive with the copy on this Mac?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplacer %@ sur le disque par la copie de ce Mac ?"
+          }
+        }
+      }
+    },
+    "Replace on the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplacer sur le disque"
+          }
+        }
+      }
+    },
     "Report a Problem…" : {
       "localizations" : {
         "fr" : {
@@ -9703,6 +9723,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "The copy of %@ on %@ is removed, with the previous version kept there, then the copy installed on this Mac is moved again. Every Mac gets the new copy. %@ stays installed here until the new copy is checked." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The copy of %1$@ on %2$@ is removed, with the previous version kept there, then the copy installed on this Mac is moved again. Every Mac gets the new copy. %3$@ stays installed here until the new copy is checked."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie de %1$@ sur %2$@ est supprimée, avec la version précédente qui y était conservée, puis la copie installée sur ce Mac est transférée à nouveau. Chaque Mac reçoit la nouvelle copie. %3$@ reste installée ici jusqu’à ce que la nouvelle copie soit vérifiée."
           }
         }
       }

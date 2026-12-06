@@ -39,7 +39,7 @@ import SwiftUI
       if let discard = problem.discard { Task { await discard() } }
     case .moveToDriveAgain:
       if let (installed, copy) = installedCopy(of: problem) {
-        drive.moveAgain(installed, replacing: copy, sizeBytes: macApps.sizes[installed.url] ?? 0)
+        nav.confirming = .replaceOnDrive(installed: installed, copy: copy, sizeBytes: macApps.sizes[installed.url] ?? 0)
       }
     case .openDirectly:
       if let app = drive.apps.first(where: { $0.name == problem.app }) { drive.launch(app, direct: true) }
