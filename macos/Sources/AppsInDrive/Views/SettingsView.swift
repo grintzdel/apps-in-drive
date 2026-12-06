@@ -113,8 +113,13 @@ struct SettingsView: View {
         }
       TextField("Bucket", text: $draft.bucket, prompt: Text("apps-in-drive"))
       if !r2Address.isEmpty && R2Address.parse(r2Address) == nil {
-        Text("Address not recognized: paste the S3 address shown by Cloudflare or the Account ID.")
-          .font(.callout).foregroundStyle(Palette.error)
+        Label {
+          Text("Address not recognized: paste the S3 address shown by Cloudflare or the Account ID.")
+            .foregroundStyle(Palette.ink)
+        } icon: {
+          Image(systemName: "xmark.octagon.fill").foregroundStyle(Palette.error)
+        }
+        .font(.callout)
       }
       Button("Import from rclone (\"r2\" remote)") { Task { await importRemote("r2") } }
     }
@@ -168,9 +173,12 @@ struct SettingsView: View {
       case .failed: Palette.error
       case .note: Palette.inkMuted
       }
-    return Label(text, systemImage: symbol)
-      .foregroundStyle(color)
-      .fixedSize(horizontal: false, vertical: true)
+    return Label {
+      Text(text).foregroundStyle(Palette.ink)
+    } icon: {
+      Image(systemName: symbol).foregroundStyle(color)
+    }
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   private func show(_ tone: StatusTone, _ text: String, detail: String? = nil, link: DashboardLink? = nil) {

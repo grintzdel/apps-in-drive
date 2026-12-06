@@ -216,9 +216,9 @@ public enum EngineMessage {
     case "rollback.incomplete":
       return String(localized: "The previous version of \(app) cannot be restored: an update was cut short after it was kept, so it is incomplete. \(app) stays as it is.")
     case "update.restore-failed":
-      return String(localized: "\(app) did not change during the update, but its image on the drive could not be put back as it was. Run a full check before you launch it.")
+      return String(localized: "\(app) did not change during the update, but its image on the drive could not be put back as it was. Run a full check before you open it.")
     case "rollback.check-failed":
-      return String(localized: "\(app) was rolled back, but its image does not match its checksums. Run a full check before you launch it.")
+      return String(localized: "\(app) was rolled back, but its image does not match its checksums. Run a full check before you open it.")
     case "lock.held":
       let host = fields["host"] ?? String(localized: "Another Mac")
       return String(localized: "\(host) is writing \(app) right now. Try again once it is done there.")
@@ -230,7 +230,7 @@ public enum EngineMessage {
     case "update.backup-failed":
       return String(localized: "The update of \(app) did not start: its current version could not be kept on the drive. Nothing was changed. Check that this Mac is online and that the drive has space.")
     case "update.check-failed":
-      return String(localized: "The update of \(app) was saved to the drive, but the check after it failed, so the copy on the drive may be damaged. Run a full check before you launch it.")
+      return String(localized: "The update of \(app) was saved to the drive, but the check after it failed, so the copy on the drive may be damaged. Run a full check before you open it.")
     case "eject.still-used":
       let users = (fields["by"] ?? "").split(separator: ",").map(String.init)
       if users == [app] { return String(localized: "\(app) is still open, so it cannot be ejected yet. Quit it, then try again.") }

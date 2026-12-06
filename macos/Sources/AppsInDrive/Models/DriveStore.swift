@@ -396,7 +396,7 @@ final class DriveStore {
   }
 
   func update(_ app: DriveApp) {
-    perform(app, label: String(localized: "Updating \(app.displayName): launch it, let it update, then quit it"),
+    perform(app, label: String(localized: "Updating \(app.displayName): open it, let it update, then quit it"),
       done: String(localized: "\(app.displayName) is updated on the drive"), failed: String(localized: "Updating \(app.displayName) stopped"),
       ["run", app.name, "--update"])
   }
@@ -744,8 +744,8 @@ final class DriveStore {
     notice = sizeBytes.map {
       String(
         localized:
-          "\(app.name) is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash to get back \(Bytes.text($0)).")
-    } ?? String(localized: "\(app.name) is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash.")
+          "\(app.name) is uninstalled from the Mac and still opens from Apps in Drive. Empty the Trash to get back \(Bytes.text($0)).")
+    } ?? String(localized: "\(app.name) is uninstalled from the Mac and still opens from Apps in Drive. Empty the Trash.")
     if keepLink { await link(app, to: copy) }
     await uninstalled()
   }

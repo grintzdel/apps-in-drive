@@ -41,6 +41,7 @@ final class Navigation {
   var relocating: DriveApp?
   var uninstalling: Uninstall?
   var confirming: AppConfirmation?
+  var findsInLibrary = false
 
   var driveFilter: String? {
     if case .drive(let id) = pane { return id }
@@ -66,6 +67,11 @@ final class Navigation {
     detail = nil
     showsSetup = false
     self.pane = pane
+  }
+
+  func findInLibrary() {
+    show(driveFilter.map(Pane.drive) ?? .library)
+    findsInLibrary = true
   }
 }
 

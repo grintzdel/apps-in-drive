@@ -7,6 +7,7 @@ public struct ConfirmationSheet<Content: View, Footer: View>: View {
   let subtitle: String
   let content: Content
   let footer: Footer
+  @AccessibilityFocusState private var titleFocused: Bool
 
   public init(
     icon: NSImage?, title: String, subtitle: String, @ViewBuilder content: () -> Content,
@@ -33,6 +34,7 @@ public struct ConfirmationSheet<Content: View, Footer: View>: View {
         .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: Spacing.xs) {
           Text(title).font(.sheetTitle).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($titleFocused)
           Text(subtitle).font(.body).foregroundStyle(Palette.inkMuted).monospacedDigit()
         }
       }
@@ -41,5 +43,6 @@ public struct ConfirmationSheet<Content: View, Footer: View>: View {
     }
     .padding(Spacing.xl)
     .frame(width: Size.sheetWidth)
+    .onAppear { Task { titleFocused = true } }
   }
 }

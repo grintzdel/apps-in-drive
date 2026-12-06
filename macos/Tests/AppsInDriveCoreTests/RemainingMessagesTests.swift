@@ -63,7 +63,7 @@ import Testing
   @Test func anUpdateThatCouldNotBePutBackAsksForAFullCheck() {
     #expect(
       error("update.restore-failed name=tft").text(app: "TFT")
-        == "TFT did not change during the update, but its image on the drive could not be put back as it was. Run a full check before you launch it.")
+        == "TFT did not change during the update, but its image on the drive could not be put back as it was. Run a full check before you open it.")
     #expect(EngineMessage.actions(for: "update.restore-failed") == [.fullCheck])
   }
 

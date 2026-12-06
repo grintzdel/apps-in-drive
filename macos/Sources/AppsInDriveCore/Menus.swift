@@ -25,14 +25,14 @@ public enum AppMenu {
     runsFromImage: Bool = false
   ) -> [[AppMenuItem]] {
     guard let item else {
-      return [[AppMenuItem(.launch, String(localized: "Launch"), enabled: false), AppMenuItem(.showInfo, String(localized: "Show Info"), enabled: false)]]
+      return [[AppMenuItem(.launch, String(localized: "Open"), enabled: false), AppMenuItem(.showInfo, String(localized: "Show Info"), enabled: false)]]
     }
     let free = !isBusy && item.place != .moving
     let installed = item.installed
     guard let app = item.drive else {
       return [
         [
-          AppMenuItem(.launch, String(localized: "Launch \(item.name)"), enabled: free && installed != nil),
+          AppMenuItem(.launch, String(localized: "Open \(item.name)"), enabled: free && installed != nil),
           AppMenuItem(.showInfo, String(localized: "Show Info"), enabled: false),
         ],
         [
@@ -74,7 +74,7 @@ public enum AppMenu {
     if installed != nil { place.append(AppMenuItem(.showInFinder, String(localized: "Show in Finder"), enabled: true)) }
     return [
       [
-        AppMenuItem(.launch, String(localized: "Launch \(app.displayName)"), enabled: free),
+        AppMenuItem(.launch, String(localized: "Open \(app.displayName)"), enabled: free),
         AppMenuItem(.showInfo, String(localized: "Show Info"), enabled: item.place != .moving),
       ],
       checks, launcher, place,

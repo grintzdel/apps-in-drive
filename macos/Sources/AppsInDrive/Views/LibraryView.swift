@@ -13,6 +13,7 @@ struct LibraryView: View {
   @State private var query = ""
   @State private var returnTo: LibraryRow?
   @FocusState private var listFocused: Bool
+  @FocusState private var searchFocused: Bool
   @AccessibilityFocusState private var spokenRow: String?
 
   private var actions: AppActions { AppActions(drive: drive, macApps: macApps, nav: nav) }
@@ -107,6 +108,12 @@ struct LibraryView: View {
     }
     .navigationTitle("Library")
     .searchable(text: $query, placement: .toolbar, prompt: "Search apps")
+    .searchFocused($searchFocused)
+    .onChange(of: nav.findsInLibrary, initial: true) { _, finds in
+      guard finds else { return }
+      nav.findsInLibrary = false
+      Task { searchFocused = true }
+    }
     .toolbar {
       ToolbarItem {
         Picker("Sort by", selection: $sortBySize) {
@@ -340,11 +347,7 @@ struct MacAppRow: View {
     HStack(alignment: .top, spacing: Spacing.m) {
       AppIcon(image: NSWorkspace.shared.icon(forFile: app.url.path))
       VStack(alignment: .leading, spacing: Spacing.xs) {
-        HStack(spacing: Spacing.s) {
-          Text(app.name).font(.headline)
-          if let version = app.version { Text(version).foregroundStyle(RowInk(.inkMuted)) }
-          StatusBadge(.onMac)
-        }
+        AppTitleLine(name: app.name, version: app.version) { StatusBadge(.onMac) }
         Text(sizeLine)
           .font(.callout).foregroundStyle(RowInk(.inkMuted)).monospacedDigit()
         if let why {
