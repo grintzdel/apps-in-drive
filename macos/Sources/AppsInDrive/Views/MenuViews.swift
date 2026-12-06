@@ -207,6 +207,7 @@ extension DriveStore {
 
 struct MenuBarLabel: View {
   let drive: DriveStore
+  @Environment(\.openWindow) private var openWindow
 
   var body: some View {
     let menu = drive.menuBarMenu
@@ -219,6 +220,7 @@ struct MenuBarLabel: View {
       if let percent = menu.percent { Text("\(percent)%").monospacedDigit() }
     }
     .accessibilityLabel(menu.icon == .attention ? "Apps in Drive, something needs attention" : "Apps in Drive")
+    .onChange(of: drive.windowRequests) { openWindow(id: "main") }
   }
 }
 

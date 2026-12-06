@@ -369,6 +369,22 @@
         }
       }
     },
+    "%@ goes on as soon as %@ quits." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ goes on as soon as %2$@ quits."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ reprend dès que %2$@ est quittée."
+          }
+        }
+      }
+    },
     "%@ has changes made on this Mac that are not on the drive. Put them on the drive or roll them back first." : {
       "localizations" : {
         "fr" : {
@@ -921,6 +937,26 @@
         }
       }
     },
+    "%@ is paused" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ : en pause"
+          }
+        }
+      }
+    },
+    "%@ is ready" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est prête"
+          }
+        }
+      }
+    },
     "%@ is removed from the drive" : {
       "localizations" : {
         "fr" : {
@@ -1329,16 +1365,6 @@
         }
       }
     },
-    "%@ opened for the first time" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ s’est ouverte pour la première fois"
-          }
-        }
-      }
-    },
     "%@ opens so it can update itself." : {
       "localizations" : {
         "fr" : {
@@ -1557,22 +1583,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ se met à jour sur le disque"
-          }
-        }
-      }
-    },
-    "%@ waits for %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ waits for %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ attend %2$@"
           }
         }
       }
@@ -2705,16 +2715,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toutes"
-          }
-        }
-      }
-    },
-    "All %@ are on this Mac and it is open." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les %@ sont tous sur ce Mac et l’app est ouverte."
           }
         }
       }
@@ -5309,6 +5309,16 @@
         }
       }
     },
+    "Its first launch on this Mac is done and it is open." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son premier lancement sur ce Mac est terminé et elle est ouverte."
+          }
+        }
+      }
+    },
     "Its image is checked. You can uninstall it from this Mac." : {
       "localizations" : {
         "fr" : {
@@ -7447,18 +7457,18 @@
         }
       }
     },
-    "Quit %@ so %@ can finish." : {
+    "Quit %@ so %@ can finish" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Quit %1$@ so %2$@ can finish."
+            "value" : "Quit %1$@ so %2$@ can finish"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quittez %1$@ pour que %2$@ puisse terminer."
+            "value" : "Quittez %1$@ pour que %2$@ puisse terminer"
           }
         }
       }
@@ -8761,22 +8771,6 @@
         }
       }
     },
-    "Stopped at step %lld of %lld. %@ is unchanged on this Mac." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Stopped at step %1$lld of %2$lld. %3$@ is unchanged on this Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêté à l’étape %1$lld sur %2$lld. %3$@ est inchangée sur ce Mac."
-          }
-        }
-      }
-    },
     "Storage" : {
       "localizations" : {
         "fr" : {
@@ -9459,6 +9453,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le disque ne répond pas : les apps ne peuvent pas s’ouvrir depuis lui et cette liste n’est peut-être pas à jour. Vérifiez que ce Mac est en ligne, puis réessayez."
+          }
+        }
+      }
+    },
+    "The drive does not answer. It goes on by itself once it answers." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque ne répond pas. Le transfert reprend tout seul dès qu’il répond."
           }
         }
       }
@@ -10163,6 +10167,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce Mac est hors ligne"
+          }
+        }
+      }
+    },
+    "This Mac is offline. It goes on by itself once the network is back." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac est hors ligne. Le transfert reprend tout seul dès le retour du réseau."
           }
         }
       }

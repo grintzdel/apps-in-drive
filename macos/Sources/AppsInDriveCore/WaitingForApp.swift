@@ -19,6 +19,9 @@ public struct WaitingForApp: Equatable, Sendable {
   }
 
   public func notification(app: String) -> (title: String, body: String) {
-    (String(localized: "\(app) waits for \(other)"), String(localized: "Quit \(other) so \(app) can finish."))
+    (
+      String(localized: "Quit \(other) so \(app) can finish"),
+      String(localized: "\(app) goes on as soon as \(other) quits.")
+    )
   }
 }

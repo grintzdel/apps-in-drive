@@ -29,6 +29,17 @@ public enum TransferPause: String, Equatable, Sendable {
     }
   }
 
+  public static let notifyAfterSeconds = 120
+
+  public func notification(task: String) -> (title: String, body: String) {
+    let body =
+      switch self {
+      case .offline: String(localized: "This Mac is offline. It goes on by itself once the network is back.")
+      case .unreachable: String(localized: "The drive does not answer. It goes on by itself once it answers.")
+      }
+    return (String(localized: "\(task) is paused"), body)
+  }
+
   public var symbol: String {
     switch self {
     case .offline: "wifi.slash"
