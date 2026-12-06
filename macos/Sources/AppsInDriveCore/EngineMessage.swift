@@ -3,6 +3,7 @@ import Foundation
 public enum EngineMessage {
   public static func text(for error: EngineError, app: String?, names: [String: String] = [:]) -> String? {
     guard let code = error.code else { return nil }
+    if code == "drive.busy" { return busy(error.fields, names: names) }
     if let text = aboutTheDrive(code, error.fields) { return text }
     guard let app else { return nil }
     if code == "drive.needs-stop" { return needsStop(app: app, error.fields, names: names) }
@@ -36,6 +37,30 @@ public enum EngineMessage {
     }
   }
 
+  private static func busy(_ fields: [String: String], names: [String: String]) -> String {
+    let app = fields["name"].flatMap { $0.isEmpty ? nil : names[$0] ?? $0 }
+    switch (fields["task"], app) {
+    case ("pack", _):
+      return String(localized: "The drive is busy moving an app to it. Try again once the move ends.")
+    case ("mount", let app?), ("run", let app?), ("prefetch", let app?):
+      return String(localized: "The drive is busy opening \(app). Try again once it is open.")
+    case ("verify", let app?):
+      return String(localized: "The drive is busy checking \(app). Try again once the check ends.")
+    case ("rollback", let app?):
+      return String(localized: "The drive is busy rolling \(app) back. Try again once it ends.")
+    case ("keep-changes", let app?):
+      return String(localized: "The drive is busy putting the changes of \(app) on the drive. Try again once it ends.")
+    case ("move", let app?):
+      return String(localized: "The drive is busy moving \(app) to another drive. Try again once the move ends.")
+    case ("remove", let app?):
+      return String(localized: "The drive is busy removing \(app). Try again once it ends.")
+    case ("eject", let app?):
+      return String(localized: "The drive is busy ejecting \(app). Try again in a moment.")
+    default:
+      return String(localized: "The drive is busy with another task. Try again once it ends.")
+    }
+  }
+
   private static func aboutTheDrive(_ code: String, _ fields: [String: String]) -> String? {
     switch code {
     case "setup.rclone-missing":
@@ -44,8 +69,6 @@ public enum EngineMessage {
       String(localized: "No drive is set up yet. Set one up in Apps in Drive first.")
     case "drive.unreachable":
       String(localized: "The drive does not answer, so apps cannot open from it and this list may be out of date. Check that this Mac is online, then try again.")
-    case "drive.busy":
-      String(localized: "The drive is busy with another task. Try again once it ends.")
     case "transfer.network-lost":
       String(localized: "The drive did not answer for a long time, so the transfer stopped. What was already sent is kept: try again once the drive answers.")
     case "drive.lock-lost":
@@ -106,6 +129,18 @@ public enum EngineMessage {
         return String(localized: "Moving \(app) stopped at step 4 of 4: its image on the drive differs from what was uploaded. \(app) is unchanged on this Mac. Remove the copy on the drive, then move it again.")
       }
       return String(localized: "Moving \(app) stopped at step 4 of 4: \(bad) parts of its image on the drive differ from what was uploaded. \(app) is unchanged on this Mac. Remove the copy on the drive, then move it again.")
+    case "move.under-way":
+      return String(localized: "\(app) is being moved to another drive. Try again once the move is done.")
+    case "check.no-installed-copy" where fields["signature"] == "unsigned":
+      return String(localized: "\(app) on the drive is not signed, and no installed copy was found to compare it with. Choose an installed copy to compare every file.")
+    case "check.no-installed-copy":
+      return String(localized: "The signature of \(app) on the drive is not valid, which happens with apps that update themselves, and no installed copy was found to compare it with. Choose an installed copy to compare every file.")
+    case "check.copy-differs":
+      return String(localized: "The image of \(app) does not match the installed copy. If that copy was updated since the app was moved, choose a copy of the same version, or move \(app) to the drive again to replace the image.")
+    case "check.copy-unreadable":
+      return String(localized: "Some files of the installed copy of \(app) could not be read, so it could not be compared. Choose another copy, or try again.")
+    case "check.copy-missing":
+      return String(localized: "The installed copy chosen for \(app) is no longer there. Choose it again.")
     case "check.no-checksums":
       return String(localized: "\(app) was moved with an older version of Apps in Drive, so the quick check is not available. Run a full check once: it downloads the whole app and makes later checks quick.")
     case "check.failed":
@@ -124,7 +159,7 @@ public enum EngineMessage {
       return String(localized: "\(host) is writing \(app) right now. Try again once it is done there.")
     case "lock.abandoned":
       let host = fields["host"] ?? String(localized: "Another Mac")
-      return String(localized: "\(app) is still locked by \(host), which stopped refreshing the lock a while ago. If that Mac is off or crashed, the lock can be removed from the command line: apps-in-drive unlock.")
+      return String(localized: "\(app) is still locked by \(host), which stopped refreshing the lock a while ago. If that Mac is off or crashed, remove its lock.")
     case "lock.lost":
       return String(localized: "Another Mac started writing \(app) at the same moment. Nothing was written. Try again once it is done.")
     case "update.backup-failed":
@@ -151,7 +186,7 @@ public enum EngineMessage {
 
 public enum ProblemAction: Hashable, Sendable {
   case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand, removeAndMove, chooseLauncher
-  case showInFinder
+  case showInFinder, chooseInstalledCopy, removeLock
 
   public static let installCommand = "brew install rclone"
 
@@ -166,6 +201,8 @@ public enum ProblemAction: Hashable, Sendable {
     case .removeAndMove: String(localized: "Remove and move")
     case .chooseLauncher: String(localized: "Choose…")
     case .showInFinder: String(localized: "Show in Finder")
+    case .chooseInstalledCopy: String(localized: "Choose the installed copy…")
+    case .removeLock: String(localized: "Remove the lock…")
     }
   }
 }
@@ -189,7 +226,10 @@ extension EngineMessage {
     case "launch.image-not-opened": [.checkImage]
     case "launch.open-failed": [.tryAgain, .checkImage]
     case "launch.app-missing", "check.no-checksums", "update.check-failed", "rollback.check-failed": [.fullCheck]
-    case "lock.held", "lock.lost", "transfer.network-lost": [.tryAgain]
+    case "lock.held", "lock.lost", "transfer.network-lost", "move.under-way": [.tryAgain]
+    case "lock.abandoned": [.removeLock]
+    case "check.no-installed-copy", "check.copy-differs", "check.copy-missing": [.chooseInstalledCopy]
+    case "check.copy-unreadable": [.chooseInstalledCopy, .tryAgain]
     case "launch.gone", "move.source-gone", "move.not-listed-yet": [.refreshList]
     case "setup.rclone-missing": [.copyInstallCommand, .tryAgain]
     case let code? where leftoverCodes.contains(code): [.removeAndMove]
@@ -208,10 +248,29 @@ extension EngineMessage {
 
   public static func tone(for code: String?) -> ProblemTone {
     switch code {
-    case "drive.busy", "drive.needs-stop", "drive.stopping", "move.leftover", "move.not-listed-yet", "check.no-checksums", "eject.still-used",
+    case "drive.busy", "drive.needs-stop", "drive.stopping", "move.under-way", "lock.abandoned", "check.no-installed-copy", "move.leftover", "move.not-listed-yet", "check.no-checksums", "eject.still-used",
       "legacy.migrate-blocked", AppProblem.launcherNotSet, AppProblem.linkFailed:
       .attention
     default: .failure
     }
+  }
+}
+
+public enum UnlockConfirmation {
+  public static func title(holder: String?) -> String {
+    String(localized: "Remove the write lock of \(holder ?? String(localized: "the other Mac"))?")
+  }
+
+  public static func message(app: String, holder: String?) -> String {
+    guard let holder else {
+      return String(
+        localized:
+          "Do this only if that Mac is off or crashed. If it is still updating \(app), the image on the drive can be damaged, on every Mac."
+      )
+    }
+    return String(
+      localized:
+        "Do this only if \(holder) is off or crashed. If it is still updating \(app), the image on the drive can be damaged, on every Mac."
+    )
   }
 }

@@ -11,12 +11,14 @@ enum AppConfirmation: Identifiable {
   case rollback(DriveApp)
   case keepChanges(DriveApp)
   case update(DriveApp)
+  case unlock(DriveApp)
 
   var id: String {
     switch self {
     case .rollback(let app): "rollback:\(app.name)"
     case .keepChanges(let app): "keep:\(app.name)"
     case .update(let app): "update:\(app.name)"
+    case .unlock(let app): "unlock:\(app.name)"
     }
   }
 }
@@ -50,7 +52,7 @@ final class Navigation {
     if let relocating { return .drive(relocating.name) }
     if let uninstalling { return .drive(uninstalling.copy.name) }
     switch confirming {
-    case .rollback(let app), .keepChanges(let app), .update(let app): return .drive(app.name)
+    case .rollback(let app), .keepChanges(let app), .update(let app), .unlock(let app): return .drive(app.name)
     case nil: return nil
     }
   }

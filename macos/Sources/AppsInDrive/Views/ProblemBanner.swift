@@ -12,7 +12,7 @@ import SwiftUI
     EngineMessage.actions(for: problem.code).filter { action in
       switch action {
       case .tryAgain, .removeAndMove: problem.retry != nil
-      case .checkImage, .fullCheck, .chooseLauncher:
+      case .checkImage, .fullCheck, .chooseLauncher, .chooseInstalledCopy, .removeLock:
         problem.app.flatMap { name in drive.apps.first { $0.name == name } } != nil
       case .showInFinder: problem.reveal != nil
       default: true
@@ -37,6 +37,14 @@ import SwiftUI
           }
         appActions.perform(appAction, on: item)
       }
+    case .chooseInstalledCopy:
+      if let app = drive.apps.first(where: { $0.name == problem.app }),
+        let url = chooseApp(message: String(localized: "Choose the installed copy of \(app.displayName) to compare with its image"))
+      {
+        drive.verify(app, installedCopy: url, deep: true)
+      }
+    case .removeLock:
+      if let app = drive.apps.first(where: { $0.name == problem.app }) { nav.confirming = .unlock(app) }
     case .showInFinder:
       if let url = problem.reveal { NSWorkspace.shared.activateFileViewerSelecting([url]) }
     case .refreshList:

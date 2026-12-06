@@ -191,6 +191,7 @@ struct ContentView: View {
       case .rollback(let app): Button("Roll back", role: .destructive) { drive.rollback(app) }
       case .keepChanges(let app): Button("Put them on the drive") { drive.keepChanges(app) }
       case .update(let app): Button("Start the update") { drive.update(app) }
+      case .unlock(let app): Button("Remove the lock", role: .destructive) { drive.unlock(app) }
       }
     } message: { confirmation in
       switch confirmation {
@@ -203,6 +204,8 @@ struct ContentView: View {
         Text(
           "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped."
         )
+      case .unlock(let app):
+        Text(UnlockConfirmation.message(app: app.displayName, holder: app.writeLock?.holder))
       case .keepChanges(let app):
         Text(
           "Every Mac gets the files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it."
@@ -222,6 +225,7 @@ struct ContentView: View {
     case .rollback(let app)?: String(localized: "Roll \(app.displayName) back to its previous version?")
     case .keepChanges(let app)?: String(localized: "Put the changes \(app.displayName) made on this Mac on the drive?")
     case .update(let app)?: UpdateConfirmation.title(app: app.displayName)
+    case .unlock(let app)?: UnlockConfirmation.title(holder: app.writeLock?.holder)
     case nil: ""
     }
   }
