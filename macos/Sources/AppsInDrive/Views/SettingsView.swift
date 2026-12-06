@@ -127,7 +127,7 @@ struct SettingsView: View {
   private var footer: String {
     switch draft.provider {
     case .icloud: String(localized: "Apps are in the apps-in-drive folder of iCloud Drive. macOS manages the cache: throughput and freed space are unpredictable.")
-    default: String(localized: "Bands read stay on the Mac up to this size. Beyond it, the oldest are removed.")
+    default: String(localized: "What the apps read stays on this Mac up to this size. Beyond it, the oldest goes first.")
     }
   }
 

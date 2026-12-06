@@ -128,7 +128,7 @@ struct ActivityView: View {
     let running = RunningTask.list(store)
     VStack(spacing: 0) {
       HStack {
-        Text("Activity").font(.title3)
+        Text("Activity").font(.title3).accessibilityAddTraits(.isHeader)
         Spacer()
         if !store.log.finished.isEmpty {
           Button("Clear finished") { store.clearFinished() }.buttonStyle(.link).controlSize(.small)
@@ -425,7 +425,7 @@ struct FinishedRow: View {
         Text(task.endedAt, format: .dateTime.hour().minute())
         Text(ActivityTime.took(task.outcome, seconds: task.seconds))
       }
-      .font(.caption).foregroundStyle(Palette.inkMuted).monospacedDigit()
+      .font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
     }
     .padding(.vertical, Spacing.s)
     .accessibilityElement(children: .contain)

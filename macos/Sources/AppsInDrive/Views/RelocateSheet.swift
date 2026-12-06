@@ -85,7 +85,7 @@ struct RelocateSheet: View {
     } else if finishedOn != nil {
       Button("Done", action: onClose).buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
     } else {
-      Button("Cancel", role: .cancel, action: onClose)
+      Button("Cancel", role: .cancel, action: onClose).keyboardShortcut(.cancelAction)
       Button("Move") { if let target { drive.relocate(app, to: target) } }
         .buttonStyle(.borderedProminent)
         .keyboardShortcut(.defaultAction)

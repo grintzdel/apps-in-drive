@@ -32,7 +32,7 @@ public struct ConfirmationSheet<Content: View, Footer: View>: View {
         .frame(width: Size.iconAppSheet, height: Size.iconAppSheet)
         .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: Spacing.xs) {
-          Text(title).font(.sheetTitle).foregroundStyle(Palette.ink)
+          Text(title).font(.sheetTitle).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
           Text(subtitle).font(.body).foregroundStyle(Palette.inkMuted).monospacedDigit()
         }
       }
