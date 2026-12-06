@@ -232,3 +232,12 @@ import Testing
     #expect(note.body == "This Mac is offline. It goes on by itself once the network is back.")
   }
 }
+
+@Suite struct ShortTaskTests {
+  let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+  @Test func aTaskShowsOnlyOnceItHasRunForTwoSeconds() {
+    #expect(!ShortTask.showsWhileRunning(startedAt: start, now: start.addingTimeInterval(1.9)))
+    #expect(ShortTask.showsWhileRunning(startedAt: start, now: start.addingTimeInterval(2)))
+  }
+}

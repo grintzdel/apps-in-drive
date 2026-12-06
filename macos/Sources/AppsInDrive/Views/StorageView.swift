@@ -282,7 +282,7 @@ struct StorageRow: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       VStack(alignment: .trailing, spacing: Spacing.xs) {
-        Text(Bytes.text(kb: app.localKB)).monospacedDigit()
+        Text(app.localKB > 0 ? Bytes.text(kb: app.localKB) : String(localized: "Nothing")).monospacedDigit()
         ProgressView(value: share).frame(width: 90)
           .accessibilityLabel("\(Int((share * 100).rounded()))% of the app on this Mac")
         if let note {

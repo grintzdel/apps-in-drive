@@ -35,9 +35,14 @@ struct RunningTask: Identifiable {
     }
   }
 
-  @MainActor static func list(_ store: DriveStore) -> [RunningTask] {
+  @MainActor static func list(_ store: DriveStore, now: Date = Date()) -> [RunningTask] {
     let running = store.activities.compactMap { key, activity -> RunningTask? in
       if case .waiting = activity { return nil }
+      if let started = store.startedAt[key], store.needsYou[key] == nil,
+        !ShortTask.showsWhileRunning(startedAt: started, now: now)
+      {
+        return nil
+      }
       if case .opening(true, let download, _) = activity, !BackgroundDownload.isRunning(download) { return nil }
       let name: String
       if case .moving(_, let appName, _) = activity {
@@ -133,7 +138,12 @@ struct ActivityView: View {
   @State private var contentHeight: CGFloat = 120
 
   var body: some View {
-    let running = RunningTask.list(store)
+    TimelineView(.periodic(from: .now, by: 1)) { context in
+      panel(RunningTask.list(store, now: context.date))
+    }
+  }
+
+  private func panel(_ running: [RunningTask]) -> some View {
     VStack(spacing: 0) {
       HStack {
         Text("Activity").font(.title3).accessibilityAddTraits(.isHeader)
