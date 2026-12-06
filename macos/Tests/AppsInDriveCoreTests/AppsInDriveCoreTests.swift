@@ -881,6 +881,12 @@ import Testing
     let app = Porcelain.apps(row + "\n").first
     #expect(app?.lastUsed == nil)
     #expect(app?.shrinkPending == false)
+    #expect(app?.linkLeadsElsewhere == false)
+  }
+
+  @Test func readsALinkThatLeadsToAnOldPlace() {
+    #expect(Porcelain.apps(row + "\t\t0\tstale\n").first?.linkLeadsElsewhere == true)
+    #expect(Porcelain.apps(row + "\t\t0\t\n").first?.linkLeadsElsewhere == false)
   }
 }
 

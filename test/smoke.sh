@@ -450,8 +450,8 @@ check "set refuses a negative cache limit" fails "$BIN" set hello-world cache-li
 check "the refusal of a cache limit says how to write one" \
   sh -c '"$0" set hello-world cache-limit lots 2>&1 | grep -qF "cache-limit <size | none>"' "$BIN"
 check "the usage of set names the cache limit" sh -c '"$0" set hello-world nothing 2>&1 | grep -qF "cache-limit"' "$BIN"
-check "porcelain list gives 24 fields, the cache limit in the 17th, empty by default" \
-  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "24|"
+check "porcelain list gives 25 fields, the cache limit in the 17th, empty by default" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "hello-world" { print NF }')|$(field 17)" = "25|"
 check "porcelain list gives no previous version before any update" test -z "$(field 20)"
 check "status says nothing about a previous version before any update" \
   sh -c '! "$0" status hello-world | grep -q previous' "$BIN"
@@ -704,6 +704,11 @@ check "the install path opens the mounted app" sh -c '"$0/Contents/MacOS/hello" 
 check "status shows the link" sh -c '"$0" status hello-world | grep -qF "$1"' "$BIN" "$WORK/apps/Hello World.app"
 "$BIN" eject hello-world >/dev/null
 check "porcelain list shows the link" test "$(field 8)" = "$WORK/apps/Hello World.app"
+check "porcelain list says nothing about a link that leads to the image" test -z "$(field 25)"
+ln -sfn "$WORK/old-place/Hello World.app" "$WORK/apps/Hello World.app"
+check "porcelain list says when a link leads to an old place" test "$(field 25)" = stale
+"$BIN" link hello-world "$WORK/apps/Hello World.app" >/dev/null
+check "link repairs a link that led to an old place" test -z "$(field 25)"
 check "run opens a linked app through its link" sh -c 'APPS_IN_DRIVE_OPEN=echo "$0" run hello-world 2>/dev/null | grep -qxF "$1"' "$BIN" "$WORK/apps/Hello World.app"
 "$BIN" eject hello-world >/dev/null
 
@@ -1246,8 +1251,8 @@ codesign --force --deep -s - "$WORK/src5/Hello World.app" >/dev/null 2>&1
 
 "$BIN" pack "$WORK/src5/Hello World.app" --name tally --band-mb 1 >/dev/null 2>&1
 check "an app never launched on this Mac has no session history" fails test -e "$SESSIONS"
-check "porcelain list gives 24 fields, the last launch and last use empty before any session" \
-  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "tally" { print NF }')|$(field_of tally 18)$(field_of tally 19)$(field_of tally 23)" = "24|"
+check "porcelain list gives 25 fields, the last launch and last use empty before any session" \
+  test "$("$BIN" list --porcelain | awk -F'\t' '$1 == "tally" { print NF }')|$(field_of tally 18)$(field_of tally 19)$(field_of tally 23)" = "25|"
 check "porcelain list gives no pending shrink for an app never opened" test "$(field_of tally 24)" = 0
 check "stats says when no session is recorded yet" sh -c '"$0" stats tally 2>&1 | grep -qi "no session"' "$BIN"
 APPS_IN_DRIVE_OPEN="$WORK/slow-open" "$BIN" run tally --wait >/dev/null 2>&1

@@ -42,6 +42,7 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
   public let failedCheckFiles: Int?
   public let lastUsed: Date?
   public let shrinkPending: Bool
+  public let linkLeadsElsewhere: Bool
   public private(set) var drive: String
 
   public init(
@@ -50,7 +51,7 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
     hasFingerprint: Bool = false, keepsWholeApp: Bool = false, writeLock: WriteLock? = nil, cacheLimitKB: Int64? = nil,
     lastLaunchSeconds: Double? = nil, lastDownloadedKB: Int64? = nil, previousVersionKB: Int64? = nil,
     failedCheck: String? = nil, failedCheckFiles: Int? = nil, lastUsed: Date? = nil, shrinkPending: Bool = false,
-    drive: String = DriveInfo.mainID
+    linkLeadsElsewhere: Bool = false, drive: String = DriveInfo.mainID
   ) {
     self.name = name
     self.appFile = appFile
@@ -74,6 +75,7 @@ public struct DriveApp: Equatable, Identifiable, Sendable {
     self.failedCheckFiles = failedCheckFiles
     self.lastUsed = lastUsed
     self.shrinkPending = shrinkPending
+    self.linkLeadsElsewhere = linkLeadsElsewhere
     self.drive = drive
   }
 
@@ -135,7 +137,8 @@ public enum Porcelain {
         failedCheck: f.count > 20 ? nonEmpty(f[20]) : nil,
         failedCheckFiles: f.count > 21 ? Int(f[21]) : nil,
         lastUsed: f.count > 22 ? try? Date.ISO8601FormatStyle().parse(f[22]) : nil,
-        shrinkPending: f.count > 23 && f[23] == "1")
+        shrinkPending: f.count > 23 && f[23] == "1",
+        linkLeadsElsewhere: f.count > 24 && f[24] == "stale")
     }
   }
 

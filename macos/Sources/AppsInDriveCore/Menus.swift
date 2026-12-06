@@ -2,7 +2,7 @@ import Foundation
 
 public enum AppAction: Hashable, Sendable {
   case launch, showInfo, check, fullCheck, update, keepChanges, rollback, eject, freeUpSpace, keepWhole
-  case chooseLauncher, openDirectly, moveToDrive, moveToOtherDrive, uninstall, showInFinder
+  case chooseLauncher, openDirectly, moveToDrive, moveToOtherDrive, uninstall, showInFinder, repairLink
 }
 
 public struct AppMenuItem: Equatable, Sendable {

@@ -145,6 +145,7 @@ struct AppActions {
         drive.setLauncher(url, for: app)
       }
     case (.openDirectly, let app?): drive.setLauncher(nil, for: app)
+    case (.repairLink, let app?): drive.repairLink(app)
     case (.moveToDrive, nil): nav.moving = installed
     case (.moveToOtherDrive, let app?): nav.relocating = app
     case (.uninstall, let app?):

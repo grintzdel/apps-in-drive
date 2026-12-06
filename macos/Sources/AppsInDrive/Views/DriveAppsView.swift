@@ -76,6 +76,14 @@ struct DriveAppRow: View {
             Button("Put them on the drive…") { onAction(.keepChanges) }.disabled(activity != nil)
           }
         }
+        if app.linkLeadsElsewhere, let link = app.link {
+          Banner(
+            .attention,
+            message: String(localized: "The link to \(app.displayName) in \(URL(fileURLWithPath: link).deletingLastPathComponent().lastPathComponent) still leads to an old place. Repair it so other apps can find \(app.displayName).")
+          ) {
+            Button("Repair the link") { onAction(.repairLink) }.disabled(activity != nil)
+          }
+        }
         if case .working(let label, let detail, let download) = activity {
           ActivityLine(label: label, detail: detail, download: download, pause: pause)
         }

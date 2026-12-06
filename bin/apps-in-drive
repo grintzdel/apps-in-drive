@@ -3284,7 +3284,7 @@ sized_kb() {
 }
 
 list_porcelain() {
-  local conf name mnt shadow_kb drive_kb link checked sums lock lock_state failed shrink
+  local conf name mnt shadow_kb drive_kb link link_state checked sums lock lock_state failed shrink
   load_host_id
   for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
@@ -3297,6 +3297,10 @@ list_porcelain() {
     drive_kb=$(image_kb "$name")
     link=""
     [ -f "$(link_record "$name")" ] && link=$(cat "$(link_record "$name")")
+    link_state=""
+    if [ -n "$link" ] && [ -L "$link" ] && [ "$(readlink "$link")" != "$(mount_point "$name")/$(conf_get "$name" app)" ]; then
+      link_state=stale
+    fi
     checked=""
     [ -f "$(check_record "$name")" ] && checked=$(cat "$(check_record "$name")")
     sums=0
@@ -3316,12 +3320,12 @@ list_porcelain() {
     fi
     shrink=0
     [ ! -f "$(shrink_marker "$name")" ] || shrink=1
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(conf_get "$name" app)" \
       "$(conf_get "$name" version)" "$drive_kb" "$(local_kb "$name")" "$shadow_kb" "$mnt" "$link" "$(conf_get "$name" launch)" \
       "$(conf_get "$name" bundle_id)" "$checked" "$sums" "$(cache_rule "$name")" \
       "$(lock_field "$lock" host | tr '\t' ' ')" "$(lock_field "$lock" since)" "$lock_state" "$(cache_limit "$name")" \
       "$(last_launched "$name" 4)" "$(last_launched "$name" 6)" "$(previous_kb "$name")" "$failed" \
-      "$(last_used "$name")" "$shrink"
+      "$(last_used "$name")" "$shrink" "$link_state"
   done
 }
 
