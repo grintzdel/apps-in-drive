@@ -30,7 +30,7 @@ struct MoveSheet: View {
           }
         }
         TextField("Name on the drive", text: $name)
-        if let problem = InstalledApps.nameProblem(name, driveApps: driveApps), !name.isEmpty {
+        if let problem = InstalledApps.nameProblem(name, driveApps: driveApps) {
           Label {
             Text(problem).font(.callout)
           } icon: {

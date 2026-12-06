@@ -172,6 +172,7 @@ struct LibraryView: View {
         details: detail
       ) {
         Button("Try again") { Task { await drive.refresh() } }
+        Button("Drive settings") { nav.show(.settings) }
       }
       .padding(.horizontal, Spacing.xl)
       .padding(.top, Spacing.m)
@@ -227,15 +228,21 @@ struct LibraryView: View {
   private func row(_ item: LibraryApp) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       rowContent(item)
-      if let problem = drive.rowProblems[item.id] {
+      let key = problemKey(item)
+      if let problem = drive.rowProblems[key] {
         ProblemBanner(
           problem: problem, actions: ProblemActions(drive: drive, macApps: macApps, nav: nav),
-          onClose: { drive.dismissProblem(item.id) }
+          onClose: { drive.dismissProblem(key) }
         )
         .padding(.leading, Size.iconAppRow + Spacing.m)
         .padding(.bottom, Spacing.s)
       }
     }
+  }
+
+  private func problemKey(_ item: LibraryApp) -> String {
+    guard drive.rowProblems[item.id] == nil, let installed = item.installed else { return item.id }
+    return DriveStore.rowID(installed: installed.url)
   }
 
   @ViewBuilder private func rowContent(_ item: LibraryApp) -> some View {
@@ -285,6 +292,15 @@ struct LibraryView: View {
     if isEmpty {
       if filter.waitsForTheDrive(hasLoaded: drive.hasLoaded, total: total) {
         ProgressView("Reading the drive…")
+      } else if (filter == .drive || nav.driveFilter != nil) && drive.doesNotAnswer(nav.driveFilter) {
+        ContentUnavailableView {
+          Label("The drive does not answer", systemImage: "externaldrive.trianglebadge.exclamationmark")
+        } description: {
+          Text("Apps in Drive could not read the list of apps on the drive. Check that this Mac is online.")
+        } actions: {
+          Button("Try again") { Task { await drive.refresh() } }
+          Button("Drive settings") { nav.show(.settings) }
+        }
       } else if !query.trimmingCharacters(in: .whitespaces).isEmpty {
         ContentUnavailableView {
           Label("No app matches \"\(query)\"", systemImage: "magnifyingglass")

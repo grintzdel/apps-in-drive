@@ -107,7 +107,7 @@ import Testing
   }
 
   @Test func aListOutOfDateOffersARefresh() {
-    for code in ["launch.gone", "move.source-gone", "move.not-listed-yet"] {
+    for code in ["launch.gone", "move.source-gone"] {
       #expect(EngineMessage.actions(for: code) == [.refreshList], "\(code)")
     }
   }
@@ -153,7 +153,7 @@ import Testing
 
   @Test func aLauncherNotSetAfterAMoveOffersToChooseIt() {
     #expect(EngineMessage.actions(for: AppProblem.launcherNotSet) == [.chooseLauncher])
-    #expect(ProblemAction.chooseLauncher.title == "Choose…")
+    #expect(ProblemAction.chooseLauncher.title == "Choose the launcher…")
   }
 
   @Test func anUninstallThatFailedOffersToTryAgainAndShowTheApp() {

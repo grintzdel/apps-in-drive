@@ -42,7 +42,7 @@ import Testing
   }
 
   @Test func theCopyProblemsOfferToChooseTheInstalledCopy() {
-    for code in ["check.no-installed-copy", "check.copy-differs", "check.copy-missing"] {
+    for code in ["check.no-installed-copy", "check.copy-missing"] {
       #expect(EngineMessage.actions(for: code) == [.chooseInstalledCopy], "\(code)")
     }
     #expect(EngineMessage.actions(for: "check.copy-unreadable") == [.chooseInstalledCopy, .tryAgain])

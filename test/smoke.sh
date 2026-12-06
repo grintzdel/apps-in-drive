@@ -797,6 +797,14 @@ check "an unexpected failure on a full Mac says so" \
 "$BIN" eject hello-world >/dev/null
 check "run opens the launcher instead of the app" sh -c 'APPS_IN_DRIVE_OPEN=echo "$0" run hello-world 2>/dev/null | grep -qxF "$1"' "$BIN" "$WORK/apps/Launcher.app"
 "$BIN" eject hello-world >/dev/null
+mv "$WORK/apps/Launcher.app" "$WORK/apps/Moved.app"
+check "a launcher that is no longer on this Mac has its code and its name" \
+  fails_with "launch.launcher-missing name=hello-world launcher=Launcher" env APPS_IN_DRIVE_OPEN=true "$BIN" run hello-world
+check "a missing launcher is found before the image is mounted" test "$(field 7)" = 0
+check "run --direct opens the app itself when its launcher is gone" \
+  sh -c 'APPS_IN_DRIVE_OPEN=echo "$0" run hello-world --direct 2>/dev/null | grep -q "/Hello World.app$"' "$BIN"
+"$BIN" eject hello-world >/dev/null
+mv "$WORK/apps/Moved.app" "$WORK/apps/Launcher.app"
 
 waits_for() {
   local tries=0
@@ -1454,6 +1462,15 @@ check "status says the last check failed" sh -c '"$0" status third | grep -q "la
 cp "$WORK/third-band-0" "$(stored_dir third)/image/bands/0"
 check "verify passes once the block is put back" "$BIN" verify third
 check "a passing check clears the failed one" test -z "$(field_of third 21)"
+printf x >>"$(stored_dir third)/image/bands/0"
+"$BIN" verify third >/dev/null 2>&1 || true
+check "pack --replace puts a new image in place of a damaged one" \
+  "$BIN" pack "$WORK/src3/Hello World.app" --name third --band-mb 1 --replace
+check "the image put in place of a damaged one passes its check" "$BIN" verify third
+check "pack --replace leaves no failed check behind" test -z "$(field_of third 21)"
+check "checking an upload that is not on the drive has its code" \
+  fails_with "move.not-listed-yet name=ghost" env APPS_IN_DRIVE_LIST_WAIT=2 "$BIN" pack --name ghost --check-upload
+check "checking an upload that is on the drive checks its image" "$BIN" pack --name third --check-upload
 
 mkdir -p "$WORK/src4" "$WORK/no-apps"
 make_fake_app "$WORK/src4" >/dev/null 2>&1
@@ -1730,6 +1747,7 @@ if [ "$BACKEND" = rclone ]; then
   mkdir -p "$FLAKY" "$WORK/remote-d"
   cat >"$FLAKY/rclone" <<EOF
 #!/bin/sh
+if [ -n "\${BROKEN_UPLOAD:-}" ] && [ -f "\$BROKEN_UPLOAD" ] && [ "\$1" = move ]; then exit 1; fi
 if [ -f "$DOWN" ]; then
   case \$1 in
     move | copy) exit 1 ;;
@@ -1796,6 +1814,14 @@ EOF
   check "clean removes the image a stopped upload left on this Mac" fails test -e "$APPS_IN_DRIVE_HOME/staging/dropped"
   check "after clean the name is free to move again" "$BIN" pack "$SRC" --name dropped --band-mb 1
   "$BIN" remove dropped >/dev/null 2>&1
+  BROKEN="$WORK/upload-broken"
+  touch "$BROKEN"
+  BROKEN_UPLOAD="$BROKEN" flaky pack "$SRC" --name broken --band-mb 1 >/dev/null 2>"$WORK/broken.log" || true
+  rm -f "$BROKEN"
+  check "an interrupted upload says how much of the image is on the drive" \
+    sh -c 'cat "$0"; grep -qE "^@error move.upload-interrupted name=broken uploaded=0 total=[1-9][0-9]*$" "$0"' "$WORK/broken.log"
+  check "clean removes what an interrupted upload left, here and on the drive" \
+    sh -c '"$0" clean broken >/dev/null && test ! -e "$1" && test ! -e "$2"' "$BIN" "$APPS_IN_DRIVE_HOME/staging/broken" "$WORK/remote/broken"
 
   export APPS_IN_DRIVE_LAUNCH_QUIET=8
   background_run() {

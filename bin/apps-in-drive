@@ -102,6 +102,7 @@ LAUNCH_MAX="${APPS_IN_DRIVE_LAUNCH_MAX:-120}"
 OFFLINE_WAIT="${APPS_IN_DRIVE_OFFLINE_WAIT:-3600}"
 RETRY_EVERY="${APPS_IN_DRIVE_RETRY_EVERY:-10}"
 BUSY_WAIT="${APPS_IN_DRIVE_BUSY_WAIT:-120}"
+LIST_WAIT="${APPS_IN_DRIVE_LIST_WAIT:-90}"
 MAC_FULL_MB="${APPS_IN_DRIVE_MAC_FULL_MB:-500}"
 
 die() {
@@ -149,8 +150,11 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
 
   apps-in-drive pack <App.app> [--name NAME] [--band-mb N]  packs the app into an image on the drive
                 [--remove-leftover]                         first deletes what an earlier move of it left on this Mac
+                [--replace]                                 first removes the app of that name from the drive
+  apps-in-drive pack --name NAME --check-upload             checks again an uploaded app the drive did not list yet
   apps-in-drive clean <name>                                removes what a stopped move left on this Mac and on the drive
   apps-in-drive run <name> [--wait] [--evict]               mounts the image and launches the app; --evict frees space when it quits
+  apps-in-drive run <name> --direct                         opens the app itself, not the launcher set for it
   apps-in-drive run <name> --attach                         its launcher is already open: mounts the image, waits for both to quit
   apps-in-drive mount <name> [--writable [--discard-shadow]] mounts the image, prints the mount point
   apps-in-drive eject <name> [--force] [--evict] [--wait]   unmounts the image; --wait waits for the apps that still use it to quit
@@ -249,6 +253,7 @@ cache_rule() { if [ -f "$(cache_rule_file "$1")" ]; then cat "$(cache_rule_file 
 cache_limit_file() { printf '%s/state/%s.cache-limit' "$APPS_IN_DRIVE_HOME" "$1"; }
 cache_limit() { if [ -f "$(cache_limit_file "$1")" ]; then cat "$(cache_limit_file "$1")"; fi; }
 sums_file() { printf '%s/image.md5' "$(app_dir "$1")"; }
+upload_size_file() { printf '%s/state/%s.upload-bytes' "$APPS_IN_DRIVE_HOME" "$1"; }
 
 app_store() { if uses_rclone; then printf '%s/%s' "$APPS_IN_DRIVE_REMOTE" "$1"; else app_dir "$1"; fi; }
 image_store() { printf '%s/image' "$(app_store "$1")"; }
@@ -1725,6 +1730,8 @@ pack_image() {
   image_sums "$out/image" >"$out/image.md5"
 }
 
+bytes_in() { find "$1" -type f -exec stat -f %z {} + 2>/dev/null | awk '{ b += $1 } END { print b + 0 }'; }
+
 cmd_clean() {
   local name=${1:-} stage out stage_mnt
   [ -n "$name" ] || die "usage: apps-in-drive clean <name>"
@@ -1740,22 +1747,58 @@ cmd_clean() {
     rclone purge "$APPS_IN_DRIVE_REMOTE/$name" 2>/dev/null || true
   fi
   rm -rf "$stage" "$out"
+  rm -f "$(upload_size_file "$name")"
   rmdir "$stage_mnt" 2>/dev/null || true
   info "What the move of \"$name\" left behind is removed"
 }
 
+pack_finish() {
+  local name=$1 version=$2 fresh=$3 waited=0
+  if uses_rclone; then
+    until [ -f "$APPS_IN_DRIVE_ROOT/$name/apps-in-drive.conf" ]; do
+      force_nfs_listing_refresh
+      [ "$waited" -lt "$LIST_WAIT" ] || fail move.not-listed-yet name="$name" "\"$name\" is uploaded but does not show on the drive yet: try again in a minute"
+      sleep 2
+      waited=$((waited + 2))
+    done
+  else
+    [ -f "$(conf_file "$name")" ] || fail move.not-listed-yet name="$name" "\"$name\" is not on the drive"
+  fi
+  if [ "$fresh" = 1 ] || [ ! -f "$(drive_record "$name")" ]; then
+    rm -f "$(shadow_file "$name")" "$(verified_marker "$name")" "$(session_marker "$name")"
+    record_drive "$name"
+  fi
+  [ -n "$version" ] || version=$(version_of <"$(sums_file "$name")")
+  remember_version "$name" "$version"
+  step verify
+  info "Checking the image on the drive…"
+  local status=0
+  check_image "$name" || status=$?
+  [ "$status" = 0 ] || fail move.verify-failed name="$name" bad="${CHECK_BAD:-0}" "the image on the drive does not match the uploaded copy (${CHECK_BAD:-?} file(s) affected): the original was not touched"
+  info "\"$name\" is on the drive ($(drive_label)), $CHECKED_FILES files checked"
+}
+
 cmd_pack() {
-  local src="" name="" band_mb=8 remove_leftover=""
+  local src="" name="" band_mb=8 remove_leftover="" replace="" check_upload=""
   while [ $# -gt 0 ]; do
     case $1 in
       --name) name=$2; shift 2 ;;
       --band-mb) band_mb=$2; shift 2 ;;
       --remove-leftover) remove_leftover=1; shift ;;
+      --replace) replace=1; shift ;;
+      --check-upload) check_upload=1; shift ;;
       -*) die "unknown option: $1" ;;
       *) src=$1; shift ;;
     esac
   done
-  [ -n "$src" ] || die "usage: apps-in-drive pack <App.app> [--name NAME] [--band-mb N] [--remove-leftover]"
+  if [ -n "$check_upload" ]; then
+    printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || die "usage: apps-in-drive pack --name NAME --check-upload"
+    ! is_mounted "$(mount_point "$name")" || fail app.in-use name="$name" "\"$name\" is open on this Mac: quit it first"
+    pack_finish "$name" "" 0
+    printf '%s\n' "$name"
+    return 0
+  fi
+  [ -n "$src" ] || die "usage: apps-in-drive pack <App.app> [--name NAME] [--band-mb N] [--remove-leftover] [--replace]"
   src=${src%/}
   case $src in *.app) ;; *) fail check.not-an-app "$src is not a .app application" ;; esac
   [ -d "$src" ] || fail move.source-gone "$src not found"
@@ -1771,6 +1814,11 @@ cmd_pack() {
   local dest out resume="" version=""
   dest=$(app_dir "$name")
   out="$APPS_IN_DRIVE_HOME/staging/$name"
+  if [ -n "$replace" ] && [ -f "$(conf_file "$name")" ]; then
+    { [ ! -f "$(drive_record "$name")" ] || on_this_drive "$name"; } ||
+      fail move.name-taken name="$name" "\"$name\" is the name of an app on the drive \"$(drive_of "$name")\""
+    cmd_remove "$name"
+  fi
   [ ! -f "$(drive_record "$name")" ] || on_this_drive "$name" || fail move.name-taken name="$name" "\"$name\" is already the name of an app on the drive \"$(drive_of "$name")\""
   lock_check "$name"
   if [ -z "$remove_leftover" ] && [ -d "$out" ] && [ ! -e "$out.sparsebundle" ] && uses_rclone &&
@@ -1781,6 +1829,7 @@ cmd_pack() {
     ! name_taken "$name" || fail move.name-taken name="$name" "\"$name\" already exists on the drive"
     pack_image "$src" "$name" "$band_mb" "$remove_leftover"
     version=$(version_of <"$out/image.md5")
+    if uses_rclone; then mkdir -p "$APPS_IN_DRIVE_HOME/state" && bytes_in "$out" >"$(upload_size_file "$name")"; fi
   fi
 
   step upload
@@ -1794,25 +1843,27 @@ cmd_pack() {
     local start=$SECONDS refresher
     move_lock_refresher "$name" </dev/null >/dev/null 2>&1 &
     refresher=$!
-    retry_transfer "the original was not touched and the image waits in $out" \
+    if ! retry_transfer "the original was not touched and the image waits in $out" \
       rclone move "$out" "$APPS_IN_DRIVE_REMOTE/$name" --transfers "$APPS_IN_DRIVE_PARALLEL" --delete-empty-src-dirs \
-      --stats 2s --stats-one-line --stats-log-level NOTICE ||
-      fail move.upload-interrupted name="$name" "upload interrupted: the image waits in $out, run the same pack again to resume the upload"
+      --stats 2s --stats-one-line --stats-log-level NOTICE; then
+      kill "$refresher" 2>/dev/null || true
+      local total left
+      total=$(cat "$(upload_size_file "$name")" 2>/dev/null || true)
+      left=$(bytes_in "$out")
+      case $total in '' | *[!0-9]*) total=$left ;; esac
+      [ "$total" -ge "$left" ] || total=$left
+      fail move.upload-interrupted name="$name" uploaded="$((total - left))" total="$total" \
+        "upload interrupted: the image waits in $out, run the same pack again to resume the upload"
+    fi
     kill "$refresher" 2>/dev/null || true
     rmdir "$out" 2>/dev/null || true
+    rm -f "$(upload_size_file "$name")"
     info "  uploaded in $((SECONDS - start)) s"
     lock_release "$name"
     drive_lock
     if drive_idle; then stop_drive || true; fi
     drive_unlock
     ensure_drive
-    local waited=0
-    until [ -f "$APPS_IN_DRIVE_ROOT/$name/apps-in-drive.conf" ]; do
-      force_nfs_listing_refresh
-      [ "$waited" -lt 90 ] || fail move.not-listed-yet "\"$name\" is uploaded but does not show on the drive yet: try again in a minute"
-      sleep 2
-      waited=$((waited + 2))
-    done
   else
     mkdir -p "$dest"
     mv "$out"/* "$dest"/
@@ -1820,16 +1871,7 @@ cmd_pack() {
     lock_release "$name"
   fi
 
-  rm -f "$(shadow_file "$name")" "$(verified_marker "$name")" "$(session_marker "$name")"
-  record_drive "$name"
-  [ -n "$version" ] || version=$(version_of <"$(sums_file "$name")")
-  remember_version "$name" "$version"
-  step verify
-  info "Checking the image on the drive…"
-  local status=0
-  check_image "$name" || status=$?
-  [ "$status" = 0 ] || fail move.verify-failed bad="${CHECK_BAD:-0}" "the image on the drive does not match the uploaded copy (${CHECK_BAD:-?} file(s) affected): the original was not touched"
-  info "\"$name\" is on the drive ($(drive_label)), $CHECKED_FILES files checked"
+  pack_finish "$name" "$version" 1
   if uses_rclone; then
     info "The original was not touched."
   else
@@ -2001,9 +2043,10 @@ cmd_eject() {
 }
 
 cmd_run() {
-  local name="" wait=0 evict="" update=0 attach=0
+  local name="" wait=0 evict="" update=0 attach=0 direct=0
   while [ $# -gt 0 ]; do
     case $1 in
+      --direct) direct=1; shift ;;
       --wait) wait=1; shift ;;
       --attach) wait=1; attach=1; shift ;;
       --evict) wait=1; evict=--evict; shift ;;
@@ -2013,7 +2056,12 @@ cmd_run() {
     esac
   done
   require_packed "$name"
-  local mnt app target start fresh=1 SESSION_START DEFER_AFTER_LAUNCH=""
+  local mnt app target="" start fresh=1 SESSION_START DEFER_AFTER_LAUNCH=""
+  [ "$direct" = 1 ] || target=$(conf_get "$name" launch)
+  if [ -n "$target" ] && [ ! -d "$target" ]; then
+    fail launch.launcher-missing name="$name" launcher="$(basename "$target" .app)" \
+      "the launcher $target is not on this Mac: choose another one with apps-in-drive set $name launch <App.app>, or run $name --direct"
+  fi
   start=$SECONDS
   if [ "$update" = 1 ]; then
     is_mounted "$(mount_point "$name")" && cmd_eject "$name"
@@ -2028,7 +2076,6 @@ cmd_run() {
   fi
   app="$mnt/$(conf_get "$name" app)"
   [ -d "$app" ] || fail launch.app-missing name="$name" "$app not found in the image"
-  target=$(conf_get "$name" launch)
   if [ -z "$target" ] && [ -f "$(link_record "$name")" ]; then
     target=$(cat "$(link_record "$name")")
     [ -L "$target" ] && [ "$(readlink "$target")" = "$app" ] || target=""
@@ -2380,7 +2427,7 @@ verify_signature() {
   write_sums "$name"
   lock_end "$name"
   trap - INT TERM
-  check_image "$name" || fail check.failed name="$name" bad="$CHECK_BAD" "the recorded checksums do not match the image"
+  check_image "$name" || fail check.changed-while-checking name="$name" bad="$CHECK_BAD" "the recorded checksums do not match the image"
   info "$outcome: image checksums recorded on the drive"
 }
 
