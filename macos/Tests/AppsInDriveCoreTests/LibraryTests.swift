@@ -120,3 +120,18 @@ import Testing
     #expect(!LibraryFilter.drive.waitsForTheDrive(hasLoaded: true, total: 0))
   }
 }
+
+@Suite struct DriveColumnTests {
+  @Test func readsTheDriveUntilTheFirstListEnds() {
+    #expect(DriveColumn.state(hasNoDrive: false, hasLoaded: false, listLoaded: false) == .reading)
+  }
+
+  @Test func showsNoSizeWhenTheListFailed() {
+    #expect(DriveColumn.state(hasNoDrive: false, hasLoaded: true, listLoaded: false) == .unknown)
+  }
+
+  @Test func showsTheSizeOnceTheListIsKnownOrThereIsNoDrive() {
+    #expect(DriveColumn.state(hasNoDrive: false, hasLoaded: true, listLoaded: true) == .known)
+    #expect(DriveColumn.state(hasNoDrive: true, hasLoaded: false, listLoaded: false) == .known)
+  }
+}

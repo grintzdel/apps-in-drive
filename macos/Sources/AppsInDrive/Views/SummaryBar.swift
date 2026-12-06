@@ -8,15 +8,15 @@ struct SummaryBar: View {
   let driveKB: Int64
   let appCount: Int
   let keptKB: Int64
-  var isRead = true
+  var column = DriveColumn.known
 
   var body: some View {
     HStack(spacing: Spacing.xxl) {
       stat(String(localized: "Drive"), providerLabel, detail: summary?.remote)
-      if isRead {
-        stat(String(localized: "On the drive"), Bytes.text(kb: driveKB), detail: driveDetail)
-      } else {
-        stat(String(localized: "On the drive"), "—", detail: String(localized: "Reading the drive…"))
+      switch column {
+      case .known: stat(String(localized: "On the drive"), Bytes.text(kb: driveKB), detail: driveDetail)
+      case .reading: stat(String(localized: "On the drive"), "—", detail: String(localized: "Reading the drive…"))
+      case .unknown: stat(String(localized: "On the drive"), "—", detail: nil)
       }
       if let summary, summary.kind != "icloud" {
         StorageGauge(
