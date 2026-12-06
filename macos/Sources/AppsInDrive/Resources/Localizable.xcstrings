@@ -8307,6 +8307,36 @@
         }
       }
     },
+    "Repair the link" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réparer le lien"
+          }
+        }
+      }
+    },
+    "Repairing the link to %@ stopped" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réparation du lien vers %@ s’est arrêtée"
+          }
+        }
+      }
+    },
+    "Repairing the link to %@…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réparation du lien vers %@…"
+          }
+        }
+      }
+    },
     "Replace %@ on the drive with the copy on this Mac?" : {
       "localizations" : {
         "fr" : {
@@ -10239,6 +10269,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le lanceur de %@ est configuré"
+          }
+        }
+      }
+    },
+    "The link to %@ in %@ still leads to an old place. Repair it so other apps can find %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The link to %1$@ in %2$@ still leads to an old place. Repair it so other apps can find %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lien vers %1$@ dans %2$@ mène encore à un ancien emplacement. Réparez-le pour que les autres apps trouvent %3$@."
+          }
+        }
+      }
+    },
+    "The link to %@ is repaired" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lien vers %@ est réparé"
           }
         }
       }

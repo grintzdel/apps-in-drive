@@ -594,6 +594,12 @@ final class DriveStore {
     }
   }
 
+  func repairLink(_ app: DriveApp) {
+    guard let link = app.link else { return }
+    perform(app, label: String(localized: "Repairing the link to \(app.displayName)…"), done: String(localized: "The link to \(app.displayName) is repaired"),
+      failed: String(localized: "Repairing the link to \(app.displayName) stopped"), ["link", app.name, link]) { _ in }
+  }
+
   func remove(_ app: DriveApp) {
     perform(app, label: String(localized: "Removing \(app.displayName) from the drive…"), done: String(localized: "\(app.displayName) is removed from the drive"),
       failed: String(localized: "Removing \(app.displayName) from the drive stopped"), ["remove", app.name]) { _ in
