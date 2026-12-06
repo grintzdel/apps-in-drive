@@ -383,6 +383,14 @@ printf '%s\n%s\n' "$(md5 -q "$(stored_dir hello-world)/image.md5")" 4242 >"$APPS
 check "porcelain list reuses the image size while the image does not change" test "$(field 4)" = 4242
 printf '%s\n%s\n' "not-this-image" 4242 >"$APPS_IN_DRIVE_HOME/state/hello-world.drive-kb"
 check "porcelain list measures the image again once it changed" test "$(field 4)" = "$DRIVE_KB"
+if [ "$BACKEND" = rclone ]; then
+  field 4 >/dev/null
+  mkfile 2m "$(stored_bands)/from-other-mac"
+  rm -f "$APPS_IN_DRIVE_HOME/state/hello-world.drive-kb"
+  check "porcelain list measures the image from the drive itself, not from the Mac's cached view of it" \
+    test "$(field 4)" = $((DRIVE_KB + 2048))
+  rm -f "$(stored_bands)/from-other-mac" "$APPS_IN_DRIVE_HOME/state/hello-world.drive-kb"
+fi
 check "verify accepts an intact image" "$BIN" verify hello-world
 check "porcelain list gives no failed check for an intact image" test -z "$(field 21)"
 if [ "$BACKEND" = folder ]; then
