@@ -144,6 +144,12 @@ public enum EngineMessage {
       return String(localized: "The image of \(app) does not hold the app, so it cannot open. Run a full check of the image.")
     case "launch.open-failed":
       return String(localized: "macOS could not open \(app). Try again, or check its image.")
+    case "launch.launcher-missing":
+      guard let launcher = fields["launcher"], !launcher.isEmpty else {
+        return String(localized: "The app that opens \(app) is no longer on this Mac. Choose the launcher, or open \(app) directly.")
+      }
+      return String(
+        localized: "\(app) opens with \(launcher), and \(launcher) is no longer on this Mac. Choose the launcher, or open \(app) directly.")
     case "move.drive-unreachable":
       return String(localized: "Moving \(app) did not start: the drive does not answer. Nothing was copied.")
     case "move.source-gone":
@@ -160,9 +166,12 @@ public enum EngineMessage {
     case "move.copy-signature":
       return String(localized: "Moving \(app) stopped at step 2 of 4: the copy fails the macOS signature check, so it might not open. Nothing was uploaded. \(app) is unchanged on this Mac.")
     case "move.upload-interrupted":
-      return String(localized: "Moving \(app) stopped at step 3 of 4: the upload was interrupted. \(app) is unchanged on this Mac. Try again to resume the upload.")
+      guard let uploaded = fields["uploaded"].flatMap(Int64.init), let total = fields["total"].flatMap(Int64.init), total > 0 else {
+        return String(localized: "Moving \(app) stopped at step 3 of 4: the upload was interrupted. \(app) is unchanged on this Mac. Try again to resume the upload, or remove what was copied.")
+      }
+      return String(localized: "Moving \(app) stopped at step 3 of 4: the upload was interrupted with \(Bytes.text(uploaded)) of \(Bytes.text(total)) on the drive. \(app) is unchanged on this Mac. Try again to resume the upload, or remove what was copied.")
     case "move.not-listed-yet":
-      return String(localized: "\(app) is uploaded, but the drive does not list it yet. This can take a minute: refresh the list in a moment.")
+      return notListedYet(app: app, checksAgain: false)
     case "move.verify-failed":
       guard let bad else {
         return String(localized: "Moving \(app) stopped at step 4 of 4: its image on the drive differs from what was uploaded. \(app) is unchanged on this Mac. Remove the copy on the drive, then move it again.")
@@ -198,6 +207,8 @@ public enum EngineMessage {
       return String(localized: "Some files of the installed copy of \(app) could not be read, so it could not be compared. Choose another copy, or try again.")
     case "check.copy-missing":
       return String(localized: "The installed copy chosen for \(app) is no longer there. Choose it again.")
+    case "check.changed-while-checking":
+      return String(localized: "The full check of \(app) passed, but its result could not be saved because the image changed during the check. Run the check again.")
     case "check.no-checksums":
       return String(localized: "\(app) was moved with an older version of Apps in Drive, so the quick check is not available. Run a full check once: it downloads the whole app and makes later checks quick.")
     case "check.failed":
@@ -255,9 +266,18 @@ public enum EngineMessage {
   }
 }
 
+extension EngineMessage {
+  public static func notListedYet(app: String, checksAgain: Bool) -> String {
+    checksAgain
+      ? String(localized: "\(app) is uploaded, but the drive does not list it yet. This can take a minute: Apps in Drive checks again in a few seconds.")
+      : String(localized: "\(app) is uploaded, but the drive does not list it yet. This can take a minute: check again in a moment.")
+  }
+}
+
 public enum ProblemAction: Hashable, Sendable {
   case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand, removeAndMove, chooseLauncher
   case showInFinder, chooseInstalledCopy, removeLock, copyDetails
+  case openDirectly, removeAndMoveAgain, removeCopied, checkNow, checkAgain, moveToDriveAgain
 
   public static let installCommand = "brew install rclone"
 
@@ -270,11 +290,17 @@ public enum ProblemAction: Hashable, Sendable {
     case .refreshList: String(localized: "Refresh the list")
     case .copyInstallCommand: String(localized: "Copy the install command")
     case .removeAndMove: String(localized: "Remove and move")
-    case .chooseLauncher: String(localized: "Choose…")
+    case .chooseLauncher: String(localized: "Choose the launcher…")
     case .showInFinder: String(localized: "Show in Finder")
     case .chooseInstalledCopy: String(localized: "Choose the installed copy…")
     case .removeLock: String(localized: "Remove the lock…")
     case .copyDetails: String(localized: "Copy details")
+    case .openDirectly: String(localized: "Open the app directly")
+    case .removeAndMoveAgain: String(localized: "Remove and move again")
+    case .removeCopied: String(localized: "Remove what was copied")
+    case .checkNow: String(localized: "Check now")
+    case .checkAgain: String(localized: "Check again")
+    case .moveToDriveAgain: String(localized: "Move to drive again")
     }
   }
 }
@@ -301,14 +327,21 @@ extension EngineMessage {
     case "launch.image-not-opened": [.checkImage]
     case "launch.open-failed": [.tryAgain, .checkImage]
     case "launch.app-missing", "check.no-checksums", "update.check-failed", "rollback.check-failed", "update.restore-failed": [.fullCheck]
-    case "lock.held", "lock.lost", "transfer.network-lost", "move.under-way", "move.upload-interrupted", "drives.app-not-removed",
+    case "launch.launcher-missing": [.chooseLauncher, .openDirectly]
+    case "move.verify-failed": [.removeAndMoveAgain]
+    case "move.upload-interrupted": [.tryAgain, .removeCopied]
+    case "move.not-listed-yet": [.checkNow]
+    case "check.failed": [.checkAgain, .moveToDriveAgain]
+    case "check.changed-while-checking": [.checkAgain]
+    case "check.copy-differs": [.chooseInstalledCopy, .moveToDriveAgain]
+    case "lock.held", "lock.lost", "transfer.network-lost", "move.under-way", "drives.app-not-removed",
       "move.copy-stopped", "move.copy-mismatch", "move.old-copy-left":
       [.tryAgain]
     case "drives.unknown", "rollback.gone": [.refreshList]
     case "lock.abandoned": [.removeLock]
-    case "check.no-installed-copy", "check.copy-differs", "check.copy-missing": [.chooseInstalledCopy]
+    case "check.no-installed-copy", "check.copy-missing": [.chooseInstalledCopy]
     case "check.copy-unreadable": [.chooseInstalledCopy, .tryAgain]
-    case "launch.gone", "move.source-gone", "move.not-listed-yet": [.refreshList]
+    case "launch.gone", "move.source-gone": [.refreshList]
     case "setup.rclone-missing": [.copyInstallCommand, .tryAgain]
     case let code? where leftoverCodes.contains(code): [.removeAndMove]
     case AppProblem.launcherNotSet: [.chooseLauncher]
@@ -323,11 +356,78 @@ extension EngineMessage {
   public static func retryRemovesLeftover(_ code: String?) -> Bool {
     code.map(leftoverCodes.contains) ?? false
   }
+}
+
+public enum MoveRetry: Sendable {
+  case again, removingLeftover, replacingCopy, checkingUpload
+
+  public static func after(_ code: String?) -> MoveRetry {
+    if EngineMessage.retryRemovesLeftover(code) { return .removingLeftover }
+    return switch code {
+    case "move.verify-failed": .replacingCopy
+    case "move.not-listed-yet": .checkingUpload
+    default: .again
+    }
+  }
+}
+
+public enum PackArguments {
+  public static func make(source: String, name: String, target: String, retry: MoveRetry) -> [String] {
+    let options: [String] =
+      switch retry {
+      case .again, .checkingUpload: []
+      case .removingLeftover: ["--remove-leftover"]
+      case .replacingCopy: ["--replace"]
+      }
+    guard retry != .checkingUpload else { return drive(target) + ["pack", "--name", name, "--check-upload"] }
+    return drive(target) + ["pack", source, "--name", name] + options
+  }
+
+  public static func clean(name: String, target: String) -> [String] {
+    drive(target) + ["clean", name]
+  }
+
+  private static func drive(_ target: String) -> [String] {
+    target == DriveInfo.mainID ? [] : ["--drive", target]
+  }
+}
+
+public enum LaunchArguments {
+  public static func make(name: String, launcherIsOpen: Bool, direct: Bool) -> [String] {
+    ["run", name, launcherIsOpen ? "--attach" : "--wait"] + (direct ? ["--direct"] : [])
+  }
+}
+
+public struct SilentRetry: Sendable {
+  public static let drive = SilentRetry(codes: ["drive.lock-lost", "drive.stopping"])
+  public static let notListed = SilentRetry(codes: ["move.not-listed-yet"])
+  public static let delaySeconds = 5
+
+  private let codes: Set<String>
+  private var tried: Set<String> = []
+
+  public init(codes: Set<String>) {
+    self.codes = codes
+  }
+
+  public mutating func shouldRetry(_ key: String, code: String?) -> Bool {
+    guard let code, codes.contains(code) else { return false }
+    if tried.remove(key) != nil { return false }
+    tried.insert(key)
+    return true
+  }
+
+  public mutating func ended(_ key: String) {
+    tried.remove(key)
+  }
+}
+
+extension EngineMessage {
 
   public static func tone(for code: String?) -> ProblemTone {
     switch code {
     case "drive.busy", "drive.needs-stop", "drive.stopping", "move.under-way", "lock.abandoned", "check.no-installed-copy", "move.leftover", "move.not-listed-yet", "check.no-checksums", "eject.still-used",
-      "legacy.migrate-blocked", "rollback.already", AppProblem.launcherNotSet, AppProblem.icloudPartial, AppProblem.linkFailed:
+      "launch.launcher-missing", "legacy.migrate-blocked", "rollback.already", AppProblem.launcherNotSet, AppProblem.icloudPartial, AppProblem.linkFailed:
       .attention
     default: .failure
     }

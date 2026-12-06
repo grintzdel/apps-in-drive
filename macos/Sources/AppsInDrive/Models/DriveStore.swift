@@ -11,6 +11,7 @@ struct Problem {
   var details: String?
   var retry: (@MainActor () async -> Void)?
   var reveal: URL?
+  var discard: (@MainActor () async -> Void)?
 }
 
 struct Notice {
@@ -95,6 +96,9 @@ final class DriveStore {
   var showsAppRequest: String?
   private(set) var hasLoaded = false
   private var list = DriveListTracker()
+  private(set) var listFailed = false
+  private var silentRetries = SilentRetry.drive
+  private var notListedChecks = SilentRetry.notListed
   var shownNotice: Notice?
   var problem: Problem?
   private(set) var rowProblems: [String: Problem] = [:]
@@ -210,6 +214,21 @@ final class DriveStore {
 
   func apps(on drive: String) -> [DriveApp] { apps.filter { $0.drive == drive } }
 
+  func doesNotAnswer(_ shown: String?) -> Bool {
+    hasLoaded
+      && Library.driveDoesNotAnswer(
+        listFailed: listFailed, drives: drives.map(\.id), unreachable: Set(unreachable.keys), shown: shown)
+  }
+
+  private func retriesSilently(_ error: Error, key: String, _ again: @escaping @MainActor () async -> Void) -> Bool {
+    guard silentRetries.shouldRetry(key, code: (error as? EngineError)?.code) else { return false }
+    Task {
+      try? await Task.sleep(for: .seconds(SilentRetry.delaySeconds))
+      await again()
+    }
+    return true
+  }
+
   func refresh() async {
     let ticket = list.ticket
     do {
@@ -240,9 +259,19 @@ final class DriveStore {
         for await listing in group {
           if newDrives.count == 1, let message = listing.message {
             list.failed(ticket: ticket)
+            listFailed = true
+            guard !silentRetries.shouldRetry("refresh", code: listing.code) else {
+              Task {
+                try? await Task.sleep(for: .seconds(SilentRetry.delaySeconds))
+                await self.refresh()
+              }
+              continue
+            }
             problem = Problem(
               text: message, code: listing.code, details: listing.details, retry: { await self.refresh() })
           } else if list.loaded(ticket: ticket) {
+            listFailed = false
+            silentRetries.ended("refresh")
             apps = DriveScan.merge(apps, drive: listing.drive, listed: listing.apps)
             unreachable[listing.drive] = listing.message
           }
@@ -250,7 +279,10 @@ final class DriveStore {
       }
     } catch {
       list.failed(ticket: ticket)
-      report(error, app: nil, retry: { await self.refresh() })
+      listFailed = true
+      if !retriesSilently(error, key: "refresh", { await self.refresh() }) {
+        report(error, app: nil, retry: { await self.refresh() })
+      }
     }
     if !hasLoaded { loadSettings() }
     hasLoaded = true
@@ -284,7 +316,7 @@ final class DriveStore {
     let details: String?
   }
 
-  func launch(_ app: DriveApp, launcherIsOpen: Bool = false) {
+  func launch(_ app: DriveApp, launcherIsOpen: Bool = false, direct: Bool = false) {
     guard activities[app.name] == nil else { return }
     pausedLaunches[app.name] = nil
     stoppedBackgrounds.remove(app.name)
@@ -302,7 +334,7 @@ final class DriveStore {
           recorded: download.totalBytes > 0, offersShow: false)
       }
       do {
-        for try await line in engine.lines(["run", app.name, launcherIsOpen ? "--attach" : "--wait"]) {
+        for try await line in engine.lines(LaunchArguments.make(name: app.name, launcherIsOpen: launcherIsOpen, direct: direct)) {
           if notePause(line, key: app.name) {
             if line == "@resumed" {
               download.restartEstimate()
@@ -333,12 +365,16 @@ final class DriveStore {
           }
         }
         if opened && !started { ready() }
+        silentRetries.ended(app.name)
       } catch where stopRequests[app.name] == nil {
-        let retry: (@MainActor () async -> Void)? = opened ? nil : { self.launch(app, launcherIsOpen: launcherIsOpen) }
-        report(error, app: app, retry: retry)
-        finish(app.name, app: app.displayName, appID: app.name,
-          title: opened ? String(localized: "Ejecting \(app.displayName) after it quit stopped") : String(localized: "Opening \(app.displayName) stopped"),
-          text: describe(error, app: app.displayName), outcome: .failed, details: details(error), retry: retry)
+        let retry: (@MainActor () async -> Void)? =
+          opened ? nil : { self.launch(app, launcherIsOpen: launcherIsOpen, direct: direct) }
+        if !(retry.map { retriesSilently(error, key: app.name, $0) } ?? false) {
+          report(error, app: app, retry: retry)
+          finish(app.name, app: app.displayName, appID: app.name,
+            title: opened ? String(localized: "Ejecting \(app.displayName) after it quit stopped") : String(localized: "Opening \(app.displayName) stopped"),
+            text: describe(error, app: app.displayName), outcome: .failed, details: details(error), retry: retry)
+        }
       } catch {}
       if let pause = stopRequests.removeValue(forKey: app.name) {
         if pause {
@@ -588,47 +624,72 @@ final class DriveStore {
 
   func move(
     _ app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?, to target: String = DriveInfo.mainID,
-    removingLeftover: Bool = false
+    retry: MoveRetry = .again
   ) {
     let key = "move:\(name)"
-    guard activities[key] == nil else { return }
+    guard activities[key] == nil, activities[name] == nil else { return }
     if pausedMoves[key] != nil { return resumeMove(key) }
-    guard listLoaded else {
+    guard listLoaded || retry == .checkingUpload else {
       error = String(localized: "The list of apps on the drive is not loaded yet: try again in a moment.")
       return
     }
-    if let copy = InstalledApps.driveCopy(of: app, in: apps) {
-      error = String(localized: "\(app.name) is already on the drive as \"\(copy.name)\".")
-      return
-    }
-    if let problem = InstalledApps.nameProblem(name, driveApps: apps) {
-      error = String(localized: "\(app.name) cannot be moved: \(problem).")
-      return
+    if retry != .replacingCopy && retry != .checkingUpload {
+      if let copy = InstalledApps.driveCopy(of: app, in: apps) {
+        error = String(localized: "\(app.name) is already on the drive as \"\(copy.name)\".")
+        return
+      }
+      if let problem = InstalledApps.nameProblem(name, driveApps: apps) {
+        error = String(localized: "\(app.name) cannot be moved: \(problem).")
+        return
+      }
     }
     let image = home.appendingPathComponent("staging/\(name).sparsebundle")
-    let leftover = removingLeftover
-      ? InstalledApps.allocatedSize(of: image) + InstalledApps.allocatedSize(of: home.appendingPathComponent("staging/\(name)"))
-      : 0
-    let free = (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-      .volumeAvailableCapacityForImportantUsage) ?? 0
-    guard free + leftover > sizeBytes + 1_000_000_000 else {
-      error = String(localized: "Not enough free space: \(Bytes.text(sizeBytes + 1_000_000_000)) is needed while the image is prepared.")
-      return
+    if retry != .checkingUpload {
+      let leftover = retry == .removingLeftover
+        ? InstalledApps.allocatedSize(of: image) + InstalledApps.allocatedSize(of: home.appendingPathComponent("staging/\(name)"))
+        : 0
+      let free = (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        .volumeAvailableCapacityForImportantUsage) ?? 0
+      guard free + leftover > sizeBytes + 1_000_000_000 else {
+        error = String(localized: "Not enough free space: \(Bytes.text(sizeBytes + 1_000_000_000)) is needed while the image is prepared.")
+        return
+      }
     }
     runOrQueue(key, title: String(localized: "Moving \(app.name) to the drive"), appName: app.name) {
       self.startMove(
-        app, key: key, image: image, sizeBytes: sizeBytes, name: name, launcher: launcher, target: target,
-        removingLeftover: removingLeftover)
+        app, key: key, image: image, sizeBytes: sizeBytes, name: name, launcher: launcher, target: target, retry: retry)
     }
+  }
+
+  func moveAgain(_ app: InstalledApp, replacing copy: DriveApp, sizeBytes: Int64) {
+    let launcher = copy.launcher.map(URL.init(fileURLWithPath:)).flatMap {
+      FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
+    }
+    move(app, sizeBytes: sizeBytes, name: copy.name, launcher: launcher, to: copy.drive, retry: .replacingCopy)
+  }
+
+  private func cancelMove(_ app: InstalledApp, name: String, target: String) async {
+    do {
+      _ = try await engine.output(PackArguments.clean(name: name, target: target))
+      rowProblems[Self.rowID(installed: app.url)] = nil
+      notice = String(localized: "What was copied of \(app.name) is removed. \(app.name) is unchanged on this Mac.")
+    } catch {
+      rowProblems[Self.rowID(installed: app.url)] = Problem(
+        text: describe(error, app: app.name), code: (error as? EngineError)?.code, details: details(error),
+        retry: { await self.cancelMove(app, name: name, target: target) })
+    }
+    await refresh()
   }
 
   private func startMove(
     _ app: InstalledApp, key: String, image: URL, sizeBytes: Int64, name: String, launcher: URL?, target: String,
-    removingLeftover: Bool
+    retry: MoveRetry
   ) {
     saveIcon(NSWorkspace.shared.icon(forFile: app.url.path), name: name)
     var progress = MoveProgress()
+    if retry == .checkingUpload { progress.read("@upload") }
     rowProblems[Self.rowID(installed: app.url)] = nil
+    rowProblems[Self.rowID(drive: name)] = nil
     start(key, .moving(progress, appName: app.name, detail: nil))
     let watcher = Task.detached(priority: .utility) {
       while !Task.isCancelled {
@@ -646,9 +707,8 @@ final class DriveStore {
       defer { watcher.cancel() }
       var moved = false
       do {
-        let drivePrefix = target == DriveInfo.mainID ? [] : ["--drive", target]
-        let options = removingLeftover ? ["--remove-leftover"] : []
-        for try await line in engine.lines(drivePrefix + ["pack", app.url.path, "--name", name] + options) {
+        let arguments = PackArguments.make(source: app.url.path, name: name, target: target, retry: retry)
+        for try await line in engine.lines(arguments) {
           if case .moving(let current, _, _) = activities[key] { progress = current }
           if notePause(line, key: key) {
             if line == "@resumed" {
@@ -661,18 +721,43 @@ final class DriveStore {
           activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
         }
         moved = true
+        silentRetries.ended(key)
+        notListedChecks.ended(key)
       } catch where stopRequests[key] == nil {
         let engineError = error as? EngineError
-        let removesLeftover = EngineMessage.retryRemovesLeftover(engineError?.code)
-        let text = engineError?.code != nil
-          ? describe(error, app: app.name) : String(localized: "Moving \(app.name): \(error.localizedDescription)")
-        let again: @MainActor () async -> Void = {
-          self.move(app, sizeBytes: sizeBytes, name: name, launcher: launcher, to: target, removingLeftover: removesLeftover)
+        let code = engineError?.code
+        let sameAgain: @MainActor () async -> Void = {
+          self.move(app, sizeBytes: sizeBytes, name: name, launcher: launcher, to: target, retry: retry)
         }
-        rowProblems[Self.rowID(installed: app.url)] = Problem(
-          text: text, code: engineError?.code, details: engineError?.details, retry: removesLeftover ? again : nil)
-        finish(key, app: app.name, title: String(localized: "Moving \(app.name) stopped"), text: text,
-          outcome: .failed, details: details(error) ?? error.localizedDescription, retry: again)
+        if !retriesSilently(error, key: key, sameAgain) {
+          let next = MoveRetry.after(code)
+          let again: @MainActor () async -> Void = {
+            self.move(app, sizeBytes: sizeBytes, name: name, launcher: launcher, to: target, retry: next)
+          }
+          let checksAgain = notListedChecks.shouldRetry(key, code: code)
+          let text: String =
+            if code == "move.not-listed-yet" {
+              EngineMessage.notListedYet(app: app.name, checksAgain: checksAgain)
+            } else if code != nil {
+              describe(error, app: app.name)
+            } else {
+              String(localized: "Moving \(app.name): \(error.localizedDescription)")
+            }
+          var problem = Problem(text: text, code: code, details: engineError?.details, retry: again)
+          if code == "move.upload-interrupted" {
+            problem.discard = { await self.cancelMove(app, name: name, target: target) }
+          }
+          rowProblems[Self.rowID(installed: app.url)] = problem
+          finish(key, app: app.name, title: String(localized: "Moving \(app.name) stopped"), text: text,
+            outcome: .failed, details: details(error) ?? error.localizedDescription, retry: again, quiet: checksAgain)
+          if checksAgain {
+            Task {
+              try? await Task.sleep(for: .seconds(SilentRetry.delaySeconds))
+              guard self.rowProblems[Self.rowID(installed: app.url)]?.code == code else { return }
+              await again()
+            }
+          }
+        }
       } catch {}
       if let pause = stopRequests.removeValue(forKey: key) {
         transferPauses[key] = nil
@@ -725,7 +810,7 @@ final class DriveStore {
     runOrQueue(key, title: String(localized: "Moving \(paused.app.name) to the drive"), appName: paused.app.name) {
       self.startMove(
         paused.app, key: key, image: image, sizeBytes: paused.sizeBytes, name: paused.name, launcher: paused.launcher,
-        target: paused.target, removingLeftover: false)
+        target: paused.target, retry: .again)
     }
   }
 
@@ -742,8 +827,7 @@ final class DriveStore {
   }
 
   private func clean(key: String, app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?, target: String) async {
-    let drivePrefix = target == DriveInfo.mainID ? [] : ["--drive", target]
-    _ = try? await engine.output(drivePrefix + ["clean", name])
+    _ = try? await engine.output(PackArguments.clean(name: name, target: target))
     let end = MoveActivity.stopped(app: app.name)
     finish(key, app: app.name, title: end.title, text: end.text, outcome: .stopped,
       retry: { self.move(app, sizeBytes: sizeBytes, name: name, launcher: launcher, to: target) },
@@ -1137,13 +1221,16 @@ final class DriveStore {
           }
         }
         if stopRequests[key] != nil { throw CancellationError() }
+        silentRetries.ended(key)
         onSuccess?(last)
         finish(key, app: app.displayName, appID: app.name, title: done, text: last.map(Self.readable) ?? "", outcome: .done,
           quiet: quiet)
       } catch where stopRequests[key] == nil {
-        report(error, app: app, retry: retry)
-        finish(key, app: app.displayName, appID: app.name, title: failed, text: describe(error, app: app.displayName),
-          outcome: .failed, details: details(error), retry: retry, quiet: quiet)
+        if !retriesSilently(error, key: key, retry) {
+          report(error, app: app, retry: retry)
+          finish(key, app: app.displayName, appID: app.name, title: failed, text: describe(error, app: app.displayName),
+            outcome: .failed, details: details(error), retry: retry, quiet: quiet)
+        }
       } catch {}
       if stopRequests.removeValue(forKey: key) != nil {
         let end = CheckActivity.stopped(app: app.displayName, arguments: arguments)

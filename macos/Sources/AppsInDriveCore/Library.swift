@@ -55,6 +55,12 @@ public enum LibraryRow: Equatable, Sendable {
 }
 
 public enum Library {
+  public static func driveDoesNotAnswer(listFailed: Bool, drives: [String], unreachable: Set<String>, shown: String?) -> Bool {
+    if listFailed { return true }
+    if let shown { return unreachable.contains(shown) }
+    return !drives.isEmpty && drives.allSatisfy(unreachable.contains)
+  }
+
   public static func rowID(of row: LibraryRow, in items: [LibraryApp]) -> String? {
     switch row {
     case .installed(let url): items.first { $0.installed?.url == url }?.id

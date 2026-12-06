@@ -1137,12 +1137,22 @@
         }
       }
     },
-    "%@ is uploaded, but the drive does not list it yet. This can take a minute: refresh the list in a moment." : {
+    "%@ is uploaded, but the drive does not list it yet. This can take a minute: Apps in Drive checks again in a few seconds." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est envoyée, mais le disque ne l’affiche pas encore. Cela peut prendre une minute : actualisez la liste dans un instant."
+            "value" : "%@ est envoyée, mais le disque ne l’affiche pas encore. Cela peut prendre une minute : Apps in Drive vérifie à nouveau dans quelques secondes."
+          }
+        }
+      }
+    },
+    "%@ is uploaded, but the drive does not list it yet. This can take a minute: check again in a moment." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est envoyée, mais le disque ne l’affiche pas encore. Cela peut prendre une minute : vérifiez à nouveau dans un instant."
           }
         }
       }
@@ -1459,6 +1469,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ s’ouvre avec %2$@ pour se mettre à jour."
+          }
+        }
+      }
+    },
+    "%@ opens with %@, and %@ is no longer on this Mac. Choose the launcher, or open %@ directly." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ opens with %2$@, and %3$@ is no longer on this Mac. Choose the launcher, or open %4$@ directly."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ s’ouvre avec %2$@, et %3$@ n’est plus sur ce Mac. Choisissez le lanceur, ou ouvrez %4$@ directement."
           }
         }
       }
@@ -3109,6 +3135,16 @@
         }
       }
     },
+    "Apps in Drive could not read the list of apps on the drive. Check that this Mac is online." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in Drive n’a pas pu lire la liste des apps sur le disque. Vérifiez que ce Mac est en ligne."
+          }
+        }
+      }
+    },
     "Apps in Drive is moving data to or from the drive" : {
       "localizations" : {
         "fr" : {
@@ -3775,6 +3811,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir la copie installée…"
+          }
+        }
+      }
+    },
+    "Choose the launcher…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir le lanceur…"
           }
         }
       }
@@ -4599,16 +4645,6 @@
         }
       }
     },
-    "Enter a name" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saisissez un nom"
-          }
-        }
-      }
-    },
     "Enter keys that work for the bucket %@, then continue: the test runs again." : {
       "localizations" : {
         "fr" : {
@@ -5107,6 +5143,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vérification complète…"
+          }
+        }
+      }
+    },
+    "Give it a name for the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donnez-lui un nom pour le disque"
           }
         }
       }
@@ -6127,6 +6173,16 @@
         }
       }
     },
+    "Move to drive again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transférer à nouveau sur le disque"
+          }
+        }
+      }
+    },
     "Move to the drive…" : {
       "localizations" : {
         "fr" : {
@@ -6245,18 +6301,34 @@
         }
       }
     },
-    "Moving %@ stopped at step 3 of 4: the upload was interrupted. %@ is unchanged on this Mac. Try again to resume the upload." : {
+    "Moving %@ stopped at step 3 of 4: the upload was interrupted with %@ of %@ on the drive. %@ is unchanged on this Mac. Try again to resume the upload, or remove what was copied." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Moving %1$@ stopped at step 3 of 4: the upload was interrupted. %2$@ is unchanged on this Mac. Try again to resume the upload."
+            "value" : "Moving %1$@ stopped at step 3 of 4: the upload was interrupted with %2$@ of %3$@ on the drive. %4$@ is unchanged on this Mac. Try again to resume the upload, or remove what was copied."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu. %2$@ est inchangée sur ce Mac. Réessayez pour reprendre l’envoi."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu, %2$@ sur %3$@ sont déjà sur le disque. %4$@ est inchangée sur ce Mac. Réessayez pour reprendre l’envoi, ou supprimez ce qui a été copié."
+          }
+        }
+      }
+    },
+    "Moving %@ stopped at step 3 of 4: the upload was interrupted. %@ is unchanged on this Mac. Try again to resume the upload, or remove what was copied." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moving %1$@ stopped at step 3 of 4: the upload was interrupted. %2$@ is unchanged on this Mac. Try again to resume the upload, or remove what was copied."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu. %2$@ est inchangée sur ce Mac. Réessayez pour reprendre l’envoi, ou supprimez ce qui a été copié."
           }
         }
       }
@@ -7197,6 +7269,16 @@
         }
       }
     },
+    "Open the app directly" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir l’app directement"
+          }
+        }
+      }
+    },
     "Open the library" : {
       "localizations" : {
         "fr" : {
@@ -7995,6 +8077,16 @@
         }
       }
     },
+    "Remove and move again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer et transférer à nouveau"
+          }
+        }
+      }
+    },
     "Remove drive" : {
       "localizations" : {
         "fr" : {
@@ -8111,6 +8203,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer le verrou d’écriture de %@ ?"
+          }
+        }
+      }
+    },
+    "Remove what was copied" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer ce qui a été copié"
           }
         }
       }
@@ -9257,6 +9359,22 @@
         }
       }
     },
+    "The app that opens %@ is no longer on this Mac. Choose the launcher, or open %@ directly." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The app that opens %1$@ is no longer on this Mac. Choose the launcher, or open %2$@ directly."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app qui ouvre %1$@ n’est plus sur ce Mac. Choisissez le lanceur, ou ouvrez %2$@ directement."
+          }
+        }
+      }
+    },
     "The apps go in the apps-in-drive folder of iCloud Drive." : {
       "localizations" : {
         "fr" : {
@@ -9889,6 +10007,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le dossier %@ existe"
+          }
+        }
+      }
+    },
+    "The full check of %@ passed, but its result could not be saved because the image changed during the check. Run the check again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vérification complète de %@ a réussi, mais son résultat n’a pas pu être enregistré, car l’image a changé pendant la vérification. Lancez à nouveau la vérification."
           }
         }
       }
@@ -11103,6 +11231,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que la dernière mise à jour a modifié, conservé sur le disque."
+          }
+        }
+      }
+    },
+    "What was copied of %@ is removed. %@ is unchanged on this Mac." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "What was copied of %1$@ is removed. %2$@ is unchanged on this Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui avait été copié de %1$@ est supprimé. %2$@ est inchangée sur ce Mac."
           }
         }
       }

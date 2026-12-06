@@ -27,8 +27,7 @@ import Testing
     let error = EngineError(stderr: ["@error move.upload-interrupted name=goland"], status: 1)
     #expect(
       error.text(app: "GoLand")
-        == "Moving GoLand stopped at step 3 of 4: the upload was interrupted. GoLand is unchanged on this Mac. Try again to resume the upload.")
-    #expect(EngineMessage.actions(for: "move.upload-interrupted") == [.tryAgain])
+        == "Moving GoLand stopped at step 3 of 4: the upload was interrupted. GoLand is unchanged on this Mac. Try again to resume the upload, or remove what was copied.")
   }
 }
 

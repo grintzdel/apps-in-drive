@@ -11,9 +11,11 @@ import SwiftUI
   func actions(for problem: Problem) -> [ProblemAction] {
     EngineMessage.actions(for: problem.code).filter { action in
       switch action {
-      case .tryAgain, .removeAndMove: problem.retry != nil
-      case .checkImage, .fullCheck, .chooseLauncher, .chooseInstalledCopy, .removeLock:
+      case .tryAgain, .removeAndMove, .removeAndMoveAgain, .checkNow, .checkAgain: problem.retry != nil
+      case .removeCopied: problem.discard != nil
+      case .checkImage, .fullCheck, .chooseLauncher, .chooseInstalledCopy, .removeLock, .openDirectly:
         problem.app.flatMap { name in drive.apps.first { $0.name == name } } != nil
+      case .moveToDriveAgain: installedCopy(of: problem) != nil
       case .showInFinder: problem.reveal != nil
       case .copyDetails: problem.details != nil
       default: true
@@ -21,10 +23,26 @@ import SwiftUI
     }
   }
 
+  private func installedCopy(of problem: Problem) -> (InstalledApp, DriveApp)? {
+    let items = AppActions(drive: drive, macApps: macApps, nav: nav).items
+    guard let item = items.first(where: { $0.drive?.name == problem.app }), let copy = item.drive,
+      let installed = item.installed
+    else { return nil }
+    return (installed, copy)
+  }
+
   func perform(_ action: ProblemAction, for problem: Problem) {
     switch action {
-    case .tryAgain, .removeAndMove:
+    case .tryAgain, .removeAndMove, .removeAndMoveAgain, .checkNow, .checkAgain:
       if let retry = problem.retry { Task { await retry() } }
+    case .removeCopied:
+      if let discard = problem.discard { Task { await discard() } }
+    case .moveToDriveAgain:
+      if let (installed, copy) = installedCopy(of: problem) {
+        drive.moveAgain(installed, replacing: copy, sizeBytes: macApps.sizes[installed.url] ?? 0)
+      }
+    case .openDirectly:
+      if let app = drive.apps.first(where: { $0.name == problem.app }) { drive.launch(app, direct: true) }
     case .driveSettings:
       nav.show(.settings)
     case .checkImage, .fullCheck, .chooseLauncher:
