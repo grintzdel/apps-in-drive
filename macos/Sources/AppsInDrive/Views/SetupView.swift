@@ -61,11 +61,12 @@ struct SetupView: View {
       }
       Spacer()
       Text("Nothing is saved until the connection test passes.")
-        .font(.caption).foregroundStyle(Palette.inkMuted).padding(Spacing.s)
+        .font(.callout).foregroundStyle(Palette.inkMuted).padding(Spacing.s)
+        .fixedSize(horizontal: false, vertical: true)
     }
     .padding(.vertical, Spacing.l)
     .padding(.horizontal, Spacing.s + 2)
-    .frame(width: 200, alignment: .leading)
+    .frame(minWidth: 200, maxWidth: 240, alignment: .leading)
     .frame(maxHeight: .infinity, alignment: .top)
     .background(.background.secondary)
     .accessibilityElement(children: .contain)
@@ -94,7 +95,7 @@ struct SetupView: View {
         .foregroundStyle(state == .todo || state == .skipped ? Palette.inkMuted : Palette.ink)
       if state == .skipped {
         Spacer()
-        Text("Not needed").font(.caption2).foregroundStyle(Palette.inkMuted)
+        Text("Not needed").font(.callout).foregroundStyle(Palette.inkMuted)
       }
     }
     .padding(.horizontal, Spacing.s)
@@ -475,11 +476,14 @@ struct SetupView: View {
     }
     .controlSize(.small)
     if check == .rclone && drive.homebrew == nil {
-      Text("Without Homebrew, run these two commands in Terminal, then test again:\n\(RcloneInstall.commands)")
-        .font(.caption).foregroundStyle(Palette.inkMuted).textSelection(.enabled)
+      VStack(alignment: .leading, spacing: Spacing.xs) {
+        Text("Without Homebrew, run these two commands in Terminal, then test again:")
+          .font(.callout).foregroundStyle(Palette.inkMuted)
+        Text(RcloneInstall.commands).font(.detailMono).foregroundStyle(Palette.ink).textSelection(.enabled)
+      }
     }
     if let installError, check == .rclone {
-      Text(installError).font(.callout).foregroundStyle(Palette.error).textSelection(.enabled)
+      Banner(.failed, message: installError)
     }
     if !report.detail.isEmpty {
       DisclosureGroup("Details") {
@@ -734,7 +738,7 @@ struct SetupView: View {
         Text("Fix the failed check to continue.").font(.callout).foregroundStyle(Palette.inkMuted)
       }
       if let number = step.number {
-        Text("Step \(number) of \(addsDrive ? 4 : 5)").font(.caption).foregroundStyle(Palette.inkMuted)
+        Text("Step \(number) of \(addsDrive ? 4 : 5)").font(.callout).foregroundStyle(Palette.inkMuted)
       }
       if let previous = step.previous(place: draft.place) {
         Button("Back") { step = previous }
@@ -856,10 +860,15 @@ private extension View {
     VStack(alignment: .trailing, spacing: 3) {
       self
       if let error {
-        Label(error, systemImage: "xmark.octagon.fill").font(.callout).foregroundStyle(Palette.error)
-          .labelStyle(.titleAndIcon)
+        Label {
+          Text(error).foregroundStyle(Palette.ink)
+        } icon: {
+          Image(systemName: "xmark.octagon.fill").foregroundStyle(Palette.error)
+        }
+        .font(.callout)
+        .labelStyle(.titleAndIcon)
       } else if let caption {
-        Text(caption).font(.caption).foregroundStyle(Palette.inkMuted)
+        Text(caption).font(.callout).foregroundStyle(Palette.inkMuted)
       }
     }
   }

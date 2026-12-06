@@ -156,15 +156,15 @@ import Testing
   @Test func saysWhatAStoppedLaunchLeft() {
     let end = LaunchActivity.stopped(app: "League of Legends", label: "First launch on this Mac (macOS checks the whole app)")
     #expect(end.title == "First launch of League of Legends stopped")
-    #expect(end.text == "What is downloaded stays on this Mac. Launch it again to go on from there.")
+    #expect(end.text == "What is downloaded stays on this Mac. Open it again to go on from there.")
     #expect(LaunchActivity.stopped(app: "GoLand", label: nil).title == "Opening GoLand stopped")
   }
 
   @Test func asksBeforeAStop() {
     #expect(LaunchActivity.stopQuestion(app: "League of Legends", label: "First launch on this Mac (macOS checks the whole app)")
-      == "Stop the first launch of League of Legends? What is downloaded stays on this Mac. Launch it again to go on from there.")
+      == "Stop the first launch of League of Legends? What is downloaded stays on this Mac. Open it again to go on from there.")
     #expect(LaunchActivity.stopQuestion(app: "GoLand", label: nil)
-      == "Stop opening GoLand? What is downloaded stays on this Mac. Launch it again to go on from there.")
+      == "Stop opening GoLand? What is downloaded stays on this Mac. Open it again to go on from there.")
   }
 
   @Test func theToolbarShowsTheShortTimeLeft() {

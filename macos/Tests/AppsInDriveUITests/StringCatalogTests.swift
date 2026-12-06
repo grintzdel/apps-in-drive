@@ -111,6 +111,14 @@ private func text(_ key: String, _ language: String, in output: URL, _ arguments
     #expect(wrong.isEmpty, "Placeholders differ for \(wrong.keys.sorted())")
   }
 
+  @Test func frenchPutsANoBreakSpaceBeforeHighPunctuationAndInsideGuillemets() throws {
+    let catalog = try Catalog.load()
+    let breaking = catalog.strings.filter { _, entry in
+      french(entry).contains { $0.value.contains(#/ [:;?!»]|« /#) }
+    }
+    #expect(breaking.isEmpty, "Ordinary space where French needs a no-break space in \(breaking.keys.sorted())")
+  }
+
   @Test func noKeyHedgesItsPluralWithParentheses() throws {
     let hedged = try Catalog.load().strings.keys.filter { $0.contains("(s)") }.sorted()
     #expect(hedged.isEmpty, "Use plural variations for \(hedged)")
@@ -138,7 +146,7 @@ private func text(_ key: String, _ language: String, in output: URL, _ arguments
     #expect(text("Free up %lld apps…", "en", in: output, 1) == "Free up 1 app…")
     #expect(text("Free up %lld apps…", "fr", in: output, 1) == "Libérer 1 app…")
     #expect(text("Quit while %lld tasks write to the drive?", "en", in: output, 1) == "Quit while 1 task writes to the drive?")
-    #expect(text("Quit while %lld tasks write to the drive?", "fr", in: output, 1) == "Quitter pendant que 1 tâche écrit sur le disque ?")
+    #expect(text("Quit while %lld tasks write to the drive?", "fr", in: output, 1) == "Quitter pendant que 1 tâche écrit sur le disque\u{00A0}?")
     #expect(text("About %lld hours %lld minutes left", "en", in: output, 2, 1) == "About 2 hours 1 minute left")
     #expect(text("About %lld hours %lld minutes left", "fr", in: output, 2, 1) == "Environ 2 heures et 1 minute restantes")
   }

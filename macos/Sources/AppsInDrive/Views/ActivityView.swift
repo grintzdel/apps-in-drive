@@ -451,8 +451,8 @@ struct FinishedRow: View {
             if let again = task.againTitle {
               Button(action: onRetry) { Label(again, systemImage: "arrow.clockwise") }
             } else {
-              Button(action: onRetry) { Label("Launch again", systemImage: "play") }
-                .accessibilityLabel(String(localized: "Launch \(task.appName) again"))
+              Button(action: onRetry) { Label("Open again", systemImage: "play") }
+                .accessibilityLabel(String(localized: "Open \(task.appName) again"))
             }
           }
           if task.details != nil {

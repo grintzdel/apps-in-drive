@@ -121,9 +121,7 @@ struct DriveAppRow: View {
 
   private var summary: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
-      HStack(spacing: Spacing.s) {
-        Text(name).font(.headline)
-        Text(app.version).foregroundStyle(RowInk(.inkMuted))
+      AppTitleLine(name: name, version: app.version) {
         ForEach(badges, id: \.word) { StatusBadge(word: $0.word, symbol: $0.symbol, tone: $0.tone, detail: $0.detail) }
       }
       HStack(spacing: Spacing.xs) {
@@ -249,6 +247,32 @@ struct DownloadLine: View {
         .accessibilityValue(AppRowModel.spoken(numbers))
       Text(numbers)
         .font(.callout).foregroundStyle(RowInk(.inkMuted)).monospacedDigit()
+    }
+  }
+}
+
+struct AppTitleLine<Badges: View>: View {
+  let name: String
+  let version: String?
+  @ViewBuilder let badges: Badges
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.s) {
+        title
+        badges
+      }
+      VStack(alignment: .leading, spacing: Spacing.xs) {
+        title
+        FlowLayout { badges }
+      }
+    }
+  }
+
+  private var title: some View {
+    HStack(spacing: Spacing.s) {
+      Text(name).font(.headline).lineLimit(1).truncationMode(.middle)
+      if let version, !version.isEmpty { Text(version).foregroundStyle(RowInk(.inkMuted)).lineLimit(1).fixedSize() }
     }
   }
 }

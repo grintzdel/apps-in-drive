@@ -267,15 +267,13 @@ struct StorageRow: View {
       HStack(alignment: .top, spacing: Spacing.m) {
         AppIcon(image: icon)
         VStack(alignment: .leading, spacing: Spacing.xs) {
-          HStack(spacing: Spacing.s) {
-            Text(app.displayName).font(.headline)
-            Text(app.version).foregroundStyle(Palette.inkMuted)
+          AppTitleLine(name: app.displayName, version: app.version) {
             if app.isMounted { StatusBadge(.inUse) }
             if app.keepsWholeApp && showsLimit { StatusBadge(.keptOnMac) }
           }
           Text(subline).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
           if case .working(let label, let detail, let download)? = activity {
-            ActivityLine(label: label, detail: detail, download: download).frame(maxWidth: 320)
+            ActivityLine(label: label, detail: detail, download: download)
           }
           if app.isMounted {
             Text("Quit \(app.displayName) to free it up.").font(.callout).foregroundStyle(Palette.inkMuted)

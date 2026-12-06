@@ -68,7 +68,7 @@ struct DriveHealthSection: View {
       HStack {
         Text("Drive health")
         Spacer()
-        Text(checkedText).font(.caption).foregroundStyle(Palette.inkMuted)
+        Text(checkedText).font(.callout).foregroundStyle(Palette.inkMuted)
         Button {
           Task { await drive.checkAllDrives() }
         } label: {
