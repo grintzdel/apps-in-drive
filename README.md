@@ -408,7 +408,8 @@ English.
 
 `macos/icon/AppIcon.icns` is built from the two drawings in `macos/icon/draw.mjs`: the 1024 master, and a simplified
 master for 16 and 32 px. After changing a drawing, run `macos/icon/render.sh`, which needs Node and Google Chrome (it
-renders headless) and writes a new `AppIcon.icns`. `build.sh` only copies that file, so building needs neither.
+renders headless) and writes a new `AppIcon.icns`. `build.sh` only copies that file, so building needs neither. The
+same script writes the landing page's `site/icon.svg` and `site/favicon.svg`, so commit them with the `.icns`.
 
 ## Roadmap
 
