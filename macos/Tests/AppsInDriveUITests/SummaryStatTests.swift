@@ -9,6 +9,13 @@ import Testing
       .sizeThatFits(in: CGSize(width: width, height: 10_000)).height
   }
 
+  @Test func aLongDetailLeavesRoomForTheOtherStats() {
+    let path = "/private/tmp/some-long-folder/home/Library/Mobile Documents/com~apple~CloudDocs/apps-in-drive"
+    let width = NSHostingController(rootView: SummaryStat(title: "Drive", value: "iCloud Drive", detail: path))
+      .sizeThatFits(in: CGSize(width: 2_000, height: 10_000)).width
+    #expect(width <= Size.summaryDetailMax)
+  }
+
   @Test func aDetailTooLongForItsColumnStaysOnOneLine() {
     let path = "/Users/someone/Library/Mobile Documents/com~apple~CloudDocs/apps-in-drive"
     for width: CGFloat in [40, 120, 300] {
