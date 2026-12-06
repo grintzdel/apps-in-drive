@@ -91,18 +91,24 @@ struct UninstallSheet: View {
         Toggle(isOn: $keepLink) {
           VStack(alignment: .leading) {
             Text("Leave a link at \(app.url.deletingLastPathComponent().path)")
-            Text("Useful when other software launches this app (the Riot client for its games, for example).")
-              .font(.caption).foregroundStyle(Palette.inkMuted)
+            Text("Useful when other software opens this app (the Riot client for its games, for example).")
+              .font(.callout).foregroundStyle(Palette.inkMuted)
           }
         }
       }
       .formStyle(.grouped)
-      Text("The app goes to the Trash and can still be launched from Apps in Drive.")
+      Text("The app goes to the Trash and still opens from Apps in Drive.")
         .font(.callout).foregroundStyle(Palette.inkMuted)
     } footer: {
       Spacer()
       Button("Cancel", role: .cancel, action: onCancel)
         .keyboardShortcut(.defaultAction)
+        .background {
+          Button(action: onCancel) { EmptyView() }
+            .keyboardShortcut(.cancelAction)
+            .hidden()
+            .accessibilityHidden(true)
+        }
       Button("Uninstall", role: .destructive) { onConfirm(keepLink) }
         .buttonStyle(.bordered)
     }

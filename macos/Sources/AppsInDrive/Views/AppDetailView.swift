@@ -136,7 +136,7 @@ struct AppDetailView: View {
       }
       Spacer()
       VStack(alignment: .trailing, spacing: Spacing.xs) {
-        Button { drive.launch(app) } label: { Label("Launch", systemImage: "play.fill") }
+        Button { drive.launch(app) } label: { Label("Open", systemImage: "play.fill") }
           .buttonStyle(.borderedProminent)
           .disabled(app.isMounted || activity != nil)
         Text(launchCaption(app, activity: activity)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
@@ -177,7 +177,7 @@ struct AppDetailView: View {
       case .otherMac:
         Banner(
           .locked,
-          message: String(localized: "\(lock.holder) is updating \(app.displayName), since \(lock.since). You can still launch it here. Update, Roll back, Check now and Put changes on the drive wait until \(lock.holder) is done.")
+          message: String(localized: "\(lock.holder) is updating \(app.displayName), since \(lock.since). You can still open it here. Update, Roll back, Check now and Put changes on the drive wait until \(lock.holder) is done.")
         )
       case .abandoned:
         Banner(
@@ -285,7 +285,7 @@ struct AppDetailView: View {
   private func launch(_ app: DriveApp, busy: Bool) -> some View {
     let blocker = DetailAction.chooseLauncher.blocker(app)
     let shown = showsAllSessions ? sessions : Array(sessions.prefix(5))
-    return DetailSection(String(localized: "Launch")) {
+    return DetailSection(String(localized: "Opening")) {
       DetailRow(
         String(localized: "Opens with"),
         caption: blocker ?? app.launcher.map { String(localized: "\(appName($0)) starts \(app.displayName) from the drive. The session lasts while either one runs.") }

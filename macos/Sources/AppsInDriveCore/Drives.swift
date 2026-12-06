@@ -84,7 +84,7 @@ public enum DriveScan {
 
 public enum SizesLine {
   public static func text(for app: DriveApp, driveName: String?, isUnreachable: Bool = false) -> String {
-    let here = String(localized: "\(Bytes.text(kb: app.localKB)) on this Mac")
+    let here = app.localKB > 0 ? String(localized: "\(Bytes.text(kb: app.localKB)) on this Mac") : String(localized: "nothing on this Mac")
     if isUnreachable, let driveName {
       return String(localized: "\(driveName) does not answer · \(Bytes.text(kb: app.driveKB)) · \(here)")
     }

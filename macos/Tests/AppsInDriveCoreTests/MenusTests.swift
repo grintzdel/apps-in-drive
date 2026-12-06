@@ -26,7 +26,7 @@ func installedApp(_ name: String) -> InstalledApp {
 
   @Test func withNothingSelectedEveryItemIsDisabled() {
     let sections = AppMenu.sections(for: nil, isBusy: false, moveBlocker: nil)
-    #expect(titles(sections) == [["Launch", "Show Info"]])
+    #expect(titles(sections) == [["Open", "Show Info"]])
     #expect(sections.joined().allSatisfy { !$0.isEnabled })
   }
 
@@ -35,7 +35,7 @@ func installedApp(_ name: String) -> InstalledApp {
     let sections = AppMenu.sections(for: app, isBusy: false, moveBlocker: nil)
     #expect(
       titles(sections) == [
-        ["Launch GoLand", "Show Info"],
+        ["Open GoLand", "Show Info"],
         [
           "Check the Image", "Full Check…", "Update…", "Put This Mac's Changes on the Drive…", "Eject",
           "Free Up Space on This Mac", "Keep the Whole App on This Mac",
@@ -109,7 +109,7 @@ func installedApp(_ name: String) -> InstalledApp {
   @Test func anAppOnThisMacOnlyCanBeMovedUnlessSomethingBlocksIt() {
     let app = LibraryApp(name: "Xcode", installed: installedApp("Xcode"), drive: nil, place: .mac)
     let sections = AppMenu.sections(for: app, isBusy: false, moveBlocker: nil)
-    #expect(titles(sections) == [["Launch Xcode", "Show Info"], ["Move App to Drive…", "Show in Finder"]])
+    #expect(titles(sections) == [["Open Xcode", "Show Info"], ["Move App to Drive…", "Show in Finder"]])
     #expect(item(sections, .launch)?.isEnabled == true)
     #expect(item(sections, .showInfo)?.isEnabled == false)
     #expect(item(sections, .moveToDrive)?.isEnabled == true)

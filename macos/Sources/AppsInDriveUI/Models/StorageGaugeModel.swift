@@ -18,6 +18,6 @@ public struct StorageGaugeModel: Equatable, Sendable {
     fraction = limitBytes > 0 ? min(Double(usedBytes) / Double(limitBytes), 1) : nil
     note = keptDoNotFit
       ? String(localized: "Apps kept whole need \(Bytes.text(keptBytes)), more than the limit.")
-      : String(localized: "Full is normal: the cache makes room by removing what was read longest ago.")
+      : String(localized: "When it is full, the cache makes room by removing what was read longest ago.")
   }
 }

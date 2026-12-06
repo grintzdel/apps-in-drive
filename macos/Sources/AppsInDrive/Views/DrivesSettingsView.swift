@@ -40,8 +40,12 @@ struct DrivesListSection: View {
       }
       Spacer()
       if drive.unreachable[item.id] != nil {
-        Label("Does not answer", systemImage: "externaldrive.trianglebadge.exclamationmark")
-          .font(.callout).foregroundStyle(Palette.error)
+        Label {
+          Text("Does not answer").foregroundStyle(Palette.ink)
+        } icon: {
+          Image(systemName: "externaldrive.trianglebadge.exclamationmark").foregroundStyle(Palette.error)
+        }
+        .font(.callout)
       }
       Text(count == 1 ? "1 app" : "\(count) apps").font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
       Image(systemName: selection == item.id ? "checkmark.circle.fill" : "circle")
@@ -84,8 +88,12 @@ struct OtherDriveSettings: View {
           Button(testing ? "Testing…" : "Test connection") { Task { await test() } }
             .disabled(testing)
           if let report {
-            Label(report.summary, systemImage: report.passed ? "checkmark.circle.fill" : "xmark.octagon.fill")
-              .foregroundStyle(report.passed ? Palette.verified : Palette.error)
+            Label {
+              Text(report.summary).foregroundStyle(Palette.ink)
+            } icon: {
+              Image(systemName: report.passed ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                .foregroundStyle(report.passed ? Palette.verified : Palette.error)
+            }
           }
         }
         HStack {

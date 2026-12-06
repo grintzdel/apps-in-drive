@@ -66,6 +66,9 @@ struct AppsInDriveCommands: Commands {
     CommandGroup(replacing: .newItem) {
       MoveCommand(actions: AppActions(drive: drive, macApps: macApps, nav: nav))
     }
+    CommandGroup(replacing: .textEditing) {
+      MainWindowButton(String(localized: "Find…"), shortcut: KeyboardShortcut("f")) { nav.findInLibrary() }
+    }
     CommandMenu("App") {
       AppCommandMenu(actions: AppActions(drive: drive, macApps: macApps, nav: nav))
     }
@@ -298,7 +301,7 @@ struct MenuBarContent: View {
       }
     }
     if !menu.launch.isEmpty {
-      Section("Launch") {
+      Section("Open") {
         ForEach(menu.launch) { launchButton($0, busy: menu.busy[$0.name]) }
         if !menu.allApps.isEmpty {
           Menu("All Apps") {

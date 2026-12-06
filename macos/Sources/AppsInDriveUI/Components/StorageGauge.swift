@@ -21,7 +21,7 @@ public struct StorageGauge: View {
       ProgressView(value: model.fraction ?? 0)
         .tint(model.keptDoNotFit ? Palette.warning : nil)
         .accessibilityValue(model.value)
-      Text(model.note).font(.caption).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
+      Text(model.note).font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
     }
     .accessibilityElement(children: .combine)
   }
