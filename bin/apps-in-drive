@@ -468,7 +468,7 @@ previous_kb() {
   local dir
   dir="$(app_dir "$1")/previous"
   [ -f "$dir/image.md5" ] || return 0
-  find "$dir/image" -type f -exec stat -f '%z' {} + 2>/dev/null | awk '{ s += $1 } END { printf "%d\n", s / 1024 }'
+  sized_kb "$dir/image.md5" "$dir/image" "$APPS_IN_DRIVE_HOME/state/$1.previous-kb"
 }
 
 volume_files() {
@@ -3257,6 +3257,24 @@ cmd_drive() {
     "$(df -k "$HOME" | awk 'END { print $4 }')" "$(storage_service)"
 }
 
+# Summing every band over the network mount takes tens of seconds for a big app, and only a new image changes it.
+image_kb() { sized_kb "$(sums_file "$1")" "$(bands_dir "$1")" "$APPS_IN_DRIVE_HOME/state/$1.drive-kb"; }
+
+sized_kb() {
+  local sums=$1 dir=$2 record=$3 key="" kb
+  [ ! -s "$sums" ] || key=$(md5 -q "$sums" 2>/dev/null) || key=""
+  if [ -n "$key" ] && [ -f "$record" ] && [ "$(sed -n 1p "$record")" = "$key" ]; then
+    sed -n 2p "$record"
+    return 0
+  fi
+  kb=$({ find "$dir" -type f -exec stat -f '%z' {} + 2>/dev/null || true; } | awk '{ s += $1 } END { printf "%d", s / 1024 }')
+  if [ -n "$key" ]; then
+    mkdir -p "$APPS_IN_DRIVE_HOME/state"
+    printf '%s\n%s\n' "$key" "$kb" >"$record"
+  fi
+  printf '%s\n' "$kb"
+}
+
 list_porcelain() {
   local conf name mnt shadow_kb drive_kb link checked sums lock lock_state failed shrink
   load_host_id
@@ -3268,7 +3286,7 @@ list_porcelain() {
     is_mounted "$(mount_point "$name")" && mnt=1
     shadow_kb=0
     [ -e "$(shadow_file "$name")" ] && shadow_kb=$(du -sk "$(shadow_file "$name")" | cut -f1)
-    drive_kb=$({ find "$(bands_dir "$name")" -type f -exec stat -f '%z' {} + 2>/dev/null || true; } | awk '{ s += $1 } END { printf "%d", s / 1024 }')
+    drive_kb=$(image_kb "$name")
     link=""
     [ -f "$(link_record "$name")" ] && link=$(cat "$(link_record "$name")")
     checked=""
