@@ -100,6 +100,14 @@ public enum NotificationRule {
   }
 }
 
+public enum ShortTask {
+  public static let seconds: TimeInterval = 2
+
+  public static func showsWhileRunning(startedAt: Date, now: Date) -> Bool {
+    now.timeIntervalSince(startedAt) >= seconds
+  }
+}
+
 public enum ActivityTime {
   public static func took(_ outcome: FinishedTask.Outcome, seconds: Int) -> String {
     outcome == .done ? String(localized: "took \(duration(seconds))") : String(localized: "after \(duration(seconds))")
