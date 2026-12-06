@@ -87,7 +87,7 @@ struct ContentView: View {
           driveKB: drive.driveKB,
           appCount: drive.apps.count,
           keptKB: drive.apps.filter(\.keepsWholeApp).reduce(0) { $0 + $1.driveKB },
-          isRead: drive.hasLoaded || drive.hasNoDrive)
+          column: DriveColumn.state(hasNoDrive: drive.hasNoDrive, hasLoaded: drive.hasLoaded, listLoaded: drive.listLoaded))
         Divider()
         if drive.hasNoDrive {
           HStack(spacing: Spacing.m) {

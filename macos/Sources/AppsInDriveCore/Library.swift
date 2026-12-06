@@ -128,3 +128,12 @@ public enum Library {
     a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
   }
 }
+
+public enum DriveColumn: Equatable, Sendable {
+  case known, reading, unknown
+
+  public static func state(hasNoDrive: Bool, hasLoaded: Bool, listLoaded: Bool) -> DriveColumn {
+    if hasNoDrive || listLoaded { return .known }
+    return hasLoaded ? .unknown : .reading
+  }
+}
