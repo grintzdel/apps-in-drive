@@ -434,6 +434,19 @@ extension EngineMessage {
   }
 }
 
+public enum ReplaceConfirmation {
+  public static func title(app: String) -> String {
+    String(localized: "Replace \(app) on the drive with the copy on this Mac?")
+  }
+
+  public static func message(app: String, drive: String) -> String {
+    String(
+      localized:
+        "The copy of \(app) on \(drive) is removed, with the previous version kept there, then the copy installed on this Mac is moved again. Every Mac gets the new copy. \(app) stays installed here until the new copy is checked."
+    )
+  }
+}
+
 public enum UnlockConfirmation {
   public static func title(holder: String?) -> String {
     String(localized: "Remove the write lock of \(holder ?? String(localized: "the other Mac"))?")

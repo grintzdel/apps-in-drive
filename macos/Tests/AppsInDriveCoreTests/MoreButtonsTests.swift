@@ -176,3 +176,14 @@ import Testing
     #expect(Library.driveDoesNotAnswer(listFailed: false, drives: ["main", "spare"], unreachable: ["main", "spare"], shown: nil))
   }
 }
+
+@Suite struct ReplaceConfirmationTests {
+  @Test func asksBeforeReplacingTheCopyOnTheDrive() {
+    #expect(ReplaceConfirmation.title(app: "Xcode") == "Replace Xcode on the drive with the copy on this Mac?")
+  }
+
+  @Test func saysWhatIsRemovedAndWhatStays() {
+    #expect(ReplaceConfirmation.message(app: "Xcode", drive: "Cloudflare R2")
+      == "The copy of Xcode on Cloudflare R2 is removed, with the previous version kept there, then the copy installed on this Mac is moved again. Every Mac gets the new copy. Xcode stays installed here until the new copy is checked.")
+  }
+}
