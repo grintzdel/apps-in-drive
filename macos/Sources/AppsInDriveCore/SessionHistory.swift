@@ -49,11 +49,10 @@ public enum SessionHistory {
 }
 
 public enum SessionTime {
-  public static func text(seconds: Double) -> String {
-    let whole = Int(seconds.rounded())
-    if whole < 60 { return String(localized: "\(whole) s") }
-    if whole < 3600 { return String(localized: "\(whole / 60) min \(whole % 60) s") }
-    return String(localized: "\(whole / 3600) h \(String(format: "%02d", whole % 3600 / 60)) min")
+  public static func text(seconds: Double, locale: Locale = .current) -> String {
+    let whole = seconds.rounded()
+    if whole < 3600 { return DurationText.short(seconds: whole, [.minutes, .seconds], locale: locale) }
+    return DurationText.short(seconds: (whole / 60).rounded() * 60, [.hours, .minutes], locale: locale)
   }
 }
 

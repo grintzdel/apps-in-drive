@@ -42,10 +42,15 @@ import Testing
   }
 
   @Test func durationsReadInHoursMinutesOrSeconds() {
-    #expect(SessionTime.text(seconds: 25.4) == "25 s")
-    #expect(SessionTime.text(seconds: 220) == "3 min 40 s")
-    #expect(SessionTime.text(seconds: 4320) == "1 h 12 min")
-    #expect(SessionTime.text(seconds: 7505) == "2 h 05 min")
+    let en = Locale(identifier: "en_US")
+    #expect(SessionTime.text(seconds: 25.4, locale: en) == "25 sec")
+    #expect(SessionTime.text(seconds: 220, locale: en) == "3 min, 40 sec")
+    #expect(SessionTime.text(seconds: 4320, locale: en) == "1 hr, 12 min")
+    #expect(SessionTime.text(seconds: 7505, locale: en) == "2 hr, 5 min")
+  }
+
+  @Test func durationsFollowTheLanguageOfTheLocale() {
+    #expect(SessionTime.text(seconds: 4320, locale: Locale(identifier: "fr_FR")) == "1\u{202F}h et 12\u{00A0}min")
   }
 }
 

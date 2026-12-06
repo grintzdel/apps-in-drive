@@ -422,8 +422,8 @@ public enum FirstApp {
     }
   }
 
-  public static func uploadText(bytes: Int64, bytesPerSecond: Double?) -> String? {
+  public static func uploadText(bytes: Int64, bytesPerSecond: Double?, locale: Locale = .current) -> String? {
     guard let bytesPerSecond, bytesPerSecond > 0 else { return nil }
-    return TimeLeft.span(seconds: Int((Double(bytes) / bytesPerSecond).rounded()))
+    return TimeLeft.span(seconds: Int((Double(bytes) / bytesPerSecond).rounded()), locale: locale)
   }
 }

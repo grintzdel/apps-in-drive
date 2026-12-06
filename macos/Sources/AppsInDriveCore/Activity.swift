@@ -109,16 +109,15 @@ public enum ShortTask {
 }
 
 public enum ActivityTime {
-  public static func took(_ outcome: FinishedTask.Outcome, seconds: Int) -> String {
-    outcome == .done ? String(localized: "took \(duration(seconds))") : String(localized: "after \(duration(seconds))")
+  public static func took(_ outcome: FinishedTask.Outcome, seconds: Int, locale: Locale = .current) -> String {
+    let duration = duration(seconds, locale: locale)
+    return outcome == .done ? String(localized: "took \(duration)") : String(localized: "after \(duration)")
   }
 
-  static func duration(_ seconds: Int) -> String {
+  static func duration(_ seconds: Int, locale: Locale = .current) -> String {
     if seconds < 60 { return String(localized: "under 1 min") }
-    let minutes = Int((Double(seconds) / 60).rounded())
-    if minutes < 60 { return String(localized: "\(minutes) min") }
-    let hours = minutes / 60, rest = minutes % 60
-    return rest == 0 ? String(localized: "\(hours) h") : String(localized: "\(hours) h \(rest) min")
+    let minutes = (Double(seconds) / 60).rounded()
+    return DurationText.short(seconds: minutes * 60, [.hours, .minutes], locale: locale)
   }
 }
 
@@ -166,10 +165,10 @@ public enum LaunchActivity {
 }
 
 public enum ActivityButtonText {
-  public static func text(seconds: Int?, running: Bool) -> String {
+  public static func text(seconds: Int?, running: Bool, locale: Locale = .current) -> String {
     guard running else { return String(localized: "Activity") }
     guard let seconds else { return String(localized: "estimating…") }
-    return TimeLeft.span(seconds: seconds)
+    return TimeLeft.span(seconds: seconds, locale: locale)
   }
 }
 
