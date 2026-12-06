@@ -101,10 +101,6 @@ public struct DownloadProgress: Equatable, Sendable {
 }
 
 public enum TimeLeft {
-  public static func text(seconds: Int?, pause: TransferPause?, locale: Locale = .current) -> String {
-    pause?.state ?? text(seconds: seconds, locale: locale)
-  }
-
   public static func long(seconds: Int?, pause: TransferPause?, locale: Locale = .current) -> String {
     pause?.longState ?? long(seconds: seconds, locale: locale)
   }
@@ -155,4 +151,12 @@ public enum TimeLeft {
   }
 
   private static let tenHours = 36_000
+}
+
+public enum DownloadNumbers {
+  public static func line(_ download: DownloadProgress, secondsLeft: Int?, pause: TransferPause?) -> String {
+    let sizes = String(localized: "\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024))")
+    guard pause == nil else { return sizes }
+    return "\(sizes) · \(TimeLeft.text(seconds: secondsLeft))"
+  }
 }

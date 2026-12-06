@@ -804,8 +804,6 @@ import Testing
   @Test func aPausedTransferSaysWhatItWaitsForInsteadOfATime() {
     #expect(TimeLeft.long(seconds: 600, pause: .unreachable, locale: en) == "Paused until the drive answers")
     #expect(TimeLeft.long(seconds: 600, pause: .offline, locale: en) == "Paused until the network is back")
-    #expect(TimeLeft.text(seconds: 600, pause: .unreachable, locale: en) == "paused until the drive answers")
-    #expect(TimeLeft.text(seconds: 600, pause: nil, locale: en) == "about 10 min left")
   }
   @Test func roundsToTheMinuteUnderTwentyMinutes() { #expect(TimeLeft.text(seconds: 7 * 60 + 40, locale: en) == "about 8 min left") }
   @Test func roundsToFiveMinutesUnderAnHour() { #expect(TimeLeft.text(seconds: 33 * 60, locale: en) == "about 35 min left") }

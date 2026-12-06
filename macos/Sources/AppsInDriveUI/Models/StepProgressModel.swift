@@ -1,7 +1,7 @@
 import AppsInDriveCore
 
 public struct StepProgressModel: Equatable, Sendable {
-  public enum State: Equatable, Sendable { case done, current, later, stopped }
+  public enum State: Equatable, Sendable { case done, current, paused, later, stopped }
 
   public struct StepRow: Equatable, Sendable {
     public let number: Int
@@ -12,6 +12,7 @@ public struct StepProgressModel: Equatable, Sendable {
       let state = switch state {
       case .done: String(localized: "done")
       case .current: String(localized: "in progress")
+      case .paused: String(localized: "paused")
       case .later: String(localized: "not started")
       case .stopped: String(localized: "stopped")
       }
@@ -26,6 +27,8 @@ public struct StepProgressModel: Equatable, Sendable {
   public let fraction: Double?
   public let numbers: String?
   public let stopped: Bool
+  public let pausedSymbol: String
+  public let pausedTone: PaletteToken
 
   public var spokenValue: String {
     [stepLine, numbers].compactMap { $0 }.map(AppRowModel.spoken).joined(separator: ", ")
@@ -42,14 +45,16 @@ public struct StepProgressModel: Equatable, Sendable {
     self.init(
       title: stopped ? String(localized: "Moving \(appName) stopped") : String(localized: "Moving \(appName) to the drive"),
       stepTitles: MoveProgress.Step.allCases.map(\.title), current: progress.step.number, stopped: stopped,
-      fraction: progress.fraction, numbers: Self.numbers(progress, pause: pause, paused: paused))
+      fraction: progress.fraction, numbers: Self.numbers(progress, paused: paused || pause != nil),
+      paused: paused || pause != nil, pausedSymbol: pause?.symbol ?? "pause.circle",
+      pausedTone: pause == nil ? .inkMuted : .warning)
   }
 
-  private static func numbers(_ progress: MoveProgress, pause: TransferPause?, paused: Bool) -> String? {
+  private static func numbers(_ progress: MoveProgress, paused: Bool) -> String? {
     if paused {
       return progress.transfer.map { String(localized: "\(Bytes.text($0.doneBytes)) of \(Bytes.text($0.totalBytes))") }
     }
-    let left = TimeLeft.text(seconds: progress.secondsLeft, pause: pause)
+    let left = TimeLeft.text(seconds: progress.secondsLeft)
     guard let transfer = progress.transfer else { return progress.secondsLeft == nil ? nil : left }
     return String(localized: "\(Bytes.text(transfer.doneBytes)) of \(Bytes.text(transfer.totalBytes)) · \(left)")
   }
@@ -61,14 +66,20 @@ public struct StepProgressModel: Equatable, Sendable {
       fraction: move.fraction, numbers: nil)
   }
 
-  private init(title: String, stepTitles: [String], current: Int, stopped: Bool, fraction: Double?, numbers: String?) {
+  private init(
+    title: String, stepTitles: [String], current: Int, stopped: Bool, fraction: Double?, numbers: String?,
+    paused: Bool = false, pausedSymbol: String = "pause.circle", pausedTone: PaletteToken = .inkMuted
+  ) {
     self.title = title
     self.current = current
     self.stopped = stopped
+    self.pausedSymbol = pausedSymbol
+    self.pausedTone = pausedTone
     stepLine = String(localized: "Step \(current) of \(stepTitles.count) · \(stepTitles[current - 1])")
     steps = stepTitles.enumerated().map { index, title in
       let number = index + 1
-      let state: State = number < current ? .done : number == current ? (stopped ? .stopped : .current) : .later
+      let now: State = stopped ? .stopped : paused ? .paused : .current
+      let state: State = number < current ? .done : number == current ? now : .later
       return StepRow(number: number, title: title, state: state)
     }
     self.fraction = stopped ? nil : fraction

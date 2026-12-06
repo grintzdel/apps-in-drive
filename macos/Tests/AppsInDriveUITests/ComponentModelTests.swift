@@ -39,18 +39,40 @@ import Testing
     #expect(uploading.numbers?.hasPrefix("\(Bytes.text(1 << 30)) of \(Bytes.text(4 << 30)) · ") == true)
   }
 
-  @Test func aPausedUploadSaysWhatItWaitsForInsteadOfATime() {
+  @Test func anUploadWaitingForTheDriveEndsItsNumbersAtTheSizesAndMarksItsStepPaused() {
     let model = StepProgressModel(
       progress: progress(["@upload", "2026/12/04 03:00:00 NOTICE: Transferred:   1 GiB / 4 GiB, 25%, 10 MiB/s, ETA 5m"]),
       appName: "GoLand", pause: .unreachable)
-    #expect(model.numbers == "\(Bytes.text(1 << 30)) of \(Bytes.text(4 << 30)) · paused until the drive answers")
+    #expect(model.numbers == "\(Bytes.text(1 << 30)) of \(Bytes.text(4 << 30))")
+    #expect(model.steps.map(\.state) == [.done, .done, .paused, .later])
+    #expect(model.pausedSymbol == "pause.circle")
+    #expect(model.pausedTone == .warning)
   }
 
-  @Test func anUploadPausedByTheUserGivesNoTimeLeft() {
+  @Test func anUploadWaitingForTheNetworkShowsTheOfflineSymbolOnItsStep() {
+    let model = StepProgressModel(progress: progress(["@upload"]), appName: "GoLand", pause: .offline)
+    #expect(model.steps[2].state == .paused)
+    #expect(model.pausedSymbol == "wifi.slash")
+    #expect(model.pausedTone == .warning)
+  }
+
+  @Test func anUploadPausedByTheUserGivesNoTimeLeftAndMarksItsStepPaused() {
     let model = StepProgressModel(
       progress: progress(["@upload", "2026/12/04 03:00:00 NOTICE: Transferred:   1 GiB / 4 GiB, 25%, 10 MiB/s, ETA 5m"]),
       appName: "GoLand", paused: true)
     #expect(model.numbers == "\(Bytes.text(1 << 30)) of \(Bytes.text(4 << 30))")
+    #expect(model.steps.map(\.state) == [.done, .done, .paused, .later])
+    #expect(model.pausedSymbol == "pause.circle")
+    #expect(model.pausedTone == .inkMuted)
+    #expect(model.steps[2].accessibilityLabel == "Uploading to the drive, paused")
+  }
+
+  @Test func aRunningUploadKeepsItsSpinnerAndTimeLeft() {
+    let model = StepProgressModel(
+      progress: progress(["@upload", "2026/12/04 03:00:00 NOTICE: Transferred:   1 GiB / 4 GiB, 25%, 10 MiB/s, ETA 5m"]),
+      appName: "GoLand")
+    #expect(model.steps[2].state == .current)
+    #expect(model.numbers?.hasPrefix("\(Bytes.text(1 << 30)) of \(Bytes.text(4 << 30)) · ") == true)
   }
 
   @Test func readsEachStepWithItsStateForVoiceOver() {
