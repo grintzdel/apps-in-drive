@@ -78,7 +78,7 @@ struct LibraryView: View {
           .focused($listFocused)
           .contextMenu(forSelectionType: String.self) { ids in
             if let item = ids.first.flatMap({ id in shown.first { $0.id == id } }) {
-              AppMenuItems(sections: actions.sections(for: item)) { actions.perform($0, on: item) }
+              AppMenuItems(sections: actions.sections(for: item), showsShortcuts: true) { actions.perform($0, on: item) }
             }
           } primaryAction: { ids in
             guard let item = ids.first.flatMap({ id in shown.first { $0.id == id } }),
@@ -373,7 +373,7 @@ struct MacAppRow: View {
         .accessibilityLabel(String(localized: "Move \(app.name) to the drive"))
         .accessibilityHint(why ?? "")
       Menu {
-        AppMenuItems(sections: menu, perform: onAction)
+        AppMenuItems(sections: menu, showsShortcuts: true, perform: onAction)
       } label: {
         Image(systemName: "ellipsis.circle")
       }

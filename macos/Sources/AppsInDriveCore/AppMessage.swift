@@ -37,6 +37,11 @@ public enum AppMessage {
         "\(app) could not be moved to the Trash, so it is still installed. Quit it if it is open and try again, or move it to the Trash in Finder.")
   }
 
+  public static func remoteNotRemoved(remote: String) -> String {
+    String(
+      localized: "The keys are in the keychain, but rclone still keeps a copy of them in its settings. Remove the “\(remote)” remote again.")
+  }
+
   public static func linkFailed(app: String, folder: String) -> String {
     String(
       localized: "\(app) is in the Trash, but no link to it could be left in \(folder). \(app) still opens from Apps in Drive.")

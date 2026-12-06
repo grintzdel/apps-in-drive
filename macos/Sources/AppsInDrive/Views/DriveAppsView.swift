@@ -104,7 +104,7 @@ struct DriveAppRow: View {
         rowButton
       }
       Menu {
-        AppMenuItems(sections: menu, cacheLimit: cacheLimit, perform: onAction)
+        AppMenuItems(sections: menu, showsShortcuts: true, cacheLimit: cacheLimit, perform: onAction)
       } label: {
         Image(systemName: "ellipsis.circle")
       }

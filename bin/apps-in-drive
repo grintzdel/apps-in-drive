@@ -348,7 +348,7 @@ open_apps_besides() {
 }
 
 needs_stop() {
-  fail drive.needs-stop name="$1" task="$2" why="$DRIVE_BUSY" open="$(open_apps_besides "$1")" "$3"
+  fail drive.needs-stop ${1:+"name=$1"} task="$2" why="$DRIVE_BUSY" open="$(open_apps_besides "$1")" "$3"
 }
 
 hold_drive_stopped() {
@@ -499,7 +499,7 @@ finish_update() {
   sums_missing "$work-new" "$work-old" >"$work-added"
   if [ -s "$work-files" ] && cmp -s "$work-files" "$work-files.after"; then
     undo_session "$name" "$copy" "$work-changed" "$work-added" ||
-      die "could not put back the blocks of \"$name\" that its mount changed: apps-in-drive verify $name"
+      fail update.restore-failed name="$name" "could not put back the blocks of \"$name\" that its mount changed: apps-in-drive verify $name"
     put_sums "$name" "$work-old"
     store_purge "$copy"
     info "The update session changed nothing in $name: its image on the drive is as it was"
@@ -544,10 +544,9 @@ undo_session() {
   wait_uploads "$name"
 }
 
-rollback_fail() {
+rollback_abandon() {
   rm -f "$(version_work "$1" rollback)"-*
   lock_release "$1"
-  die "$2"
 }
 
 cmd_remove() {
@@ -600,16 +599,18 @@ cmd_rollback() {
   lock_acquire "$name"
   work=$(version_work "$name" rollback)
   store_cat "$previous/image.md5" >"$work-to"
-  [ -s "$work-to" ] || rollback_fail "$name" "the previous version of \"$name\" was removed meanwhile"
+  [ -s "$work-to" ] || { rollback_abandon "$name"; fail rollback.gone name="$name" "the previous version of \"$name\" was removed meanwhile"; }
   image_sums "$(image_store "$name")" >"$work-from"
   sums_diff "$work-to" "$work-from" >"$work-restore"
   sums_diff "$work-from" "$work-to" >"$work-moved"
   if [ ! -s "$work-restore" ] && [ ! -s "$work-moved" ]; then
-    rollback_fail "$name" "the image of \"$name\" already is its previous version"
+    rollback_abandon "$name"
+    fail rollback.already name="$name" "the image of \"$name\" already is its previous version"
   fi
   image_sums "$previous/image" >"$work-kept"
   if [ -n "$(sums_diff "$work-to" "$work-kept" | LC_ALL=C sort | LC_ALL=C comm -12 - <(LC_ALL=C sort "$work-restore"))" ]; then
-    rollback_fail "$name" "the previous version of \"$name\" is incomplete: its image changed since that version was kept (an update session cut short?), so it cannot be restored"
+    rollback_abandon "$name"
+    fail rollback.incomplete name="$name" "the previous version of \"$name\" is incomplete: its image changed since that version was kept (an update session cut short?), so it cannot be restored"
   fi
   if uses_rclone && ! hold_drive_stopped; then
     rm -f "$(version_work "$name" rollback)"-*
@@ -810,7 +811,7 @@ ensure_drive() {
   drive_lock
   if [ "$DRIVE_ID" != main ] && [ ! -f "$DRIVE_CONF" ]; then
     drive_unlock
-    die "the drive \"$DRIVE_ID\" was removed from this Mac"
+    fail drives.unknown id="$DRIVE_ID" "the drive \"$DRIVE_ID\" was removed from this Mac"
   fi
   mkdir -p "$(users_dir)"
   : >"$(users_dir)/$$"
@@ -827,14 +828,24 @@ drive_socket() {
   printf '%s' "$sock"
 }
 
+rclone_errors_since() {
+  tail -c +$(($1 + 1)) "$DRIVE_DIR/rclone.log" 2>/dev/null | grep -E 'ERROR|CRITICAL|Fatal' | tail -n 3 | sed 's/^/rclone: /' >&2 || true
+}
+
+drive_unreachable() {
+  rclone_errors_since "$1"
+  fail drive.unreachable "$2 (see $DRIVE_DIR/rclone.log)"
+}
+
 start_drive() {
-  local waited=0 sock
+  local waited=0 sock logged
   stop_drive || fail drive.stopping "the drive is still stopping: try again in a moment"
   apply_pending_shrinks
   mkdir -p "$APPS_IN_DRIVE_ROOT" "$CACHE_DIR" "$DRIVE_DIR/state" "$APPS_IN_DRIVE_HOME/state"
   : >"$(drive_stamp)"
   sock=$(drive_socket)
   rm -f "$sock"
+  logged=$(stat -f %z "$DRIVE_DIR/rclone.log" 2>/dev/null || echo 0)
   # On macOS --daemon-wait is a fixed sleep, not a maximum (5 s by default): the loop below polls the mount instead.
   rclone nfsmount "$APPS_IN_DRIVE_REMOTE" "$APPS_IN_DRIVE_ROOT" \
     --vfs-cache-mode full --cache-dir "$CACHE_DIR" \
@@ -842,10 +853,10 @@ start_drive() {
     --dir-cache-time 30s --use-server-modtime --vfs-fast-fingerprint --transfers 16 -o locallocks \
     --rc --rc-addr "unix://$sock" --rc-no-auth \
     --daemon --daemon-wait 0 --log-file "$DRIVE_DIR/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
-    fail drive.unreachable "could not mount the drive (see $DRIVE_DIR/rclone.log)"
+    drive_unreachable "$logged" "could not mount the drive"
   waited=0
   until is_mounted "$APPS_IN_DRIVE_ROOT"; do
-    [ "$waited" -lt 300 ] || fail drive.unreachable "the drive did not mount (see $DRIVE_DIR/rclone.log)"
+    [ "$waited" -lt 300 ] || drive_unreachable "$logged" "the drive did not mount"
     sleep 0.1
     waited=$((waited + 1))
   done
@@ -1909,6 +1920,13 @@ detach_when_unused() {
   done
 }
 
+still_used() {
+  local users
+  users=$(image_users "$2" | paste -sd, -)
+  [ -n "$users" ] || fail eject.still-used name="$1" "could not unmount (is the app still running? use --force)"
+  fail eject.still-used name="$1" by="$users" "could not unmount \"$1\": its files are still in use by ${users//,/, } (quit it, or use --force)"
+}
+
 cmd_eject() {
   local name="" force="" evict=0 wait=0
   while [ $# -gt 0 ]; do
@@ -1933,9 +1951,9 @@ cmd_eject() {
     volume_files "$mnt" >"$(version_work "$name" update)-files.after" 2>/dev/null || true
   fi
   if [ "$wait" = 1 ] && [ -z "$force" ]; then
-    detach_when_unused "$mnt" || fail eject.still-used name="$name" "could not unmount (is the app still running? use --force)"
+    detach_when_unused "$mnt" || still_used "$name" "$mnt"
   else
-    hdi detach -quiet ${force:+"$force"} "$mnt" || fail eject.still-used name="$name" "could not unmount (is the app still running? use --force)"
+    hdi detach -quiet ${force:+"$force"} "$mnt" || still_used "$name" "$mnt"
   fi
   rmdir "$mnt" 2>/dev/null || true
   stop_launch_watch "$name"
@@ -2437,15 +2455,20 @@ release_icloud_space() {
   info "  free space: $(human_kb "$before") → $(human_kb "$(free_kb)")"
 }
 
+report_freed() {
+  if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then printf '@freed kb=%s left=%s\n' "$1" "$2" >&2; fi
+}
+
 evict_rclone_cache() {
   local name=$1 before
   wait_uploads "$name"
   before=$(local_kb "$name")
-  stop_idle_drive
+  stop_idle_drive evict "$name"
   rm -rf -- "$(cache_data_dir "$name")" "$(cache_meta_dir "$name")"
   drop_shrink "$name"
   drive_unlock
   info "$(human_kb "$before") removed from the Mac"
+  report_freed "$before" 0
 }
 
 cmd_evict() {
@@ -2470,6 +2493,7 @@ cmd_evict() {
   left=$(local_bands "$name" | count_lines)
   info "$(human_kb $((before - after))) removed from the Mac, $(human_kb "$after") still there"
   [ "$left" = 0 ] || info "$left bands could not be removed (iCloud upload not finished? try again later)"
+  report_freed $((before > after ? before - after : 0)) "$(if [ "$left" = 0 ]; then echo 0; else echo "$after"; fi)"
   [ "$release" = 1 ] && [ $((before - after)) -gt 0 ] && release_icloud_space
   return 0
 }
@@ -2653,7 +2677,7 @@ cmd_use() {
   if [ "$target" != icloud ] && user=$(storage_user "$(remote_storage "$target")"); then
     die "$target is already the storage of the drive \"$user\""
   fi
-  stop_idle_drive
+  stop_idle_drive use
   if uses_rclone; then apply_pending_shrinks; fi
   for marker in "$APPS_IN_DRIVE_HOME"/state/*.shrink; do
     [ -f "$marker" ] && on_this_drive "$(basename "$marker" .shrink)" && rm -f "$marker" "$marker.startup"
@@ -2672,21 +2696,23 @@ cmd_use() {
 
 stop_idle_drive() {
   uses_rclone || return 0
-  wait_for_other_users
-  drive_lock
-  drive_idle || die "apps are using the drive: eject them first"
-  stop_drive || die "the drive did not stop: try again in a moment"
+  hold_drive_stopped && return 0
+  case $DRIVE_BUSY in
+    apps) needs_stop "${2:-}" "$1" "apps are using the drive: eject them first" ;;
+    command) needs_stop "${2:-}" "$1" "another command is using the drive: try again in a moment" ;;
+    *) needs_stop "${2:-}" "$1" "the drive did not stop: try again in a moment" ;;
+  esac
 }
 
 cmd_stop() {
   if [ -n "$DRIVE_CHOSEN" ]; then
-    stop_idle_drive
+    stop_idle_drive stop
     drive_unlock
     return 0
   fi
   local id rc=0
   for id in $(drive_ids); do
-    (load_drive "$id" && stop_idle_drive && drive_unlock) || rc=1
+    (load_drive "$id" && stop_idle_drive stop && drive_unlock) || rc=1
   done
   return "$rc"
 }
@@ -2938,7 +2964,7 @@ drive_remove() {
     for name in $apps; do "$0" --drive "$id" remove "$name" || fail drives.app-not-removed id="$id" name="$name" "\"$name\" could not be deleted from the drive \"$id\""; done
   fi
   load_drive "$id"
-  stop_idle_drive
+  stop_idle_drive drive-remove
   if is_mounted "$APPS_IN_DRIVE_ROOT"; then
     drive_unlock
     fail drive.stopping "the drive \"$id\" is still mounted: try again in a moment"
@@ -3226,7 +3252,7 @@ main() {
     fi
   fi
   [ "$drive" = main ] || [ "$cmd" = use ] || [ -f "$(drive_folder "$drive")/drive.conf" ] ||
-    die "no drive named \"$drive\" (apps-in-drive drives)"
+    fail drives.unknown id="$drive" "no drive named \"$drive\" (apps-in-drive drives)"
   load_drive "$drive"
   case $cmd in
     mount | run | evict | prefetch | set | verify | rollback | keep-changes | remove)
@@ -3237,7 +3263,7 @@ main() {
   esac
   case $cmd in
     use | drives | help | -h | --help) ;;
-    *) [ "$PROVIDER" != invalid ] || die "the drive \"$drive\" has no usable settings: apps-in-drive --drive $drive use <remote:path>" ;;
+    *) [ "$PROVIDER" != invalid ] || fail drive.settings-invalid id="$drive" "the drive \"$drive\" has no usable settings: apps-in-drive --drive $drive use <remote:path>" ;;
   esac
   if [ "$PROVIDER" = none ]; then
     case $cmd in

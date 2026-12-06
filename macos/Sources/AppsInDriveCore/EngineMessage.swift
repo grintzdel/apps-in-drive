@@ -8,19 +8,42 @@ public enum EngineMessage {
       let name = error.fields["name"].map { names[$0] ?? $0 } ?? String(localized: "An app")
       return String(localized: "\(name) could not be deleted from the drive, so the drive is not removed. Try again.")
     }
+    if code == "drive.needs-stop" {
+      return app.map { needsStop(app: $0, error.fields, names: names) } ?? driveNeedsStop(error.fields, names: names)
+    }
     if let text = aboutTheDrive(code, error.fields) { return text }
     guard let app else { return nil }
-    if code == "drive.needs-stop" { return needsStop(app: app, error.fields, names: names) }
     return aboutAnApp(code, app: app, error.fields)
+  }
+
+  private static func openApps(_ fields: [String: String], names: [String: String]) -> String? {
+    let open = (fields["open"] ?? "").split(separator: ",").map { names[String($0)] ?? String($0) }
+    return open.isEmpty ? nil : open.formatted(.list(type: .and))
+  }
+
+  private static func driveNeedsStop(_ fields: [String: String], names: [String: String]) -> String {
+    switch fields["why"] {
+    case "apps":
+      let quit = openApps(fields, names: names) ?? String(localized: "the apps open from the drive")
+      if fields["task"] == "drive-remove" {
+        return String(localized: "To remove this drive, it must stop first: quit \(quit), then try again.")
+      }
+      return String(
+        localized: "To save the drive settings, the drive must stop for a moment: quit \(quit), then save again. Nothing was changed.")
+    case "command":
+      return String(localized: "Another task is using the drive. Try again once that task ends.")
+    default:
+      return String(localized: "The drive did not stop. Try again in a moment.")
+    }
   }
 
   private static func needsStop(app: String, _ fields: [String: String], names: [String: String]) -> String {
     switch fields["why"] {
     case "apps":
-      let open = (fields["open"] ?? "").split(separator: ",").map { names[String($0)] ?? String($0) }
-      let quit = open.isEmpty
-        ? String(localized: "the other apps open from the drive") : open.formatted(.list(type: .and))
+      let quit = openApps(fields, names: names) ?? String(localized: "the other apps open from the drive")
       return switch fields["task"] {
+      case "evict":
+        String(localized: "To free up the space \(app) takes, the drive must stop for a moment: quit \(quit), then try again.")
       case "remove":
         String(localized: "To remove \(app), the drive must stop for a moment: quit \(quit), then try again.")
       case "rollback":
@@ -79,6 +102,8 @@ public enum EngineMessage {
       String(localized: "Another task took the drive at the same moment. Try again.")
     case "drive.stopping":
       String(localized: "The drive has not closed yet after the last app. Try again in a moment.")
+    case "drive.settings-invalid":
+      String(localized: "The settings of this drive cannot be used. Fix them in Settings, then try again.")
     case "legacy.migrate-blocked":
       String(localized: "Apps in Drive needs to finish moving its files from an older version. Quit the apps open from the drive, then try again.")
     case "drives.main":
@@ -184,6 +209,14 @@ public enum EngineMessage {
       return String(localized: "\(app) is open on this Mac. Quit it, then try again.")
     case "rollback.none":
       return String(localized: "\(app) has no previous version on the drive. One is kept each time an update changes the app.")
+    case "rollback.gone":
+      return String(localized: "The previous version of \(app) was removed from the drive meanwhile, maybe from another Mac. Nothing was changed.")
+    case "rollback.already":
+      return String(localized: "\(app) already is its previous version, so there is nothing to roll back.")
+    case "rollback.incomplete":
+      return String(localized: "The previous version of \(app) cannot be restored: an update was cut short after it was kept, so it is incomplete. \(app) stays as it is.")
+    case "update.restore-failed":
+      return String(localized: "\(app) did not change during the update, but its image on the drive could not be put back as it was. Run a full check before you launch it.")
     case "rollback.check-failed":
       return String(localized: "\(app) was rolled back, but its image does not match its checksums. Run a full check before you launch it.")
     case "lock.held":
@@ -199,7 +232,13 @@ public enum EngineMessage {
     case "update.check-failed":
       return String(localized: "The update of \(app) was saved to the drive, but the check after it failed, so the copy on the drive may be damaged. Run a full check before you launch it.")
     case "eject.still-used":
-      return String(localized: "\(app) cannot be ejected yet: something still uses its files. Quit what uses it, then try again.")
+      let users = (fields["by"] ?? "").split(separator: ",").map(String.init)
+      if users == [app] { return String(localized: "\(app) is still open, so it cannot be ejected yet. Quit it, then try again.") }
+      guard !users.isEmpty else {
+        return String(localized: "\(app) cannot be ejected yet: something still uses its files. Quit what uses it, then try again.")
+      }
+      let by = users.formatted(.list(type: .and))
+      return String(localized: "\(app) cannot be ejected yet: its files are still in use by \(by). Quit \(by), then try again.")
     case "changes.halfway":
       return String(localized: "An earlier try to put the changes of \(app) on the drive stopped halfway. The changes it set aside stay on this Mac; the details say where.")
     case "changes.outdated":
@@ -218,7 +257,7 @@ public enum EngineMessage {
 
 public enum ProblemAction: Hashable, Sendable {
   case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand, removeAndMove, chooseLauncher
-  case showInFinder, chooseInstalledCopy, removeLock
+  case showInFinder, chooseInstalledCopy, removeLock, copyDetails
 
   public static let installCommand = "brew install rclone"
 
@@ -235,6 +274,7 @@ public enum ProblemAction: Hashable, Sendable {
     case .showInFinder: String(localized: "Show in Finder")
     case .chooseInstalledCopy: String(localized: "Choose the installed copy…")
     case .removeLock: String(localized: "Remove the lock…")
+    case .copyDetails: String(localized: "Copy details")
     }
   }
 }
@@ -247,6 +287,7 @@ public enum AppProblem {
   public static let launcherNotSet = "move.launcher-not-set"
   public static let trashFailed = "uninstall.trash-failed"
   public static let linkFailed = "uninstall.link-failed"
+  public static let icloudPartial = "space.icloud-partial"
 }
 
 extension EngineMessage {
@@ -255,13 +296,15 @@ extension EngineMessage {
   public static func actions(for code: String?) -> [ProblemAction] {
     switch code {
     case "drive.unreachable": [.tryAgain, .driveSettings]
+    case "drive.settings-invalid": [.driveSettings]
+    case EngineError.unexpected: [.tryAgain, .copyDetails]
     case "launch.image-not-opened": [.checkImage]
     case "launch.open-failed": [.tryAgain, .checkImage]
-    case "launch.app-missing", "check.no-checksums", "update.check-failed", "rollback.check-failed": [.fullCheck]
+    case "launch.app-missing", "check.no-checksums", "update.check-failed", "rollback.check-failed", "update.restore-failed": [.fullCheck]
     case "lock.held", "lock.lost", "transfer.network-lost", "move.under-way", "move.upload-interrupted", "drives.app-not-removed",
       "move.copy-stopped", "move.copy-mismatch", "move.old-copy-left":
       [.tryAgain]
-    case "drives.unknown": [.refreshList]
+    case "drives.unknown", "rollback.gone": [.refreshList]
     case "lock.abandoned": [.removeLock]
     case "check.no-installed-copy", "check.copy-differs", "check.copy-missing": [.chooseInstalledCopy]
     case "check.copy-unreadable": [.chooseInstalledCopy, .tryAgain]
@@ -270,8 +313,8 @@ extension EngineMessage {
     case let code? where leftoverCodes.contains(code): [.removeAndMove]
     case AppProblem.launcherNotSet: [.chooseLauncher]
     case AppProblem.trashFailed, AppProblem.linkFailed: [.tryAgain, .showInFinder]
-    case nil, "drive.busy", "drive.needs-stop", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", "eject.still-used",
-      EngineError.unexpected:
+    case AppProblem.icloudPartial: [.tryAgain]
+    case nil, "drive.busy", "drive.needs-stop", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", "eject.still-used":
       [.tryAgain]
     default: []
     }
@@ -284,7 +327,7 @@ extension EngineMessage {
   public static func tone(for code: String?) -> ProblemTone {
     switch code {
     case "drive.busy", "drive.needs-stop", "drive.stopping", "move.under-way", "lock.abandoned", "check.no-installed-copy", "move.leftover", "move.not-listed-yet", "check.no-checksums", "eject.still-used",
-      "legacy.migrate-blocked", AppProblem.launcherNotSet, AppProblem.linkFailed:
+      "legacy.migrate-blocked", "rollback.already", AppProblem.launcherNotSet, AppProblem.icloudPartial, AppProblem.linkFailed:
       .attention
     default: .failure
     }

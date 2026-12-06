@@ -437,6 +437,15 @@ check "rollback refuses an app without a previous version" fails "$BIN" rollback
 check "an app without a previous version has its code" fails_with "rollback.none name=hello-world" "$BIN" rollback hello-world
 check "the refusal says no previous version is kept yet" \
   sh -c '"$0" rollback hello-world 2>&1 | grep -q "no previous version"' "$BIN"
+check "an unknown drive has its code" fails_with "drives.unknown id=nope" "$BIN" --drive nope list
+mkdir -p "$APPS_IN_DRIVE_HOME/drives/broken"
+printf 'provider=bogus\n' >"$APPS_IN_DRIVE_HOME/drives/broken/drive.conf"
+check "a drive with unusable settings has its code" fails_with "drive.settings-invalid id=broken" "$BIN" --drive broken list
+rm -rf "$APPS_IN_DRIVE_HOME/drives/broken"
+if [ "$BACKEND" = folder ]; then
+  check "freeing up space says what stays on the Mac when iCloud keeps some" \
+    sh -c 'APPS_IN_DRIVE_STEPS=1 "$0" evict hello-world --no-release 2>&1 | grep -qE "^@freed kb=[0-9]+ left=[1-9][0-9]*$"' "$BIN"
+fi
 if [ "$BACKEND" = folder ]; then
   check "set refuses a cache limit on a folder drive" fails "$BIN" set hello-world cache-limit 1G
   check "the refusal says the cache limit is for rclone drives" \
@@ -791,7 +800,9 @@ waits_for() {
 MNT=$("$BIN" mount hello-world)
 sleep 60 <"$MNT/Hello World.app/Contents/Resources/blob.bin" &
 holder=$!
-check "eject refuses while another app still uses the image" fails_with "eject.still-used name=hello-world" "$BIN" eject hello-world
+check "eject refuses while another app still uses the image" fails "$BIN" eject hello-world
+check "the refusal names the process that still uses the image" \
+  sh -c 'APPS_IN_DRIVE_STEPS=1 "$0" eject hello-world 2>&1 | grep -qE "^@error eject.still-used name=hello-world by=([^ ]*,)?sleep(,|$)"' "$BIN"
 APPS_IN_DRIVE_STEPS=1 "$BIN" eject hello-world --wait >"$WORK/eject-wait.log" 2>&1 &
 ejecting=$!
 check "eject --wait says which app it waits for" waits_for "@waiting app=sleep" "$WORK/eject-wait.log"
@@ -1028,6 +1039,9 @@ if [ "$BACKEND" = rclone ]; then
     fails_with "drive.needs-stop name=hello-world task=launch why=apps open=second" "$BIN" mount hello-world
   check "remove waits for the other apps open from the drive" \
     fails_with "drive.needs-stop name=hello-world task=remove why=apps open=second" "$BIN" remove hello-world
+  check "stop names the apps open from the drive" fails_with "drive.needs-stop task=stop why=apps open=second" "$BIN" stop
+  check "freeing up space waits for the other apps open from the drive" \
+    fails_with "drive.needs-stop name=hello-world task=evict why=apps open=second" "$BIN" evict hello-world
   "$BIN" eject second >/dev/null 2>&1
   MNT=$("$BIN" mount hello-world 2>"$WORK/follow.log")
   check "once the other app is closed, the app updated elsewhere mounts with the new content" sees_update "$MNT"
@@ -1156,6 +1170,7 @@ check "rollback after the second update restores the content before it" cmp "$WO
 v2_sums=$(cat "$SUMS")
 rm -f "$PREVIOUS/image/bands/$(ls "$PREVIOUS/image/bands" | head -n 1)"
 check "rollback refuses a previous version that misses a block" fails "$BIN" rollback hello-world
+check "an incomplete previous version has its code" fails_with "rollback.incomplete name=hello-world" "$BIN" rollback hello-world
 check "the refusal says the previous version is incomplete" \
   sh -c '"$0" rollback hello-world 2>&1 | grep -q incomplete' "$BIN"
 check "a refused incomplete rollback leaves the image as it was" test "$(cat "$SUMS")" = "$v2_sums"
@@ -1481,6 +1496,21 @@ unset APPS_IN_DRIVE_APP_FOLDERS
 
 if [ "$BACKEND" = rclone ]; then
   "$BIN" stop >/dev/null
+  NOMOUNT="$WORK/nomount"
+  mkdir -p "$NOMOUNT"
+  cat >"$NOMOUNT/rclone" <<EOF
+#!/bin/bash
+if [ "\$1" = nfsmount ]; then
+  while [ \$# -gt 0 ]; do [ "\$1" != --log-file ] || log=\$2; shift; done
+  echo "2026/12/06 10:00:00 ERROR : dial tcp: lookup bucket.example: no such host" >>"\$log"
+  exit 1
+fi
+exec "$(command -v rclone)" "\$@"
+EOF
+  chmod +x "$NOMOUNT/rclone"
+  check "a drive that does not mount has its code" fails_with "drive.unreachable" env PATH="$NOMOUNT:$PATH" "$BIN" list
+  check "a drive that does not mount shows the error rclone logged" \
+    sh -c 'PATH="$0:$PATH" "$1" list 2>&1 | grep -q "no such host"' "$NOMOUNT" "$BIN"
   check "an engine call that mounts the drive does not keep its output pipe open" \
     perl -e 'alarm 60; exec @ARGV' sh -c '"$0" list 2>&1 | cat >/dev/null' "$BIN"
 fi
