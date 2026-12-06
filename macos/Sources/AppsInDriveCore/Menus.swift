@@ -21,7 +21,8 @@ public struct AppMenuItem: Equatable, Sendable {
 
 public enum AppMenu {
   public static func sections(
-    for item: LibraryApp?, isBusy: Bool, moveBlocker: String?, otherDrive: OtherDrive = .none
+    for item: LibraryApp?, isBusy: Bool, moveBlocker: String?, otherDrive: OtherDrive = .none,
+    runsFromImage: Bool = false
   ) -> [[AppMenuItem]] {
     guard let item else {
       return [[AppMenuItem(.launch, String(localized: "Launch"), enabled: false), AppMenuItem(.showInfo, String(localized: "Show Info"), enabled: false)]]
@@ -53,7 +54,8 @@ public enum AppMenu {
     if app.hasPreviousVersion {
       checks.append(AppMenuItem(.rollback, String(localized: "Roll Back to Previous Version…"), enabled: free && !open))
     }
-    checks.append(AppMenuItem(.eject, String(localized: "Eject"), enabled: free && open))
+    let eject = runsFromImage ? String(localized: "Eject (\(app.displayName) Is Open)") : String(localized: "Eject")
+    checks.append(AppMenuItem(.eject, eject, enabled: free && open && !runsFromImage))
     checks.append(
       AppMenuItem(
         .freeUpSpace,
@@ -77,6 +79,10 @@ public enum AppMenu {
       ],
       checks, launcher, place,
     ]
+  }
+
+  public static func runsFromImage(bundlePaths: [String], mountPoint: String) -> Bool {
+    bundlePaths.contains { $0.hasPrefix(mountPoint + "/") }
   }
 }
 
@@ -142,9 +148,27 @@ public struct MenuBarTask: Equatable, Sendable {
   }
 }
 
-public struct MenuBarAlert: Equatable, Sendable {
+public struct MenuBarAlert: Hashable, Sendable {
   public let title: String
-  public let appName: String?
+  public let rowID: String?
+
+  public var driveName: String? {
+    guard let rowID, rowID.hasPrefix(Self.drivePrefix) else { return nil }
+    return String(rowID.dropFirst(Self.drivePrefix.count))
+  }
+
+  static let drivePrefix = "drive:"
+
+  static func problem(rowID: String, apps: [DriveApp]) -> MenuBarAlert {
+    let name: String
+    if rowID.hasPrefix(drivePrefix) {
+      let driveName = String(rowID.dropFirst(drivePrefix.count))
+      name = apps.first { $0.name == driveName }?.displayName ?? driveName
+    } else {
+      name = URL(fileURLWithPath: String(rowID.drop { $0 != ":" }.dropFirst())).deletingPathExtension().lastPathComponent
+    }
+    return MenuBarAlert(title: String(localized: "\(name) needs attention"), rowID: rowID)
+  }
 }
 
 public struct MenuBarMenu: Equatable, Sendable {
@@ -170,7 +194,7 @@ public struct MenuBarMenu: Equatable, Sendable {
 
   public static func make(
     apps: [DriveApp], tasks: [MenuBarTask], unseenFailure: FinishedTask?, hasNoDrive: Bool, isUnreachable: Bool,
-    unreachableDrives: Set<String> = []
+    unreachableDrives: Set<String> = [], problemRows: [String] = []
   ) -> MenuBarMenu {
     let byName = { (a: DriveApp, b: DriveApp) in
       a.displayName.localizedStandardCompare(b.displayName) == .orderedAscending
@@ -187,10 +211,15 @@ public struct MenuBarMenu: Equatable, Sendable {
       default: byName(a, b)
       }
     }
-    var attention = unseenFailure.map { [MenuBarAlert(title: $0.title, appName: nil)] } ?? []
+    var attention = unseenFailure.map { task in
+      [MenuBarAlert(title: task.title, rowID: task.appID.map { MenuBarAlert.drivePrefix + $0 })]
+    } ?? []
     attention += apps.sorted(by: byName).compactMap { app in
-      AppAttention.title(for: app).map { MenuBarAlert(title: $0, appName: app.name) }
+      AppAttention.title(for: app).map { MenuBarAlert(title: $0, rowID: MenuBarAlert.drivePrefix + app.name) }
     }
+    let listed = Set(attention.compactMap(\.rowID))
+    attention += Set(problemRows).subtracting(listed).map { MenuBarAlert.problem(rowID: $0, apps: apps) }
+      .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     let state: State =
       hasNoDrive ? .noDrive : isUnreachable ? .unreachable : apps.isEmpty ? .noApps : .apps
     let icon: Icon = !attention.isEmpty || isUnreachable ? .attention : inUse.isEmpty ? .idle : .inUse

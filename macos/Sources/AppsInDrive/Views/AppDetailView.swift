@@ -489,7 +489,7 @@ struct AppDetailView: View {
     switch question {
     case .freeUp: String(localized: "Free up \(Bytes.text(kb: app.localKB)) from \(app.displayName)?")
     case .keepChanges: String(localized: "Put the changes made on this Mac on the drive?")
-    case .update: String(localized: "Update \(app.displayName) on the drive?")
+    case .update: UpdateConfirmation.title(app: app.displayName)
     case .rollback: String(localized: "Roll \(app.displayName) back to its previous version?")
     case .remove: String(localized: "Remove \(app.displayName) from the drive?")
     case .fullCheck: String(localized: "Check the whole image of \(app.displayName)?")
@@ -512,18 +512,8 @@ struct AppDetailView: View {
     case .keepChanges:
       return String(localized: "Every Mac gets the \(changes ?? "") of files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it. Other Macs download the app again at their next launch.")
     case .update:
-      return sentences(
-        app.launcher.map { String(localized: "\(app.displayName) opens with \(appName($0)) so it can update itself.") }
-          ?? String(localized: "\(app.displayName) opens so it can update itself."),
-        String(
-          localized:
-            "What it writes goes into its image on \(driveLabel). Quit it once the update is done. The version on the drive now is kept, so Roll back returns to it."
-        ),
-        changes.map {
-          String(
-            localized:
-              "The \($0) of changes made on this Mac are dropped first: if they are an update, put them on the drive instead.")
-        })
+      return UpdateConfirmation.message(
+        app: app.displayName, launcher: app.launcher.map(appName), drive: driveLabel, changesKB: app.shadowKB)
     case .rollback:
       return String(localized: "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped, and the parts kept here leave the cache.")
     case .remove:

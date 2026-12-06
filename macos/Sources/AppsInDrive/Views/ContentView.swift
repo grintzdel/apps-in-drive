@@ -109,10 +109,17 @@ struct ContentView: View {
           .padding(.horizontal, Spacing.xl)
           .padding(.top, Spacing.m)
         }
-        if let notice = drive.notice {
-          Banner(.done, message: notice, onClose: { drive.notice = nil })
-            .padding(.horizontal, Spacing.xl)
-            .padding(.top, Spacing.m)
+        if let notice = drive.shownNotice {
+          Banner(notice.checked ? .checked : .done, message: notice.text, onClose: { drive.notice = nil }) {
+            if let item = uninstallable(notice) {
+              Button("Uninstall from this Mac…") {
+                drive.notice = nil
+                AppActions(drive: drive, macApps: macApps, nav: nav).perform(.uninstall, on: item)
+              }
+            }
+          }
+          .padding(.horizontal, Spacing.xl)
+          .padding(.top, Spacing.m)
         }
         detail
       }
@@ -169,7 +176,7 @@ struct ContentView: View {
         onConfirm: { keepLink in
           nav.uninstalling = nil
           Task {
-            if await drive.uninstall(item.app, copy: item.copy, sizeBytes: macApps.sizes[item.app.url], keepLink: keepLink) {
+            await drive.uninstall(item.app, copy: item.copy, sizeBytes: macApps.sizes[item.app.url], keepLink: keepLink) {
               macApps.forget(item.app)
               await drive.refresh()
             }
@@ -183,9 +190,15 @@ struct ContentView: View {
       switch confirmation {
       case .rollback(let app): Button("Roll back", role: .destructive) { drive.rollback(app) }
       case .keepChanges(let app): Button("Put them on the drive") { drive.keepChanges(app) }
+      case .update(let app): Button("Start the update") { drive.update(app) }
       }
     } message: { confirmation in
       switch confirmation {
+      case .update(let app):
+        Text(
+          UpdateConfirmation.message(
+            app: app.displayName, launcher: app.launcher.map(appName),
+            drive: drive.driveName(of: app) ?? drive.settings.provider.label, changesKB: app.shadowKB))
       case .rollback(let app):
         Text(
           "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped."
@@ -208,7 +221,15 @@ struct ContentView: View {
     switch nav.confirming {
     case .rollback(let app)?: String(localized: "Roll \(app.displayName) back to its previous version?")
     case .keepChanges(let app)?: String(localized: "Put the changes \(app.displayName) made on this Mac on the drive?")
+    case .update(let app)?: UpdateConfirmation.title(app: app.displayName)
     case nil: ""
+    }
+  }
+
+  private func uninstallable(_ notice: Notice) -> LibraryApp? {
+    guard let name = notice.uninstall else { return nil }
+    return AppActions(drive: drive, macApps: macApps, nav: nav).items.first {
+      $0.drive?.name == name && $0.installed != nil
     }
   }
 

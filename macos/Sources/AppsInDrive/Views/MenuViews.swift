@@ -201,7 +201,7 @@ extension DriveStore {
       apps: apps, tasks: tasks,
       unseenFailure: log.hasUnseenFailure ? log.finished.first { $0.outcome == .failed } : nil,
       hasNoDrive: hasNoDrive, isUnreachable: hasLoaded && isConfigured && !listLoaded,
-      unreachableDrives: Set(unreachable.keys))
+      unreachableDrives: Set(unreachable.keys), problemRows: Array(rowProblems.keys))
   }
 }
 
@@ -239,8 +239,8 @@ struct MenuBarContent: View {
         Text("Apps not on this Mac cannot open")
       }
       .disabled(true)
-      Button("Try Again") { Task { await drive.refresh() } }
-      Button("Drive Settings…") { open { nav.show(.settings) } }
+      Button("Try Again") { Task { await drive.refresh() } }.keyboardShortcut("r")
+      Button("Drive Settings…") { open { nav.show(.settings) } }.keyboardShortcut(",")
     case .noApps:
       Text("No app on the drive")
       Button("Move an App to the Drive…") { open { nav.show(.library) } }
@@ -261,13 +261,13 @@ struct MenuBarContent: View {
     }
     if !menu.attention.isEmpty {
       Section("Needs Attention") {
-        ForEach(menu.attention, id: \.title) { alert in
+        ForEach(menu.attention, id: \.self) { alert in
           Button {
             open {
-              if let name = alert.appName {
+              if let rowID = alert.rowID {
                 nav.show(.library)
-                nav.selection = "drive:\(name)"
-                nav.detail = name
+                nav.selection = rowID
+                nav.detail = alert.driveName
               } else {
                 drive.showsActivity = true
               }

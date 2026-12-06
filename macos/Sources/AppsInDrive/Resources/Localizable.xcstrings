@@ -161,18 +161,12 @@
         }
       }
     },
-    "%@ could not be moved to the Trash: %@" : {
+    "%@ could not be moved to the Trash, so it is still installed. Quit it if it is open and try again, or move it to the Trash in Finder." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ could not be moved to the Trash: %2$@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de placer %1$@ dans la Corbeille : %2$@"
+            "value" : "Impossible de placer %@ dans la Corbeille : elle est toujours installée. Quittez-la si elle est ouverte et réessayez, ou placez-la dans la Corbeille depuis le Finder."
           }
         }
       }
@@ -477,6 +471,16 @@
         }
       }
     },
+    "%@ is checked: every part of its image on the drive matches." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est vérifiée : chaque partie de son image sur le disque correspond."
+          }
+        }
+      }
+    },
     "%@ is ejected" : {
       "localizations" : {
         "fr" : {
@@ -487,18 +491,18 @@
         }
       }
     },
-    "%@ is in the Trash, but the link could not be created: %@" : {
+    "%@ is in the Trash, but no link to it could be left in %@. %@ still opens from Apps in Drive." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ is in the Trash, but the link could not be created: %2$@"
+            "value" : "%1$@ is in the Trash, but no link to it could be left in %2$@. %3$@ still opens from Apps in Drive."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ est dans la Corbeille, mais le lien n’a pas pu être créé : %2$@"
+            "value" : "%1$@ est dans la Corbeille, mais aucun lien vers elle n’a pu être laissé dans %2$@. %3$@ s’ouvre toujours depuis Apps in Drive."
           }
         }
       }
@@ -569,18 +573,34 @@
         }
       }
     },
-    "%@ is on %@ and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"." : {
+    "%@ is on %@ and its image is checked. Uninstall it from this Mac to free %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ is on %2$@ and its image has been checked. You can uninstall it from the Mac in \"On this Mac\"."
+            "value" : "%1$@ is on %2$@ and its image is checked. Uninstall it from this Mac to free %3$@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ est sur %2$@ et son image a été vérifiée. Vous pouvez la désinstaller du Mac dans « Sur ce Mac »."
+            "value" : "%1$@ est sur %2$@ et son image est vérifiée. Désinstallez-la de ce Mac pour libérer %3$@."
+          }
+        }
+      }
+    },
+    "%@ is on %@ and its image is checked. Uninstall it from this Mac to free its space." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is on %2$@ and its image is checked. Uninstall it from this Mac to free its space."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est sur %2$@ et son image est vérifiée. Désinstallez-la de ce Mac pour libérer sa place."
           }
         }
       }
@@ -613,6 +633,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ est sur %2$@. Ce dont elle a besoin sur ce Mac sera téléchargé à nouveau au prochain lancement."
+          }
+        }
+      }
+    },
+    "%@ is on the drive and checked, but %@ could not be set to open it. Choose the app that opens it again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is on the drive and checked, but %2$@ could not be set to open it. Choose the app that opens it again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est sur le disque et vérifiée, mais %2$@ n’a pas pu être choisie pour l’ouvrir. Choisissez à nouveau l’app qui l’ouvre."
+          }
+        }
+      }
+    },
+    "%@ is on the drive and checked, but %@, chosen to open it, was not found. Choose the app that opens it again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is on the drive and checked, but %2$@, chosen to open it, was not found. Choose the app that opens it again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est sur le disque et vérifiée, mais %2$@, choisie pour l’ouvrir, est introuvable. Choisissez à nouveau l’app qui l’ouvre."
           }
         }
       }
@@ -891,6 +943,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ part sur le disque"
+          }
+        }
+      }
+    },
+    "%@ needs attention" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ : attention requise"
           }
         }
       }
@@ -1453,26 +1515,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ : %2$@, %3$@, %4$@ utilisés, %5$@ sur ce Mac, %6$@"
-          }
-        }
-      }
-    },
-    "%@: image checked." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ : image vérifiée."
-          }
-        }
-      }
-    },
-    "%@: its changes are on the drive." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ : ses modifications sont sur le disque."
           }
         }
       }
@@ -3727,6 +3769,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Éjecter"
+          }
+        }
+      }
+    },
+    "Eject (%@ Is Open)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éjecter (%@ est ouverte)"
           }
         }
       }
@@ -8079,6 +8131,16 @@
         }
       }
     },
+    "The changes %@ made on this Mac are on the drive, for every Mac. Roll back returns to the version before." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications faites par %@ sur ce Mac sont sur le disque, pour chaque Mac. Revenir en arrière ramène à la version d’avant."
+          }
+        }
+      }
+    },
     "The changes of %@ are on the drive" : {
       "localizations" : {
         "fr" : {
@@ -8265,6 +8327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le dossier %@ existe"
+          }
+        }
+      }
+    },
+    "The full check of %@ passed. Later checks will be quick." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vérification complète de %@ a réussi. Les prochaines vérifications seront rapides."
           }
         }
       }
@@ -8848,6 +8920,16 @@
       }
     },
     "Uninstall from This Mac…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désinstaller de ce Mac…"
+          }
+        }
+      }
+    },
+    "Uninstall from this Mac…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {

@@ -137,9 +137,53 @@ import Testing
       == "An earlier move of GoLand did not finish and left \(Bytes.text(6_200_000_000)) of temporary files on this Mac. Remove them to move it again.")
   }
 
+  @Test func aCopyThatStoppedOffersToRemoveItAndMoveAgain() {
+    for code in ["move.copy-failed", "move.copy-different", "move.copy-signature"] {
+      #expect(EngineMessage.actions(for: code) == [.removeAndMove], "\(code)")
+      #expect(EngineMessage.retryRemovesLeftover(code), "\(code)")
+    }
+    #expect(EngineMessage.retryRemovesLeftover("move.leftover"))
+    #expect(!EngineMessage.retryRemovesLeftover("move.upload-interrupted"))
+    #expect(!EngineMessage.retryRemovesLeftover(nil))
+  }
+
+  @Test func anImageStillInUseOffersToTryAgain() {
+    #expect(EngineMessage.actions(for: "eject.still-used") == [.tryAgain])
+  }
+
+  @Test func aLauncherNotSetAfterAMoveOffersToChooseIt() {
+    #expect(EngineMessage.actions(for: AppProblem.launcherNotSet) == [.chooseLauncher])
+    #expect(ProblemAction.chooseLauncher.title == "Choose…")
+  }
+
+  @Test func anUninstallThatFailedOffersToTryAgainAndShowTheApp() {
+    for code in [AppProblem.trashFailed, AppProblem.linkFailed] {
+      #expect(EngineMessage.actions(for: code) == [.tryAgain, .showInFinder], "\(code)")
+    }
+    #expect(ProblemAction.showInFinder.title == "Show in Finder")
+  }
+
   @Test func eachActionHasATitle() {
     #expect(ProblemAction.tryAgain.title == "Try again")
     #expect(ProblemAction.copyInstallCommand.title == "Copy the install command")
+  }
+}
+
+@Suite struct ProblemToneTests {
+  @Test func whatWillPassOrNeedsAStepIsAWarning() {
+    for code in [
+      "drive.busy", "drive.stopping", "move.leftover", "move.not-listed-yet", "check.no-checksums", "eject.still-used",
+      "legacy.migrate-blocked", AppProblem.launcherNotSet, AppProblem.linkFailed,
+    ] {
+      #expect(EngineMessage.tone(for: code) == .attention, "\(code)")
+    }
+  }
+
+  @Test func whatFailedIsAnError() {
+    for code in ["drive.unreachable", "move.copy-failed", "check.failed", AppProblem.trashFailed, EngineError.unexpected] {
+      #expect(EngineMessage.tone(for: code) == .failure, "\(code)")
+    }
+    #expect(EngineMessage.tone(for: nil) == .failure)
   }
 }
 
