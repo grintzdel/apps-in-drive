@@ -201,7 +201,8 @@ extension DriveStore {
       apps: apps, tasks: tasks,
       unseenFailure: log.hasUnseenFailure ? log.finished.first { $0.outcome == .failed } : nil,
       hasNoDrive: hasNoDrive, isUnreachable: hasLoaded && isConfigured && !listLoaded,
-      unreachableDrives: Set(unreachable.keys), problemRows: Array(rowProblems.keys))
+      unreachableDrives: Set(unreachable.keys), problemRows: Array(rowProblems.keys),
+      needsYou: needsYou.sorted { $0.key < $1.key }.map { MenuBarAlert(title: $0.value, rowID: MenuBarAlert.drivePrefix + $0.key) })
   }
 }
 

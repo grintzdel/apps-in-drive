@@ -134,7 +134,14 @@ public struct MenuBarTask: Equatable, Sendable {
     let subtitle = download.flatMap { download -> String? in
       guard download.totalBytes > 0 else { return nil }
       let left = TimeLeft.text(seconds: download.secondsLeft)
-      return String(localized: "\(Bytes.text(download.doneBytes)) of \(Bytes.text(download.totalBytes)) · \(left)")
+      guard LaunchActivity.isFirstLaunch(label) else {
+        return String(localized: "\(Bytes.text(download.doneBytes)) of \(Bytes.text(download.totalBytes)) · \(left)")
+      }
+      if download.doneBytes >= download.totalBytes {
+        return String(localized: "Step 2 of 2 · macOS checks the app and opens it")
+      }
+      let percent = Int((download.fraction ?? 0) * 100)
+      return String(localized: "Step 1 of 2 · \(percent)% · \(left)")
     }
     return MenuBarTask(
       key: key, title: LaunchActivity.title(app: app, label: label), subtitle: subtitle, fraction: download?.fraction,
@@ -152,12 +159,17 @@ public struct MenuBarAlert: Hashable, Sendable {
   public let title: String
   public let rowID: String?
 
+  public init(title: String, rowID: String?) {
+    self.title = title
+    self.rowID = rowID
+  }
+
   public var driveName: String? {
     guard let rowID, rowID.hasPrefix(Self.drivePrefix) else { return nil }
     return String(rowID.dropFirst(Self.drivePrefix.count))
   }
 
-  static let drivePrefix = "drive:"
+  public static let drivePrefix = "drive:"
 
   static func problem(rowID: String, apps: [DriveApp]) -> MenuBarAlert {
     let name: String
@@ -194,7 +206,7 @@ public struct MenuBarMenu: Equatable, Sendable {
 
   public static func make(
     apps: [DriveApp], tasks: [MenuBarTask], unseenFailure: FinishedTask?, hasNoDrive: Bool, isUnreachable: Bool,
-    unreachableDrives: Set<String> = [], problemRows: [String] = []
+    unreachableDrives: Set<String> = [], problemRows: [String] = [], needsYou: [MenuBarAlert] = []
   ) -> MenuBarMenu {
     let byName = { (a: DriveApp, b: DriveApp) in
       a.displayName.localizedStandardCompare(b.displayName) == .orderedAscending
@@ -211,7 +223,8 @@ public struct MenuBarMenu: Equatable, Sendable {
       default: byName(a, b)
       }
     }
-    var attention = unseenFailure.map { task in
+    var attention = needsYou
+    attention += unseenFailure.map { task in
       [MenuBarAlert(title: task.title, rowID: task.appID.map { MenuBarAlert.drivePrefix + $0 })]
     } ?? []
     attention += apps.sorted(by: byName).compactMap { app in

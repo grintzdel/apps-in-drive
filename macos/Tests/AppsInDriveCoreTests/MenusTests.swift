@@ -194,6 +194,16 @@ func installedApp(_ name: String) -> InstalledApp {
     #expect(menu.allApps.count == 10)
   }
 
+  @Test func aTaskThatNeedsYouComesFirstInNeedsAttention() {
+    let failure = FinishedTask(
+      appName: "Xcode", title: "Moving Xcode stopped", text: "", outcome: .failed, endedAt: now, seconds: 60)
+    let menu = MenuBarMenu.make(
+      apps: [menuApp("League of Legends")], tasks: [], unseenFailure: failure, hasNoDrive: false, isUnreachable: false,
+      needsYou: [MenuBarAlert(title: "Quit Riot Client so League of Legends can finish", rowID: "drive:league-of-legends")])
+    #expect(menu.attention.map(\.title) == ["Quit Riot Client so League of Legends can finish", "Moving Xcode stopped"])
+    #expect(menu.icon == .attention)
+  }
+
   @Test func appsOpenFromTheDriveAreInUseNotInLaunch() {
     let menu = make([menuApp("League of Legends", mounted: true), menuApp("GoLand")])
     #expect(menu.inUse.map(\.displayName) == ["League of Legends"])
@@ -270,8 +280,22 @@ func installedApp(_ name: String) -> InstalledApp {
     download.record(done: 1_900_000_000, total: 12_800_000_000, at: start.addingTimeInterval(60))
     let task = MenuBarTask.opening(key: "goland", app: "GoLand", label: "First launch on this Mac", download: download)
     #expect(task.title == "First launch of GoLand")
-    #expect(task.subtitle?.hasPrefix("\(Bytes.text(1_900_000_000)) of \(Bytes.text(12_800_000_000)) · ") == true)
+    #expect(task.subtitle?.hasPrefix("Step 1 of 2 · 14% · ") == true)
     #expect(task.fraction == download.fraction)
+  }
+
+  @Test func aFirstLaunchSaysWhenMacOSChecksTheApp() {
+    var download = DownloadProgress()
+    download.record(done: 1000, total: 1000)
+    let task = MenuBarTask.opening(key: "goland", app: "GoLand", label: "First launch on this Mac", download: download)
+    #expect(task.subtitle == "Step 2 of 2 · macOS checks the app and opens it")
+  }
+
+  @Test func anotherLaunchGivesItsSizesAndTimeLeft() {
+    var download = DownloadProgress()
+    download.record(done: 100_000_000, total: 300_000_000)
+    let task = MenuBarTask.opening(key: "goland", app: "GoLand", label: "Prefetching startup bands", download: download)
+    #expect(task.subtitle?.hasPrefix("\(Bytes.text(100_000_000)) of \(Bytes.text(300_000_000)) · ") == true)
   }
 
   @Test func describesOtherTasksByTheirLabel() {

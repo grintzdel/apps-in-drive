@@ -58,6 +58,9 @@ final class DriveStore {
     didSet {
       updateSleepGuard()
       scheduleNextTransfer()
+      if needsYou.keys.contains(where: { activities[$0] == nil }) {
+        needsYou = needsYou.filter { activities[$0.key] != nil }
+      }
       if transferPauses.keys.contains(where: { activities[$0] == nil }) {
         transferPauses = transferPauses.filter { activities[$0.key] != nil }
       }
@@ -87,6 +90,8 @@ final class DriveStore {
   private(set) var keepsMacAwake = false
   private(set) var retries: [UUID: @MainActor () async -> Void] = [:]
   private var pauseNotified: Set<String> = []
+  private(set) var needsYou: [String: String] = [:]
+  private var stoppedBackgrounds: Set<String> = []
   var activityFocus: UUID?
   private(set) var windowRequests = 0
 
@@ -269,12 +274,20 @@ final class DriveStore {
   func launch(_ app: DriveApp, launcherIsOpen: Bool = false) {
     guard activities[app.name] == nil else { return }
     pausedLaunches[app.name] = nil
+    stoppedBackgrounds.remove(app.name)
     start(app.name, .opening(isOpen: false, download: nil, label: nil))
     launchTasks[app.name] = Task {
       var download = DownloadProgress()
       var background = DownloadProgress()
       var label: String?
       var opened = false
+      var started = false
+      let ready = {
+        started = true
+        let end = LaunchActivity.finished(app: app.displayName, label: label, bytes: download.totalBytes)
+        self.finish(app.name, app: app.displayName, appID: app.name, title: end.title, text: end.text, outcome: .done,
+          recorded: download.totalBytes > 0, offersShow: false)
+      }
       do {
         for try await line in engine.lines(["run", app.name, launcherIsOpen ? "--attach" : "--wait"]) {
           if notePause(line, key: app.name) {
@@ -286,9 +299,8 @@ final class DriveStore {
           }
           if line == "@open" {
             opened = true
-            let end = LaunchActivity.finished(app: app.displayName, label: label, bytes: download.totalBytes)
-            finish(app.name, app: app.displayName, appID: app.name, title: end.title, text: end.text, outcome: .done,
-              recorded: download.totalBytes > 0, offersShow: false)
+          } else if line == "@started" {
+            ready()
             activities[app.name] = .opening(isOpen: true, download: nil, label: nil)
           } else if let waiting = WaitingForApp(line: line) {
             startedAt[app.name] = startedAt[app.name] ?? Date()
@@ -299,7 +311,7 @@ final class DriveStore {
             finish(app.name, app: app.displayName, appID: app.name, title: BackgroundDownload.stoppedTitle(app: app.displayName),
               text: BackgroundDownload.stopped(app: app.displayName, code: code), outcome: .failed, details: code, quiet: true)
             activities[app.name] = .opening(isOpen: true, download: nil, label: nil)
-          } else if opened, background.read(line, tag: BackgroundDownload.tag) {
+          } else if started, !stoppedBackgrounds.contains(app.name), background.read(line, tag: BackgroundDownload.tag) {
             activities[app.name] = .opening(isOpen: true, download: background, label: nil)
           } else if let found = DownloadProgress.label(in: line) {
             label = found
@@ -307,6 +319,7 @@ final class DriveStore {
             activities[app.name] = .opening(isOpen: false, download: download, label: label)
           }
         }
+        if opened && !started { ready() }
       } catch where stopRequests[app.name] == nil {
         let retry: (@MainActor () async -> Void)? = opened ? nil : { self.launch(app, launcherIsOpen: launcherIsOpen) }
         report(error, app: app, retry: retry)
@@ -357,6 +370,29 @@ final class DriveStore {
     guard canStopWork(name), let task = workTasks[name] else { return }
     stopRequests[name] = false
     task.cancel()
+  }
+
+  func stopBackground(_ name: String) {
+    guard case .opening(true, let download, _)? = activities[name], BackgroundDownload.isRunning(download) else { return }
+    stoppedBackgrounds.insert(name)
+    transferPauses[name] = nil
+    activities[name] = .opening(isOpen: true, download: nil, label: nil)
+    Task { _ = try? await engine.output(["stop-background", name]) }
+  }
+
+  var runningTransferTitle: String? {
+    activities.keys.sorted().lazy.compactMap { key in
+      self.transferKeyRunning(key) ? self.taskTitle(key)?.title : nil
+    }.first
+  }
+
+  private func transferKeyRunning(_ key: String) -> Bool {
+    switch activities[key] {
+    case .moving?, .relocating?: true
+    case .opening(false, let download, _)?: BackgroundDownload.isRunning(download)
+    case .working?: transferWork.contains(key)
+    default: false
+    }
   }
 
   func canStopLaunch(_ name: String) -> Bool {
@@ -1048,6 +1084,7 @@ final class DriveStore {
   private func wait(for waiting: WaitingForApp, key: String, app: String) {
     activities[key] = .working(label: waiting.label, detail: waiting.detail(app: app))
     let note = waiting.notification(app: app)
+    needsYou[key] = note.title
     AccessibilityNotification.Announcement("\(note.title). \(note.body)").post()
     if !Notifier.appIsInFront {
       notifier.post(id: key, title: note.title, body: note.body, thread: app, category: NotificationActions.needsYou, sound: true)

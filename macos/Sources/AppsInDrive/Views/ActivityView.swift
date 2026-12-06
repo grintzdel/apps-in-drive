@@ -9,6 +9,7 @@ struct RunningTask: Identifiable {
   let startedAt: Date
   var paused = false
   var pause: TransferPause?
+  var needsYou: String?
 
   var inBackground: Bool {
     if case .opening(true, _, _) = activity { return true }
@@ -46,7 +47,7 @@ struct RunningTask: Identifiable {
       }
       return RunningTask(
         id: key, appName: name, activity: activity, startedAt: store.startedAt[key] ?? .distantPast,
-        pause: store.transferPauses[key])
+        pause: store.transferPauses[key], needsYou: store.needsYou[key])
     }
     let paused = store.pausedLaunches.map { key, launch in
       RunningTask(
@@ -162,26 +163,28 @@ struct ActivityView: View {
           .font(.callout).foregroundStyle(Palette.inkMuted).multilineTextAlignment(.center)
           .frame(maxWidth: .infinity).padding(.vertical, Spacing.xl)
       }
-      if !running.isEmpty {
+      let waitingForYou = running.filter { $0.needsYou != nil }
+      if !waitingForYou.isEmpty {
+        section(String(localized: "Needs you")) {
+          ForEach(waitingForYou) { task in card(task) }
+        }
+      }
+      let inProgress = running.filter { $0.needsYou == nil }
+      if !inProgress.isEmpty {
         section(String(localized: "In progress")) {
           if store.keepsMacAwake {
             Label(KeepAwake.note, systemImage: "powerplug")
               .font(.callout).foregroundStyle(Palette.inkMuted)
           }
-          ForEach(running) { task in
-            RunningCard(
-              task: task, canStop: store.canStopLaunch(task.id), canStopWork: store.canStopWork(task.id),
-              onPause: { store.stopLaunch(task.id, pause: true) },
-              onStopWork: { store.stopWork(task.id) },
-              onStop: { task.paused ? store.stopPausedLaunch(task.id) : store.stopLaunch(task.id, pause: false) },
-              onResume: { store.resumeLaunch(task.id) })
-          }
+          ForEach(inProgress) { task in card(task) }
         }
       }
       if !store.waitingTransfers.isEmpty {
         section(String(localized: "Waiting")) {
           ForEach(store.waitingTransfers, id: \.key) { item in
-            WaitingCard(title: item.title) { store.removeWaiting(item.key) }
+            WaitingCard(title: item.title, text: TransferQueue.waitingText(after: store.runningTransferTitle)) {
+              store.removeWaiting(item.key)
+            }
           }
         }
       }
@@ -207,6 +210,16 @@ struct ActivityView: View {
     .padding(Spacing.l)
   }
 
+  private func card(_ task: RunningTask) -> some View {
+    RunningCard(
+      task: task, canStop: store.canStopLaunch(task.id), canStopWork: store.canStopWork(task.id),
+      onPause: { store.stopLaunch(task.id, pause: true) },
+      onStopWork: { store.stopWork(task.id) },
+      onStop: { task.paused ? store.stopPausedLaunch(task.id) : store.stopLaunch(task.id, pause: false) },
+      onResume: { store.resumeLaunch(task.id) },
+      onStopBackground: { store.stopBackground(task.id) })
+  }
+
   private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
     VStack(alignment: .leading, spacing: Spacing.s) {
       Text(title).font(.caption.weight(.semibold)).foregroundStyle(Palette.inkMuted)
@@ -217,13 +230,14 @@ struct ActivityView: View {
 
 struct WaitingCard: View {
   let title: String
+  let text: String
   let onRemove: () -> Void
 
   var body: some View {
     HStack(alignment: .firstTextBaseline) {
       VStack(alignment: .leading, spacing: Spacing.xxs) {
         Text(title).font(.headline)
-        Text(TransferQueue.waitingText).font(.callout).foregroundStyle(Palette.inkMuted)
+        Text(text).font(.callout).foregroundStyle(Palette.inkMuted)
           .fixedSize(horizontal: false, vertical: true)
       }
       Spacer()
@@ -247,6 +261,7 @@ struct RunningCard: View {
   var onStopWork: () -> Void = {}
   var onStop: () -> Void = {}
   var onResume: () -> Void = {}
+  var onStopBackground: () -> Void = {}
   @State private var confirmsStop = false
 
   var body: some View {
@@ -299,7 +314,14 @@ struct RunningCard: View {
   }
 
   @ViewBuilder private func background(_ download: DownloadProgress) -> some View {
-    Text(BackgroundDownload.title(app: task.appName)).font(.headline)
+    HStack(alignment: .firstTextBaseline) {
+      Text(BackgroundDownload.title(app: task.appName)).font(.headline)
+      Spacer()
+      Button(action: onStopBackground) { Image(systemName: "stop.fill") }
+        .buttonStyle(.borderless).controlSize(.small)
+        .help(String(localized: "Stop: the rest downloads when the app reads it"))
+        .accessibilityLabel(String(localized: "Stop downloading what \(task.appName) reads later"))
+    }
     Text(BackgroundDownload.explanation(app: task.appName))
       .font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
     if let fraction = download.fraction {
