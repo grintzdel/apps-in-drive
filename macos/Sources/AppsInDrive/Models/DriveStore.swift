@@ -239,7 +239,10 @@ final class DriveStore {
         unreachable = unreachable.filter { entry in newDrives.contains { $0.id == entry.key } }
       }
       let newSummary = Porcelain.drive(try await engine.output(["drive", "--porcelain"]))
-      if ticket == list.ticket { summary = newSummary }
+      if ticket == list.ticket {
+        summary = newSummary
+        if newSummary?.migrationPending == true, problem == nil { report(Self.migrationBlocked, app: nil, retry: finishMigration) }
+      }
       let engine = engine
       await withTaskGroup(of: Listing.self) { group in
         for drive in newDrives {
@@ -1337,6 +1340,18 @@ final class DriveStore {
       text: describe(error, app: app?.displayName), code: engineError?.code, app: app?.name,
       details: engineError?.details, retry: retry)
     if let app { rowProblems[Self.rowID(drive: app.name)] = found } else { problem = found }
+  }
+
+  private static let migrationBlocked = EngineError(message: "", code: "legacy.migrate-blocked")
+
+  private func finishMigration() async {
+    do {
+      _ = try await engine.output(["migrate"])
+      if problem?.code == Self.migrationBlocked.code { problem = nil }
+    } catch {
+      report(error, app: nil, retry: finishMigration)
+    }
+    await refresh()
   }
 
   static func rowID(drive name: String) -> String { "drive:\(name)" }

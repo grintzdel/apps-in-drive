@@ -105,7 +105,7 @@ public enum EngineMessage {
     case "drive.settings-invalid":
       String(localized: "The settings of this drive cannot be used. Fix them in Settings, then try again.")
     case "legacy.migrate-blocked":
-      String(localized: "Apps in Drive needs to finish moving its files from an older version. Quit the apps open from the drive, then try again.")
+      String(localized: "Apps in Drive needs to finish moving its files from an older version. Quit the apps open from the drive, then choose Finish.")
     case "drives.main":
       String(localized: "The main drive cannot be removed. To keep the apps somewhere else, change its storage in Settings.")
     case "drives.unknown":
@@ -277,7 +277,7 @@ extension EngineMessage {
 public enum ProblemAction: Hashable, Sendable {
   case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand, removeAndMove, chooseLauncher
   case showInFinder, chooseInstalledCopy, removeLock, copyDetails
-  case openDirectly, removeAndMoveAgain, removeCopied, checkNow, checkAgain, moveToDriveAgain
+  case openDirectly, removeAndMoveAgain, removeCopied, checkNow, checkAgain, moveToDriveAgain, finishMigration
 
   public static let installCommand = "brew install rclone"
 
@@ -301,6 +301,7 @@ public enum ProblemAction: Hashable, Sendable {
     case .checkNow: String(localized: "Check now")
     case .checkAgain: String(localized: "Check again")
     case .moveToDriveAgain: String(localized: "Move to drive again")
+    case .finishMigration: String(localized: "Finish")
     }
   }
 }
@@ -343,6 +344,7 @@ extension EngineMessage {
     case "check.copy-unreadable": [.chooseInstalledCopy, .tryAgain]
     case "launch.gone", "move.source-gone": [.refreshList]
     case "setup.rclone-missing": [.copyInstallCommand, .tryAgain]
+    case "legacy.migrate-blocked": [.finishMigration]
     case let code? where leftoverCodes.contains(code): [.removeAndMove]
     case AppProblem.launcherNotSet: [.chooseLauncher]
     case AppProblem.trashFailed, AppProblem.linkFailed: [.tryAgain, .showInFinder]

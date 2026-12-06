@@ -97,16 +97,21 @@ public struct DriveSummary: Equatable, Sendable {
   public let cacheMax: String
   public let freeKB: Int64
   public let storage: String?
+  public let migrationPending: Bool
 
   public var hasDrive: Bool { kind != "none" }
 
-  public init(kind: String, remote: String, cacheKB: Int64, cacheMax: String, freeKB: Int64, storage: String? = nil) {
+  public init(
+    kind: String, remote: String, cacheKB: Int64, cacheMax: String, freeKB: Int64, storage: String? = nil,
+    migrationPending: Bool = false
+  ) {
     self.kind = kind
     self.remote = remote
     self.cacheKB = cacheKB
     self.cacheMax = cacheMax
     self.freeKB = freeKB
     self.storage = storage
+    self.migrationPending = migrationPending
   }
 }
 
@@ -145,7 +150,7 @@ public enum Porcelain {
     guard f.count >= 5 else { return nil }
     return DriveSummary(
       kind: f[0], remote: f[1], cacheKB: Int64(f[2]) ?? 0, cacheMax: f[3], freeKB: Int64(f[4]) ?? 0,
-      storage: f.count > 5 ? nonEmpty(f[5]) : nil)
+      storage: f.count > 5 ? nonEmpty(f[5]) : nil, migrationPending: f.count > 6 && f[6] == "legacy")
   }
 
   private static func fields(_ line: Substring) -> [String] {

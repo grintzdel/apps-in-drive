@@ -3215,12 +3215,12 @@
         }
       }
     },
-    "Apps in Drive needs to finish moving its files from an older version. Quit the apps open from the drive, then try again." : {
+    "Apps in Drive needs to finish moving its files from an older version. Quit the apps open from the drive, then choose Finish." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps in Drive doit finir de déplacer ses fichiers depuis une ancienne version. Quittez les apps ouvertes depuis le disque, puis réessayez."
+            "value" : "Apps in Drive doit finir de déplacer ses fichiers depuis une ancienne version. Quittez les apps ouvertes depuis le disque, puis choisissez Terminer."
           }
         }
       }
@@ -4737,6 +4737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechercher…"
+          }
+        }
+      }
+    },
+    "Finish" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminer"
           }
         }
       }
