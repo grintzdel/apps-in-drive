@@ -90,6 +90,22 @@ import Testing
     #expect(half.announcement(after: quarter) == nil)
   }
 
+  @Test func whileItChecksTheCopyAMoveGivesTheTimeLeftOfTheWholeMove() {
+    var progress = MoveProgress(sizeBytes: 12_000_000_000, uploadSpeed: 24_000_000)
+    progress.read("@check")
+    let model = StepProgressModel(progress: progress, appName: "GoLand")
+    #expect(model.numbers == TimeLeft.text(seconds: 24 + 500 + 8))
+  }
+
+  @Test func anUploadGivesItsSizesAndTheTimeLeftOfTheWholeMove() {
+    var progress = MoveProgress(sizeBytes: 12_000_000_000, uploadSpeed: 24_000_000)
+    progress.read("@upload")
+    #expect(StepProgressModel(progress: progress, appName: "GoLand").numbers == TimeLeft.text(seconds: 500 + 8))
+    progress.read("2026/12/04 03:00:00 NOTICE: Transferred:   1 GiB / 10 GiB, 10%, 10 MiB/s, ETA 5m")
+    #expect(StepProgressModel(progress: progress, appName: "GoLand").numbers
+      == "\(Bytes.text(1 << 30)) of \(Bytes.text(10 << 30)) · \(TimeLeft.text(seconds: 403 + 8))")
+  }
+
   @Test func announcesAStop() {
     let running = StepProgressModel(progress: progress(["@upload"]), appName: "Xcode")
     let stopped = StepProgressModel(progress: progress(["@upload"]), appName: "Xcode", stopped: true)

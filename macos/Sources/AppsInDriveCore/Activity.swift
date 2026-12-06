@@ -139,6 +139,11 @@ public enum LaunchActivity {
 
   public static func isFirstLaunch(_ label: String?) -> Bool { label?.hasPrefix("First launch") ?? false }
 
+  public static func secondsLeft(download: DownloadProgress?, label: String?) -> Int? {
+    guard let download, let left = download.secondsLeft else { return nil }
+    return isFirstLaunch(label) ? left + CheckTime.onThisMac(bytes: download.totalBytes) : left
+  }
+
   public static func canStop(_ download: DownloadProgress?) -> Bool {
     guard let download else { return false }
     return download.doneBytes < download.totalBytes
