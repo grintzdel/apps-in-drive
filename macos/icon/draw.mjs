@@ -48,3 +48,5 @@ function small(v) {
 const dir = new URL('.', import.meta.url)
 writeFileSync(new URL('AppIcon.svg', dir), master('default'))
 writeFileSync(new URL('AppIcon-small.svg', dir), small('default'))
+writeFileSync(new URL('../../site/icon.svg', dir), master('default'))
+writeFileSync(new URL('../../site/favicon.svg', dir), small('default'))
