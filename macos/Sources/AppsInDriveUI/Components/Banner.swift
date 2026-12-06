@@ -50,6 +50,7 @@ public struct Banner<Actions: View>: View {
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: Spacing.s) {
         Text(message).font(.body).foregroundStyle(Palette.ink)
+          .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
           .layoutPriority(1)
         HStack(spacing: Spacing.s) {

@@ -65,6 +65,14 @@ public enum Storage {
   }
 
   public static func lastUsedText(
+    of app: DriveApp, now: Date, calendar: Calendar = .current, locale: Locale = .current
+  ) -> String {
+    if app.isMounted { return String(localized: "Now") }
+    if app.lastUsed == nil && app.localKB > 0 { return String(localized: "Unknown") }
+    return lastUsedText(app.lastUsed, now: now, calendar: calendar, locale: locale)
+  }
+
+  public static func lastUsedText(
     _ date: Date?, now: Date, calendar: Calendar = .current, locale: Locale = .current
   ) -> String {
     guard let date else { return String(localized: "Not on this Mac yet") }

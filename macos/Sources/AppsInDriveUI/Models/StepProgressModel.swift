@@ -36,14 +36,19 @@ public struct StepProgressModel: Equatable, Sendable {
     return [title, AppRowModel.spoken(stepLine)].joined(separator: ", ")
   }
 
-  public init(progress: MoveProgress, appName: String, stopped: Bool = false, pause: TransferPause? = nil) {
+  public init(
+    progress: MoveProgress, appName: String, stopped: Bool = false, pause: TransferPause? = nil, paused: Bool = false
+  ) {
     self.init(
       title: stopped ? String(localized: "Moving \(appName) stopped") : String(localized: "Moving \(appName) to the drive"),
       stepTitles: MoveProgress.Step.allCases.map(\.title), current: progress.step.number, stopped: stopped,
-      fraction: progress.fraction, numbers: Self.numbers(progress, pause: pause))
+      fraction: progress.fraction, numbers: Self.numbers(progress, pause: pause, paused: paused))
   }
 
-  private static func numbers(_ progress: MoveProgress, pause: TransferPause?) -> String? {
+  private static func numbers(_ progress: MoveProgress, pause: TransferPause?, paused: Bool) -> String? {
+    if paused {
+      return progress.transfer.map { String(localized: "\(Bytes.text($0.doneBytes)) of \(Bytes.text($0.totalBytes))") }
+    }
     let left = TimeLeft.text(seconds: progress.secondsLeft, pause: pause)
     guard let transfer = progress.transfer else { return progress.secondsLeft == nil ? nil : left }
     return String(localized: "\(Bytes.text(transfer.doneBytes)) of \(Bytes.text(transfer.totalBytes)) · \(left)")

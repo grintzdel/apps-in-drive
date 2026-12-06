@@ -311,7 +311,7 @@ struct StorageRow: View {
         .frame(width: StorageColumn.limit, alignment: .leading)
         .disabled(activity != nil)
       }
-      Text(Storage.lastUsedText(app.lastUsed, now: .now)).font(.callout).foregroundStyle(Palette.inkMuted)
+      Text(Storage.lastUsedText(of: app, now: .now)).font(.callout).foregroundStyle(Palette.inkMuted)
         .frame(width: StorageColumn.lastUsed, alignment: .leading)
       Button(action: onFreeUp) { Label("Free up", systemImage: "trash") }
         .controlSize(.small)

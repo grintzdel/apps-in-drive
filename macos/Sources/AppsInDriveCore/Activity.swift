@@ -144,6 +144,16 @@ public enum LaunchActivity {
     return isFirstLaunch(label) ? left + CheckTime.onThisMac(bytes: download.totalBytes) : left
   }
 
+  public static func step(_ label: String) -> String {
+    switch label {
+    case "Prefetching what the app reads at launch", "Prefetching startup bands":
+      String(localized: "Downloading what the app reads before it opens")
+    case "Keeping the whole app on this Mac": String(localized: "Downloading the whole app to keep it on this Mac")
+    case "Full download", "Reading the whole image": String(localized: "Downloading the whole app")
+    default: isFirstLaunch(label) ? String(localized: "Downloading the whole app") : label
+    }
+  }
+
   public static func canStop(_ download: DownloadProgress?) -> Bool {
     guard let download else { return false }
     return download.doneBytes < download.totalBytes
@@ -178,8 +188,8 @@ public enum ActivityButtonText {
 }
 
 public enum TransferSpeed {
-  public static func text(bytesPerSecond: Double) -> String {
-    let value = String(format: "%.1f", bytesPerSecond / 1_000_000)
+  public static func text(bytesPerSecond: Double, locale: Locale = .current) -> String {
+    let value = (bytesPerSecond / 1_000_000).formatted(.number.precision(.fractionLength(1)).locale(locale))
     return String(localized: "\(value) MB/s")
   }
 }

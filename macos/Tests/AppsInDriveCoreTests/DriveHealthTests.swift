@@ -62,7 +62,15 @@ private func app(_ name: String, on drive: String, driveKB: Int64, localKB: Int6
   @Test func wasabiBillsATerabyteAtLeast() {
     let cost = DriveHealth.cost(of: healthDrive("w", provider: "s3", storage: "wasabi"), kb: 20 * gb, locale: usd)
     #expect(cost.text == "about $7.99 per month")
-    #expect(cost.formula == "1000 GB billed at least × $0.00799 per GB")
+    #expect(cost.formula == "1,000 GB billed at least × $0.00799 per GB")
+  }
+
+  @Test func theFormulaWritesNumbersAndPricesTheWayTheLanguageDoes() {
+    let fr = Locale(identifier: "fr_FR")
+    let cost = DriveHealth.cost(of: healthDrive("main", provider: "r2", storage: "cloudflare"), kb: 68_600 * gb / 1000, locale: fr)
+    let price = 0.015.formatted(.currency(code: "USD").locale(fr).precision(.fractionLength(2...5)))
+    #expect(cost.formula == "(68,6 GB − 10 GB free) × \(price) per GB")
+    #expect(price.hasPrefix("0,015"))
   }
 
   @Test func iCloudIsPartOfThePlan() {

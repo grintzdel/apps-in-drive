@@ -132,7 +132,7 @@ struct AppDetailView: View {
           DownloadLine(download: download, label: BackgroundDownload.title(app: app.displayName)).frame(maxWidth: 420)
         default: EmptyView()
         }
-        if let pause = drive.transferPauses[app.name] { PauseLine(pause: pause).frame(maxWidth: 420) }
+        if let pause = drive.transferPauses[app.name] { PauseLine(pause: pause).frame(maxWidth: 420, alignment: .leading) }
       }
       Spacer()
       VStack(alignment: .trailing, spacing: Spacing.xs) {
@@ -170,6 +170,14 @@ struct AppDetailView: View {
         if app.hasPreviousVersion {
           Button("Roll back…") { asking = .rollback }.disabled(busy || DetailAction.rollback.blocker(app) != nil)
         }
+      }
+    }
+    if app.linkLeadsElsewhere, let link = app.link {
+      Banner(
+        .attention,
+        message: String(localized: "The link to \(app.displayName) in \(URL(fileURLWithPath: link).deletingLastPathComponent().lastPathComponent) still leads to an old place. Repair it so other apps can find \(app.displayName).")
+      ) {
+        Button("Repair the link") { drive.repairLink(app) }.disabled(busy)
       }
     }
     if let lock = app.writeLock {
@@ -358,6 +366,7 @@ struct AppDetailView: View {
             Label(app.hasFingerprint ? "Check now" : "Full check…", systemImage: "checkmark.seal")
           }
           .controlSize(.small)
+          .fixedSize()
           .disabled(busy || checkBlocker != nil)
         }
       }

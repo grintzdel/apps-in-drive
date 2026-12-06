@@ -173,7 +173,9 @@ private let us = Locale(identifier: "en_US")
     #expect(results.allSatisfy { $0.state == .passed })
     #expect(results[1].text == "Answered in 180 ms")
     #expect(results[3].text == "Holds 3 apps, moved from another Mac")
-    #expect(results[5].text == "Download 38.0 MB/s · upload 21.0 MB/s")
+    #expect(
+      results[5].text
+        == "Download \(TransferSpeed.text(bytesPerSecond: 38_000_000)) · upload \(TransferSpeed.text(bytesPerSecond: 21_000_000))")
   }
 
   @Test func warnsWhenTheNetworkIsSlow() {

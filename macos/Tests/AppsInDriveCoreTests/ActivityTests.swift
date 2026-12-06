@@ -129,6 +129,16 @@ import Testing
     #expect(LaunchActivity.title(app: "GoLand", label: nil) == "Opening GoLand")
   }
 
+  @Test func showsTheEngineStepInTheAppLanguageInsteadOfTheEngineWords() {
+    #expect(LaunchActivity.step("Prefetching what the app reads at launch") == "Downloading what the app reads before it opens")
+    #expect(LaunchActivity.step("Prefetching startup bands") == "Downloading what the app reads before it opens")
+    #expect(LaunchActivity.step("First launch on this Mac (macOS checks the whole app)") == "Downloading the whole app")
+    #expect(LaunchActivity.step("Full download") == "Downloading the whole app")
+    #expect(LaunchActivity.step("Reading the whole image") == "Downloading the whole app")
+    #expect(LaunchActivity.step("Keeping the whole app on this Mac") == "Downloading the whole app to keep it on this Mac")
+    #expect(LaunchActivity.step("Something new") == "Something new")
+  }
+
   @Test func saysWhatAFirstLaunchLeftOnThisMac() {
     let end = LaunchActivity.finished(app: "League of Legends", label: "First launch on this Mac (macOS checks the whole app)", bytes: 39_500_000_000)
     #expect(end.title == "League of Legends is ready")
@@ -189,7 +199,11 @@ import Testing
   }
 
   @Test func writesTheSpeedWithOneDecimal() {
-    #expect(TransferSpeed.text(bytesPerSecond: 18_340_000) == "18.3 MB/s")
+    #expect(TransferSpeed.text(bytesPerSecond: 18_340_000, locale: Locale(identifier: "en_US")) == "18.3 MB/s")
+  }
+
+  @Test func writesTheSpeedWithTheDecimalSeparatorOfTheLanguage() {
+    #expect(TransferSpeed.text(bytesPerSecond: 18_340_000, locale: Locale(identifier: "fr_FR")) == "18,3 MB/s")
   }
 }
 
