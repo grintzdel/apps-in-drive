@@ -661,6 +661,12 @@ import Testing
     #expect(Porcelain.drive("r2\tr2:a\t0\t20G\t1\n")?.storage == nil)
   }
 
+  @Test func readsWhetherFilesOfTheOlderVersionStillWaitToMove() {
+    #expect(Porcelain.drive("icloud\t/x\t0\t20G\t1\t\tlegacy\n")?.migrationPending == true)
+    #expect(Porcelain.drive("icloud\t/x\t0\t20G\t1\t\t\n")?.migrationPending == false)
+    #expect(Porcelain.drive("r2\tr2:a\t0\t20G\t1\n")?.migrationPending == false)
+  }
+
   @Test func chargesR2OnlyBeyondItsFreeTenGigabytes() {
     #expect(StorageCost.monthlyUSD(storage: "cloudflare", kb: 8 * gb) == 0)
     let cost = StorageCost.monthlyUSD(storage: "cloudflare", kb: 50 * gb) ?? -1

@@ -3249,12 +3249,13 @@ storage_service() {
 
 cmd_drive() {
   [ "${1:-}" = --porcelain ] || die "usage: apps-in-drive drive --porcelain"
-  local remote=$APPS_IN_DRIVE_ROOT cache_kb=0
+  local remote=$APPS_IN_DRIVE_ROOT cache_kb=0 legacy=""
   uses_rclone && remote=$APPS_IN_DRIVE_REMOTE
   [ "$PROVIDER" != none ] || remote=""
   [ -d "$CACHE_DIR/vfs" ] && cache_kb=$(du -sk "$CACHE_DIR/vfs" | cut -f1)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$PROVIDER" "$remote" "$cache_kb" "$APPS_IN_DRIVE_CACHE_MAX" \
-    "$(df -k "$HOME" | awk 'END { print $4 }')" "$(storage_service)"
+  [ "$APPS_IN_DRIVE_HOME" != "$LEGACY_HOME" ] || legacy=legacy
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$PROVIDER" "$remote" "$cache_kb" "$APPS_IN_DRIVE_CACHE_MAX" \
+    "$(df -k "$HOME" | awk 'END { print $4 }')" "$(storage_service)" "$legacy"
 }
 
 # Summing every band over the network mount takes tens of seconds for a big app; one listing of the store takes seconds.

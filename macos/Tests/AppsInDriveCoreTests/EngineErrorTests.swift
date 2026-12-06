@@ -116,6 +116,11 @@ import Testing
     #expect(EngineMessage.actions(for: "setup.rclone-missing") == [.copyInstallCommand, .tryAgain])
   }
 
+  @Test func aMigrationLeftHalfWayOffersToFinishIt() {
+    #expect(EngineMessage.actions(for: "legacy.migrate-blocked") == [.finishMigration])
+    #expect(ProblemAction.finishMigration.title == "Finish")
+  }
+
   @Test func passingFailuresOfferToTryAgain() {
     for code in ["drive.busy", "drive.lock-lost", "drive.stopping", "move.drive-unreachable"] {
       #expect(EngineMessage.actions(for: code) == [.tryAgain], "\(code)")

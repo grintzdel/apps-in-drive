@@ -11,7 +11,7 @@ import SwiftUI
   func actions(for problem: Problem) -> [ProblemAction] {
     EngineMessage.actions(for: problem.code).filter { action in
       switch action {
-      case .tryAgain, .removeAndMove, .removeAndMoveAgain, .checkNow, .checkAgain: problem.retry != nil
+      case .tryAgain, .removeAndMove, .removeAndMoveAgain, .checkNow, .checkAgain, .finishMigration: problem.retry != nil
       case .removeCopied: problem.discard != nil
       case .checkImage, .fullCheck, .chooseLauncher, .chooseInstalledCopy, .removeLock, .openDirectly:
         problem.app.flatMap { name in drive.apps.first { $0.name == name } } != nil
@@ -33,7 +33,7 @@ import SwiftUI
 
   func perform(_ action: ProblemAction, for problem: Problem) {
     switch action {
-    case .tryAgain, .removeAndMove, .removeAndMoveAgain, .checkNow, .checkAgain:
+    case .tryAgain, .removeAndMove, .removeAndMoveAgain, .checkNow, .checkAgain, .finishMigration:
       if let retry = problem.retry { Task { await retry() } }
     case .removeCopied:
       if let discard = problem.discard { Task { await discard() } }

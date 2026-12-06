@@ -1579,6 +1579,10 @@ if [ "$BACKEND" = folder ]; then
   lists_legacy() { as_user list 2>/dev/null | grep -q '^legacy '; }
   check "commands still work while an image is mounted from the old folder" lists_legacy
   check "the old folders stay in place while an image is mounted from them" test -d "$OLD_HOME/mnt/legacy"
+  check "porcelain drive says files of the older version still wait to move" \
+    test "$(as_user drive --porcelain | cut -f7)" = legacy
+  check "migrate refuses with its code while an image is mounted from the old folder" \
+    fails_with legacy.migrate-blocked as_user migrate
   hdiutil detach -quiet "$OLD_HOME/mnt/legacy"
 
   check "list finds an app packed by the old version" lists_legacy
@@ -1587,6 +1591,8 @@ if [ "$BACKEND" = folder ]; then
   check "the app settings file in iCloud gets the new name" test -f "$NEW_CLOUD/legacy/apps-in-drive.conf"
   check "links to the old mount point follow the move" test "$(readlink "$WORK/apps/Legacy.app")" = "$NEW_HOME/mnt/legacy/Legacy.app"
   check "migrate can run again once everything moved" as_user migrate
+  check "porcelain drive says nothing waits to move once the old folder moved" \
+    test -z "$(as_user drive --porcelain | cut -f7)"
 fi
 
 if [ "$BACKEND" = rclone ]; then
