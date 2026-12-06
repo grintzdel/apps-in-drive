@@ -1,4 +1,5 @@
 import CoreGraphics
+import SwiftUI
 import Testing
 @testable import AppsInDriveUI
 
@@ -138,5 +139,36 @@ import Testing
       #expect(token.value(dark: false, highContrast: false) == token.light)
       #expect(token.value(dark: true, highContrast: false) == token.dark)
     }
+  }
+}
+
+@Suite struct RowInkTests {
+  private func environment(_ prominence: BackgroundProminence) -> EnvironmentValues {
+    var environment = EnvironmentValues()
+    environment.backgroundProminence = prominence
+    return environment
+  }
+
+  @Test func keepsThePaletteColorOnAPlainRow() {
+    #expect(RowInk(.inkMuted).resolve(in: environment(.standard)) == PaletteToken.inkMuted.color)
+    #expect(RowInk(.error).resolve(in: environment(.standard)) == PaletteToken.error.color)
+  }
+
+  @Test func turnsToTheOnFillColorOnASelectedRow() {
+    #expect(RowInk(.inkMuted).resolve(in: environment(.increased)) == RowInk.onFill(.inkMuted))
+    #expect(RowInk(.error).resolve(in: environment(.increased)) == RowInk.onFill(.error))
+    #expect(RowInk.onFill(.inkMuted) != PaletteToken.inkMuted.color)
+  }
+
+  @Test(arguments: [0x0063E1 as UInt32, 0x0059D1])
+  func textReadsOnTheAccentFill(fill: UInt32) {
+    for token in [PaletteToken.ink, .inkMuted, .error, .verified, .warning] {
+      let ink = Contrast.blend(0xFFFFFF, opacity: RowInk.onFillOpacity(token), over: fill)
+      #expect(Contrast.ratio(ink, fill) >= 4.5, "\(token) on \(String(fill, radix: 16))")
+    }
+  }
+
+  @Test func mutedTextStaysQuieterThanTextOnTheFill() {
+    #expect(RowInk.onFillOpacity(.inkMuted) < RowInk.onFillOpacity(.ink))
   }
 }

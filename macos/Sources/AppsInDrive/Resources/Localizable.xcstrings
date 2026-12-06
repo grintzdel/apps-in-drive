@@ -367,14 +367,58 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ has not been used for %2$lld days and keeps %3$@ on this Mac."
+            "state" : "translated",
+            "value" : "%1$@ has not been used for %2$#@days@ and keeps %3$@ on this Mac."
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg day"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg days"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ n’a pas été utilisée depuis %2$lld jours et garde %3$@ sur ce Mac."
+            "value" : "%1$@ n’a pas été utilisée depuis %2$#@days@ et garde %3$@ sur ce Mac."
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg jour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg jours"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -383,14 +427,58 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ have not been used for %2$lld days and keep %3$@ on this Mac."
+            "state" : "translated",
+            "value" : "%1$@ have not been used for %2$#@days@ and keep %3$@ on this Mac."
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg day"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg days"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ n’ont pas été utilisées depuis %2$lld jours et gardent %3$@ sur ce Mac."
+            "value" : "%1$@ n’ont pas été utilisées depuis %2$#@days@ et gardent %3$@ sur ce Mac."
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg jour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg jours"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1561,36 +1649,140 @@
     },
     "%lld apps" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld apps"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
           }
         }
       }
     },
     "%lld apps under 1 GB are not listed; the library shows them all. Steam, Battle.net and Epic games are not listed: their launchers keep games outside Applications." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app under 1 GB is not listed; the library shows every app. Steam, Battle.net and Epic games are not listed: their launchers keep games outside Applications."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps under 1 GB are not listed; the library shows them all. Steam, Battle.net and Epic games are not listed: their launchers keep games outside Applications."
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld apps de moins de 1 Go ne sont pas listées ; la bibliothèque les montre toutes. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app de moins de 1 Go n’est pas listée ; la bibliothèque montre toutes les apps. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps de moins de 1 Go ne sont pas listées ; la bibliothèque les montre toutes. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
+                }
+              }
+            }
           }
         }
       }
     },
-    "%lld file(s) missing or different, %@" : {
+    "%lld files missing or different, %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld file(s) missing or different, %2$@"
+            "state" : "translated",
+            "value" : "%1$#@files@ missing or different, %2$@"
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld fichier(s) manquant(s) ou différent(s), %2$@"
+            "value" : "%1$#@files@, %2$@"
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fichier manquant ou différent"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fichiers manquants ou différents"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1599,14 +1791,58 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld folders with no app in them: %2$@"
+            "state" : "translated",
+            "value" : "%1$#@folders@: %2$@"
+          },
+          "substitutions" : {
+            "folders" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg folder with no app in it"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg folders with no app in them"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld dossiers sans app : %2$@"
+            "value" : "%1$#@folders@ : %2$@"
+          },
+          "substitutions" : {
+            "folders" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg dossier sans app"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg dossiers sans app"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1715,12 +1951,42 @@
         }
       }
     },
-    "%lld session(s) on this Mac" : {
+    "%lld sessions on this Mac" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld session on this Mac"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions on this Mac"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld session(s) sur ce Mac"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld session sur ce Mac"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions sur ce Mac"
+                }
+              }
+            }
           }
         }
       }
@@ -1919,44 +2185,218 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "About %1$lld hours %2$lld minutes left"
+            "state" : "translated",
+            "value" : "About %1$#@hours@ %2$#@minutes@ left"
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg hour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg hours"
+                    }
+                  }
+                }
+              }
+            },
+            "minutes" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg minute"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg minutes"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Environ %1$lld heures et %2$lld minutes restantes"
+            "value" : "Environ %1$#@hours@ et %2$#@minutes@ restantes"
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg heure"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg heures"
+                    }
+                  }
+                }
+              }
+            },
+            "minutes" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg minute"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg minutes"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     "About %lld hours left" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About %lld hour left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About %lld hours left"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Environ %lld heures restantes"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ %lld heure restante"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ %lld heures restantes"
+                }
+              }
+            }
           }
         }
       }
     },
     "About %lld minutes left" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About %lld minute left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About %lld minutes left"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Environ %lld minutes restantes"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ %lld minute restante"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ %lld minutes restantes"
+                }
+              }
+            }
           }
         }
       }
     },
     "About 1 hour %lld minutes left" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About 1 hour %lld minute left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About 1 hour %lld minutes left"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Environ 1 heure et %lld minutes restantes"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ 1 heure et %lld minute restantes"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ 1 heure et %lld minutes restantes"
+                }
+              }
+            }
           }
         }
       }
@@ -3441,10 +3881,40 @@
     },
     "Delete %lld Apps and Remove" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld App and Remove"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Apps and Remove"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer %lld apps et le disque"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Supprimer %lld app et le disque"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Supprimer %lld apps et le disque"
+                }
+              }
+            }
           }
         }
       }
@@ -4117,10 +4587,40 @@
     },
     "Free up %lld apps…" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Free up %lld app…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Free up %lld apps…"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Libérer %lld apps…"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Libérer %lld app…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Libérer %lld apps…"
+                }
+              }
+            }
           }
         }
       }
@@ -4137,20 +4637,80 @@
     },
     "Free up apps not used for %lld days?" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Free up apps not used for %lld day?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Free up apps not used for %lld days?"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Libérer les apps inutilisées depuis %lld jours ?"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Libérer les apps inutilisées depuis %lld jour ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Libérer les apps inutilisées depuis %lld jours ?"
+                }
+              }
+            }
           }
         }
       }
     },
     "Free up apps not used for %lld days…" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Free up apps not used for %lld day…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Free up apps not used for %lld days…"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Libérer les apps inutilisées depuis %lld jours…"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Libérer les apps inutilisées depuis %lld jour…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Libérer les apps inutilisées depuis %lld jours…"
+                }
+              }
+            }
           }
         }
       }
@@ -4277,10 +4837,40 @@
     },
     "Holds %lld apps, moved from another Mac" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Holds %lld app, moved from another Mac"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Holds %lld apps, moved from another Mac"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contient %lld apps, placées depuis un autre Mac"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Contient %lld app, placée depuis un autre Mac"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Contient %lld apps, placées depuis un autre Mac"
+                }
+              }
+            }
           }
         }
       }
@@ -5113,10 +5703,40 @@
     },
     "Move %lld Apps and Remove" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld App and Remove"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld Apps and Remove"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transférer %lld apps et supprimer"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Transférer %lld app et supprimer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Transférer %lld apps et supprimer"
+                }
+              }
+            }
           }
         }
       }
@@ -5335,18 +5955,62 @@
         }
       }
     },
-    "Moving %@ stopped at step 4 of 4: %lld part(s) of its image on the drive differ from what was uploaded. %@ is unchanged on this Mac. Remove the copy on the drive, then move it again." : {
+    "Moving %@ stopped at step 4 of 4: %lld parts of its image on the drive differ from what was uploaded. %@ is unchanged on this Mac. Remove the copy on the drive, then move it again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Moving %1$@ stopped at step 4 of 4: %2$lld part(s) of its image on the drive differ from what was uploaded. %3$@ is unchanged on this Mac. Remove the copy on the drive, then move it again."
+            "state" : "translated",
+            "value" : "Moving %1$@ stopped at step 4 of 4: %2$#@parts@ from what was uploaded. %3$@ is unchanged on this Mac. Remove the copy on the drive, then move it again."
+          },
+          "substitutions" : {
+            "parts" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg part of its image on the drive differs"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg parts of its image on the drive differ"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 4 sur 4 : %2$lld partie(s) de son image sur le disque diffèrent de ce qui a été envoyé. %3$@ est inchangée sur ce Mac. Supprimez la copie sur le disque, puis transférez-la à nouveau."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 4 sur 4 : %2$#@parts@ de ce qui a été envoyé. %3$@ est inchangée sur ce Mac. Supprimez la copie sur le disque, puis transférez-la à nouveau."
+          },
+          "substitutions" : {
+            "parts" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg partie de son image sur le disque diffère"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg parties de son image sur le disque diffèrent"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -5507,10 +6171,40 @@
     },
     "No answer after %lld seconds" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No answer after %lld second"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No answer after %lld seconds"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune réponse après %lld secondes"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aucune réponse après %lld seconde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aucune réponse après %lld secondes"
+                }
+              }
+            }
           }
         }
       }
@@ -6627,10 +7321,40 @@
     },
     "Quit while %lld tasks write to the drive?" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quit while %lld task writes to the drive?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quit while %lld tasks write to the drive?"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quitter pendant que %lld tâches écrivent sur le disque ?"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quitter pendant que %lld tâche écrit sur le disque ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quitter pendant que %lld tâches écrivent sur le disque ?"
+                }
+              }
+            }
           }
         }
       }
@@ -8171,18 +8895,62 @@
         }
       }
     },
-    "The check of %@ failed: %lld part(s) of its image are missing or different on the drive, so it may not open correctly. If %@ is still installed on this Mac, move it to the drive again to replace the image." : {
+    "The check of %@ failed: %lld parts of its image are missing or different on the drive, so it may not open correctly. If %@ is still installed on this Mac, move it to the drive again to replace the image." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "The check of %1$@ failed: %2$lld part(s) of its image are missing or different on the drive, so it may not open correctly. If %3$@ is still installed on this Mac, move it to the drive again to replace the image."
+            "state" : "translated",
+            "value" : "The check of %1$@ failed: %2$#@parts@ on the drive, so it may not open correctly. If %3$@ is still installed on this Mac, move it to the drive again to replace the image."
+          },
+          "substitutions" : {
+            "parts" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg part of its image is missing or different"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg parts of its image are missing or different"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vérification de %1$@ a échoué : %2$lld partie(s) de son image manquent ou diffèrent sur le disque, il risque donc de ne pas s’ouvrir correctement. Si %3$@ est encore installé sur ce Mac, placez-le à nouveau sur le disque pour remplacer l’image."
+            "value" : "La vérification de %1$@ a échoué : %2$#@parts@ sur le disque, l’app risque donc de ne pas s’ouvrir correctement. Si %3$@ est encore installée sur ce Mac, placez-la à nouveau sur le disque pour remplacer l’image."
+          },
+          "substitutions" : {
+            "parts" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg partie de son image manque ou diffère"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg parties de son image manquent ou diffèrent"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -8203,34 +8971,122 @@
         }
       }
     },
-    "The check on %@ found %lld file(s) of the %@ image missing or different on the drive. Check it again before you rely on it." : {
+    "The check on %@ found %lld files of the %@ image missing or different on the drive. Check it again before you rely on it." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "The check on %1$@ found %2$lld file(s) of the %3$@ image missing or different on the drive. Check it again before you rely on it."
+            "state" : "translated",
+            "value" : "The check on %1$@ found %2$#@files@ of the %3$@ image missing or different on the drive. Check it again before you rely on it."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vérification de %1$@ a trouvé %2$lld fichier(s) de l’image %3$@ manquant(s) ou différent(s) sur le disque. Vérifiez-la à nouveau avant de vous y fier."
+            "value" : "La vérification de %1$@ a trouvé, dans l’image de %3$@, %2$#@files@ sur le disque. Vérifiez-la à nouveau avant de vous y fier."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fichier manquant ou différent"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fichiers manquants ou différents"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
-    "The check on %@ found %lld file(s) of the image missing or different on %@. %@ may not open, or may open damaged." : {
+    "The check on %@ found %lld files of the image missing or different on %@. %@ may not open, or may open damaged." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "The check on %1$@ found %2$lld file(s) of the image missing or different on %3$@. %4$@ may not open, or may open damaged."
+            "state" : "translated",
+            "value" : "The check on %1$@ found %2$#@files@ of the image missing or different on %3$@. %4$@ may not open, or may open damaged."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vérification de %1$@ a trouvé %2$lld fichier(s) de l’image manquant(s) ou différent(s) sur %3$@. %4$@ risque de ne pas s’ouvrir, ou de s’ouvrir endommagée."
+            "value" : "La vérification de %1$@ a trouvé %2$#@files@ sur %3$@. %4$@ risque de ne pas s’ouvrir, ou de s’ouvrir endommagée."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fichier de l’image manquant ou différent"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fichiers de l’image manquants ou différents"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

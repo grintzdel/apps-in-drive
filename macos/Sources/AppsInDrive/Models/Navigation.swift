@@ -45,6 +45,16 @@ final class Navigation {
     return nil
   }
 
+  var sheetSubject: LibraryRow? {
+    if let moving { return .installed(moving.url) }
+    if let relocating { return .drive(relocating.name) }
+    if let uninstalling { return .drive(uninstalling.copy.name) }
+    switch confirming {
+    case .rollback(let app), .keepChanges(let app), .update(let app): return .drive(app.name)
+    case nil: return nil
+    }
+  }
+
   var sidebarSelection: Pane? {
     get { detail == nil ? pane : nil }
     set { if let newValue { show(newValue) } }

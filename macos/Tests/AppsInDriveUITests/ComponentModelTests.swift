@@ -68,6 +68,26 @@ import Testing
     let running = StepProgressModel(move: move)
     #expect(running.fraction == 0.25)
   }
+
+  @Test func announcesANewStepWithTheAppAndTheStep() {
+    let checking = StepProgressModel(progress: progress(["@check"]), appName: "GoLand")
+    let uploading = StepProgressModel(progress: progress(["@check", "@upload"]), appName: "GoLand")
+    #expect(uploading.announcement(after: checking) == "Moving GoLand to the drive, Step 3 of 4, Uploading to the drive")
+  }
+
+  @Test func staysQuietWhileTheSameStepMovesOn() {
+    let quarter = StepProgressModel(
+      progress: progress(["@upload", "2026/12/04 03:00:00 NOTICE: Transferred:   1 GiB / 4 GiB, 25%, 10 MiB/s, ETA 5m"]), appName: "GoLand")
+    let half = StepProgressModel(
+      progress: progress(["@upload", "2026/12/04 03:00:10 NOTICE: Transferred:   2 GiB / 4 GiB, 50%, 10 MiB/s, ETA 3m"]), appName: "GoLand")
+    #expect(half.announcement(after: quarter) == nil)
+  }
+
+  @Test func announcesAStop() {
+    let running = StepProgressModel(progress: progress(["@upload"]), appName: "Xcode")
+    let stopped = StepProgressModel(progress: progress(["@upload"]), appName: "Xcode", stopped: true)
+    #expect(stopped.announcement(after: running) == "Moving Xcode stopped, Step 3 of 4, Uploading to the drive")
+  }
 }
 
 @Suite struct StorageGaugeModelTests {

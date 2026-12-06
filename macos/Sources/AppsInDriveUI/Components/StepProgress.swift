@@ -17,11 +17,11 @@ public struct StepProgress: View {
   public var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       HStack(spacing: Spacing.s) {
-        Text(model.title).font(.headline).foregroundStyle(Palette.ink)
+        Text(model.title).font(.headline).foregroundStyle(RowInk(.ink))
         if model.stopped { StatusBadge(.stopped) }
       }
       switch style {
-      case .compact: Text(model.stepLine).font(.callout).foregroundStyle(Palette.ink)
+      case .compact: Text(model.stepLine).font(.callout).foregroundStyle(RowInk(.ink))
       case .expanded: steps
       }
       if !model.stopped {
@@ -36,10 +36,13 @@ public struct StepProgress: View {
         .accessibilityValue(model.spokenValue)
       }
       if let numbers = model.numbers {
-        Text(numbers).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
+        Text(numbers).font(.callout).foregroundStyle(RowInk(.inkMuted)).monospacedDigit()
       } else if let detail {
-        Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
+        Text(detail).font(.detailMono).foregroundStyle(RowInk(.inkMuted)).lineLimit(1).truncationMode(.middle)
       }
+    }
+    .onChange(of: model) { previous, model in
+      if let text = model.announcement(after: previous) { AccessibilityNotification.Announcement(text).post() }
     }
   }
 
@@ -50,7 +53,7 @@ public struct StepProgress: View {
           marker(row.state).frame(width: Spacing.l)
           Text(row.title)
             .font(.callout.weight(row.state == .current ? .semibold : .regular))
-            .foregroundStyle(row.state == .later ? Palette.inkMuted : Palette.ink)
+            .foregroundStyle(RowInk(row.state == .later ? .inkMuted : .ink))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.accessibilityLabel)
@@ -60,10 +63,10 @@ public struct StepProgress: View {
 
   @ViewBuilder private func marker(_ state: StepProgressModel.State) -> some View {
     switch state {
-    case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.verified)
+    case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(RowInk(.verified))
     case .current: ProgressView().controlSize(.mini).tint(Palette.progress)
-    case .later: Image(systemName: "circle.dotted").foregroundStyle(Palette.inkMuted)
-    case .stopped: Image(systemName: "xmark.octagon.fill").foregroundStyle(Palette.error)
+    case .later: Image(systemName: "circle.dotted").foregroundStyle(RowInk(.inkMuted))
+    case .stopped: Image(systemName: "xmark.octagon.fill").foregroundStyle(RowInk(.error))
     }
   }
 }

@@ -21,6 +21,7 @@ public struct StepProgressModel: Equatable, Sendable {
 
   public let title: String
   public let stepLine: String
+  public let current: Int
   public let steps: [StepRow]
   public let fraction: Double?
   public let numbers: String?
@@ -28,6 +29,11 @@ public struct StepProgressModel: Equatable, Sendable {
 
   public var spokenValue: String {
     [stepLine, numbers].compactMap { $0 }.map(AppRowModel.spoken).joined(separator: ", ")
+  }
+
+  public func announcement(after previous: StepProgressModel) -> String? {
+    guard current != previous.current || stopped != previous.stopped else { return nil }
+    return [title, AppRowModel.spoken(stepLine)].joined(separator: ", ")
   }
 
   public init(progress: MoveProgress, appName: String, stopped: Bool = false) {
@@ -49,6 +55,7 @@ public struct StepProgressModel: Equatable, Sendable {
 
   private init(title: String, stepTitles: [String], current: Int, stopped: Bool, fraction: Double?, numbers: String?) {
     self.title = title
+    self.current = current
     self.stopped = stopped
     stepLine = String(localized: "Step \(current) of \(stepTitles.count) · \(stepTitles[current - 1])")
     steps = stepTitles.enumerated().map { index, title in

@@ -13,6 +13,8 @@ struct DriveAppRow: View {
   var drive: DriveInfo?
   var isUnreachable = false
   var pause: TransferPause?
+  let spoken: AccessibilityFocusState<String?>.Binding
+  let rowID: String
   let onAction: (AppAction) -> Void
 
   private var checkAction: AppAction { app.hasFingerprint ? .check : .fullCheck }
@@ -62,7 +64,7 @@ struct DriveAppRow: View {
         if let failed = app.failedCheck {
           Banner(
             .failed,
-            message: String(localized: "The check on \(CheckDate.text(failed)) found \(app.failedCheckFiles ?? 1) file(s) of the \(app.displayName) image missing or different on the drive. Check it again before you rely on it.")
+            message: String(localized: "The check on \(CheckDate.text(failed)) found \(app.failedCheckFiles ?? 1) files of the \(app.displayName) image missing or different on the drive. Check it again before you rely on it.")
           ) {
             Button("Check again") { onAction(checkAction) }.disabled(activity != nil || app.isMounted)
           }
@@ -117,7 +119,7 @@ struct DriveAppRow: View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       HStack(spacing: Spacing.s) {
         Text(name).font(.headline)
-        Text(app.version).foregroundStyle(Palette.inkMuted)
+        Text(app.version).foregroundStyle(RowInk(.inkMuted))
         ForEach(badges, id: \.word) { StatusBadge(word: $0.word, symbol: $0.symbol, tone: $0.tone, detail: $0.detail) }
       }
       HStack(spacing: Spacing.xs) {
@@ -127,22 +129,22 @@ struct DriveAppRow: View {
         }
         Text(sizes)
       }
-      .font(.callout).foregroundStyle(isUnreachable ? Palette.error : Palette.inkMuted).monospacedDigit()
+      .font(.callout).foregroundStyle(RowInk(isUnreachable ? .error : .inkMuted)).monospacedDigit()
       if let checkLine {
         Label {
           Text(checkLine)
         } icon: {
           if app.lastCheck != nil {
-            Image(systemName: "checkmark.seal.fill").foregroundStyle(Palette.verified)
+            Image(systemName: "checkmark.seal.fill").foregroundStyle(RowInk(.verified))
           } else {
-            Image(systemName: "circle.dotted").foregroundStyle(Palette.inkMuted)
+            Image(systemName: "circle.dotted").foregroundStyle(RowInk(.inkMuted))
           }
         }
         .font(.callout)
-        .foregroundStyle(app.lastCheck != nil ? Palette.ink : Palette.inkMuted)
+        .foregroundStyle(RowInk(app.lastCheck != nil ? .ink : .inkMuted))
       }
       if let launcherLine {
-        Text(launcherLine).font(.callout).foregroundStyle(Palette.inkMuted)
+        Text(launcherLine).font(.callout).foregroundStyle(RowInk(.inkMuted))
       }
     }
     .accessibilityElement(children: .ignore)
@@ -151,6 +153,7 @@ struct DriveAppRow: View {
       AppRowModel.value(
         attention: AppAttention.title(for: app), words: badges.map(\.word),
         lines: [sizes, checkLine, launcherLine].compactMap { $0 }))
+    .accessibilityFocused(spoken, equals: rowID)
     .accessibilityActions {
       ForEach(menu.joined().filter(\.isEnabled), id: \.action) { item in
         Button(item.title) { onAction(item.action) }
@@ -186,7 +189,7 @@ struct WaitingLine: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       Text(title).font(.callout)
-      Label(TransferQueue.rowText, systemImage: "clock").font(.callout).foregroundStyle(Palette.inkMuted)
+      Label(TransferQueue.rowText, systemImage: "clock").font(.callout).foregroundStyle(RowInk(.inkMuted))
     }
     .accessibilityElement(children: .combine)
   }
@@ -198,7 +201,7 @@ struct PauseLine: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       Label(pause.title, systemImage: pause.symbol).font(.callout)
-      Text(pause.text).font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
+      Text(pause.text).font(.callout).foregroundStyle(RowInk(.inkMuted)).fixedSize(horizontal: false, vertical: true)
     }
     .accessibilityElement(children: .combine)
   }
@@ -213,7 +216,7 @@ struct ActivityLine: View {
       Text(label).font(.callout)
       ProgressView().progressViewStyle(.linear).accessibilityLabel(label)
       if let detail {
-        Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
+        Text(detail).font(.detailMono).foregroundStyle(RowInk(.inkMuted)).lineLimit(1).truncationMode(.middle)
       }
     }
   }
@@ -234,7 +237,7 @@ struct DownloadLine: View {
         .accessibilityLabel(label ?? String(localized: "Downloading what the app reads before it opens"))
         .accessibilityValue(AppRowModel.spoken(numbers))
       Text(numbers)
-        .font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
+        .font(.callout).foregroundStyle(RowInk(.inkMuted)).monospacedDigit()
     }
   }
 }
