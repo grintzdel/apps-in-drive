@@ -33,6 +33,8 @@ public enum LibraryFilter: String, CaseIterable, Hashable, Sendable {
     }
   }
 
+  public func showsCount(_ column: DriveColumn) -> Bool { column == .known || self == .mac }
+
   public var title: String {
     switch self {
     case .all: String(localized: "All")

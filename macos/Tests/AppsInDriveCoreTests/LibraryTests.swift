@@ -135,3 +135,22 @@ import Testing
     #expect(DriveColumn.state(hasNoDrive: true, hasLoaded: false, listLoaded: false) == .known)
   }
 }
+
+@Suite struct ChipCountTests {
+  @Test func chipsThatDependOnTheDriveShowNoCountWhileItIsReadOrUnread() {
+    for column in [DriveColumn.reading, .unknown] {
+      for filter in [LibraryFilter.all, .drive, .progress, .attention] {
+        #expect(!filter.showsCount(column), "\(filter) \(column)")
+      }
+    }
+  }
+
+  @Test func theMacChipAlwaysCounts() {
+    #expect(LibraryFilter.mac.showsCount(.reading))
+    #expect(LibraryFilter.mac.showsCount(.unknown))
+  }
+
+  @Test func everyChipCountsOnceTheDriveIsKnown() {
+    for filter in LibraryFilter.allCases { #expect(filter.showsCount(.known)) }
+  }
+}
