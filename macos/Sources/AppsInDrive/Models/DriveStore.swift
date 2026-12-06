@@ -34,6 +34,16 @@ struct PausedLaunch {
   let startedAt: Date
 }
 
+struct PausedMove {
+  let app: InstalledApp
+  let sizeBytes: Int64
+  let name: String
+  let launcher: URL?
+  let target: String
+  let progress: MoveProgress
+  let startedAt: Date
+}
+
 struct StalledMove: Equatable {
   let target: String
   let progress: DriveMoveProgress
@@ -73,6 +83,9 @@ final class DriveStore {
   private var startingNext = false
   private(set) var startedAt: [String: Date] = [:]
   private(set) var pausedLaunches: [String: PausedLaunch] = [:]
+  private(set) var pausedMoves: [String: PausedMove] = [:]
+  private var moveTasks: [String: Task<Void, Never>] = [:]
+  private var moveTargets: [String: String] = [:]
   private var launchTasks: [String: Task<Void, Never>] = [:]
   private var stopRequests: [String: Bool] = [:]
   private var workTasks: [String: Task<Void, Never>] = [:]
@@ -579,6 +592,7 @@ final class DriveStore {
   ) {
     let key = "move:\(name)"
     guard activities[key] == nil else { return }
+    if pausedMoves[key] != nil { return resumeMove(key) }
     guard listLoaded else {
       error = String(localized: "The list of apps on the drive is not loaded yet: try again in a moment.")
       return
@@ -627,7 +641,8 @@ final class DriveStore {
         try? await Task.sleep(for: .seconds(1))
       }
     }
-    Task {
+    moveTargets[key] = target
+    moveTasks[key] = Task {
       defer { watcher.cancel() }
       var moved = false
       do {
@@ -646,7 +661,7 @@ final class DriveStore {
           activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
         }
         moved = true
-      } catch {
+      } catch where stopRequests[key] == nil {
         let engineError = error as? EngineError
         let removesLeftover = EngineMessage.retryRemovesLeftover(engineError?.code)
         let text = engineError?.code != nil
@@ -658,6 +673,18 @@ final class DriveStore {
           text: text, code: engineError?.code, details: engineError?.details, retry: removesLeftover ? again : nil)
         finish(key, app: app.name, title: String(localized: "Moving \(app.name) stopped"), text: text,
           outcome: .failed, details: details(error) ?? error.localizedDescription, retry: again)
+      } catch {}
+      if let pause = stopRequests.removeValue(forKey: key) {
+        transferPauses[key] = nil
+        if pause {
+          pausedMoves[key] = PausedMove(
+            app: app, sizeBytes: sizeBytes, name: name, launcher: launcher, target: target, progress: progress,
+            startedAt: startedAt[key] ?? Date())
+          startedAt[key] = nil
+        } else {
+          activities[key] = .moving(progress, appName: app.name, detail: nil)
+          await clean(key: key, app: app, sizeBytes: sizeBytes, name: name, launcher: launcher, target: target)
+        }
       }
       if moved {
         let place = hasSeveralDrives ? drives.first { $0.id == target }?.displayName ?? target : String(localized: "the drive")
@@ -667,9 +694,60 @@ final class DriveStore {
           text: String(localized: "Its image is checked. You can uninstall it from this Mac."), outcome: .done)
         if let launcher { await setLauncherAfterMove(launcher, app: app.name, name: name) }
       }
+      moveTasks[key] = nil
+      moveTargets[key] = nil
       activities[key] = nil
       await refresh()
     }
+  }
+
+  func canPauseMove(_ key: String) -> Bool {
+    guard moveTasks[key] != nil, case .moving(let progress, _, _)? = activities[key] else { return false }
+    let target = moveTargets[key] ?? DriveInfo.mainID
+    let provider = drives.first { $0.id == target }?.provider ?? summary?.kind
+    return MoveActivity.canPause(at: progress.step, isICloud: provider == "icloud")
+  }
+
+  func canStopMove(_ key: String) -> Bool {
+    guard moveTasks[key] != nil, case .moving(let progress, _, _)? = activities[key] else { return false }
+    return MoveActivity.canStop(at: progress.step)
+  }
+
+  func stopMove(_ key: String, pause: Bool) {
+    guard pause ? canPauseMove(key) : canStopMove(key), let task = moveTasks[key] else { return }
+    stopRequests[key] = pause
+    task.cancel()
+  }
+
+  func resumeMove(_ key: String) {
+    guard let paused = pausedMoves.removeValue(forKey: key) else { return }
+    let image = home.appendingPathComponent("staging/\(paused.name).sparsebundle")
+    runOrQueue(key, title: String(localized: "Moving \(paused.app.name) to the drive"), appName: paused.app.name) {
+      self.startMove(
+        paused.app, key: key, image: image, sizeBytes: paused.sizeBytes, name: paused.name, launcher: paused.launcher,
+        target: paused.target, removingLeftover: false)
+    }
+  }
+
+  func stopPausedMove(_ key: String) {
+    guard let paused = pausedMoves.removeValue(forKey: key) else { return }
+    startedAt[key] = paused.startedAt
+    activities[key] = .moving(paused.progress, appName: paused.app.name, detail: nil)
+    Task {
+      await clean(
+        key: key, app: paused.app, sizeBytes: paused.sizeBytes, name: paused.name, launcher: paused.launcher,
+        target: paused.target)
+      activities[key] = nil
+    }
+  }
+
+  private func clean(key: String, app: InstalledApp, sizeBytes: Int64, name: String, launcher: URL?, target: String) async {
+    let drivePrefix = target == DriveInfo.mainID ? [] : ["--drive", target]
+    _ = try? await engine.output(drivePrefix + ["clean", name])
+    let end = MoveActivity.stopped(app: app.name)
+    finish(key, app: app.name, title: end.title, text: end.text, outcome: .stopped,
+      retry: { self.move(app, sizeBytes: sizeBytes, name: name, launcher: launcher, to: target) },
+      againTitle: String(localized: "Move again"))
   }
 
   private func setLauncherAfterMove(_ launcher: URL, app: String, name: String) async {

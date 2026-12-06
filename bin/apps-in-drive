@@ -149,6 +149,7 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
 
   apps-in-drive pack <App.app> [--name NAME] [--band-mb N]  packs the app into an image on the drive
                 [--remove-leftover]                         first deletes what an earlier move of it left on this Mac
+  apps-in-drive clean <name>                                removes what a stopped move left on this Mac and on the drive
   apps-in-drive run <name> [--wait] [--evict]               mounts the image and launches the app; --evict frees space when it quits
   apps-in-drive run <name> --attach                         its launcher is already open: mounts the image, waits for both to quit
   apps-in-drive mount <name> [--writable [--discard-shadow]] mounts the image, prints the mount point
@@ -1724,6 +1725,24 @@ pack_image() {
   image_sums "$out/image" >"$out/image.md5"
 }
 
+cmd_clean() {
+  local name=${1:-} stage out stage_mnt
+  [ -n "$name" ] || die "usage: apps-in-drive clean <name>"
+  out="$APPS_IN_DRIVE_HOME/staging/$name"
+  stage="$out.sparsebundle"
+  stage_mnt="$out.mnt"
+  if is_mounted "$stage_mnt"; then
+    hdi detach -quiet -force "$stage_mnt" || fail move.leftover name="$name" "could not eject the temporary image at $stage_mnt"
+  fi
+  if [ -d "$out" ] && [ ! -f "$(drive_record "$name")" ] && uses_rclone && lock_mine "$(lock_read "$name" 2>/dev/null)"; then
+    lock_release "$name"
+    rclone purge "$APPS_IN_DRIVE_REMOTE/$name" 2>/dev/null || true
+  fi
+  rm -rf "$stage" "$out"
+  rmdir "$stage_mnt" 2>/dev/null || true
+  info "What the move of \"$name\" left behind is removed"
+}
+
 cmd_pack() {
   local src="" name="" band_mb=8 remove_leftover=""
   while [ $# -gt 0 ]; do
@@ -3293,7 +3312,7 @@ main() {
     migrate) cmd_migrate; return 0 ;;
     stats) cmd_stats "$@"; return 0 ;;
     stop-background) cmd_stop_background "$@"; return 0 ;;
-    pack | mount | eject | run | evict | link | prefetch | status | list | set | verify | unlock | rollback | keep-changes | move | remove)
+    pack | clean | mount | eject | run | evict | link | prefetch | status | list | set | verify | unlock | rollback | keep-changes | move | remove)
       ensure_drive
       migrate_app_settings
       ;;
@@ -3301,6 +3320,7 @@ main() {
   esac
   case $cmd in
     pack) cmd_pack "$@" ;;
+    clean) cmd_clean "$@" ;;
     mount) cmd_mount "$@" ;;
     eject) cmd_eject "$@" ;;
     run) cmd_run "$@" ;;
