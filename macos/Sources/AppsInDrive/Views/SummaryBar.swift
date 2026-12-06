@@ -19,7 +19,7 @@ struct SummaryBar: View {
           model: StorageGaugeModel(
             usedBytes: summary.cacheKB * 1024, limitBytes: CacheSize.bytes(summary.cacheMax), keptBytes: keptKB * 1024)
         )
-        .frame(width: 240)
+        .frame(minWidth: 200, idealWidth: 240, maxWidth: 320)
       }
       stat(String(localized: "Free on the Mac"), summary.map { Bytes.text(kb: $0.freeKB) } ?? "—", detail: nil)
       Spacer()

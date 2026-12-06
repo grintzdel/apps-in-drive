@@ -145,14 +145,14 @@ public enum LaunchActivity {
 
   public static func stopQuestion(app: String, label: String?) -> String {
     isFirstLaunch(label)
-      ? String(localized: "Stop the first launch of \(app)? What is downloaded stays on this Mac. Launch it again to go on from there.")
-      : String(localized: "Stop opening \(app)? What is downloaded stays on this Mac. Launch it again to go on from there.")
+      ? String(localized: "Stop the first launch of \(app)? What is downloaded stays on this Mac. Open it again to go on from there.")
+      : String(localized: "Stop opening \(app)? What is downloaded stays on this Mac. Open it again to go on from there.")
   }
 
   public static func stopped(app: String, label: String?) -> (title: String, text: String) {
     (
       isFirstLaunch(label) ? String(localized: "First launch of \(app) stopped") : String(localized: "Opening \(app) stopped"),
-      String(localized: "What is downloaded stays on this Mac. Launch it again to go on from there.")
+      String(localized: "What is downloaded stays on this Mac. Open it again to go on from there.")
     )
   }
 }

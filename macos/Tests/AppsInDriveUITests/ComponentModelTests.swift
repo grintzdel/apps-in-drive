@@ -107,10 +107,10 @@ import Testing
     #expect(model.fraction == 0.95)
   }
 
-  @Test func aFullCacheIsNormal() {
+  @Test func theCacheNoteExplainsWhatHappensWhenItIsFullWithoutSayingItIs() {
     let model = StorageGaugeModel(usedBytes: 20 * gb, limitBytes: 20 * gb, keptBytes: 0)
     #expect(model.keptDoNotFit == false)
-    #expect(model.note == "Full is normal: the cache makes room by removing what was read longest ago.")
+    #expect(model.note == "When it is full, the cache makes room by removing what was read longest ago.")
   }
 
   @Test func warnsOnlyWhenKeptAppsNeedMoreThanTheLimit() {

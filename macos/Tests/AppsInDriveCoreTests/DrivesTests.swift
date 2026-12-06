@@ -123,6 +123,13 @@ import Testing
       SizesLine.text(for: app, driveName: "Work NAS", isUnreachable: true)
         == "Work NAS does not answer · \(Bytes.text(kb: 4_000_000)) · \(Bytes.text(kb: 1_000_000)) on this Mac")
   }
+
+  @Test func whenNothingIsKeptHereItSaysNothingOnThisMac() {
+    let empty = DriveApp(
+      name: "goland", appFile: "GoLand.app", version: "1", driveKB: 4_000_000, localKB: 0, shadowKB: 0,
+      isMounted: false, link: nil, launcher: nil, bundleID: nil)
+    #expect(SizesLine.text(for: empty, driveName: nil) == "\(Bytes.text(kb: 4_000_000)) on the drive · nothing on this Mac")
+  }
 }
 
 @Suite struct LibraryDriveFilterTests {

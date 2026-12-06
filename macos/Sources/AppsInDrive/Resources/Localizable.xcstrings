@@ -16,7 +16,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » est déjà utilisé sur le disque"
+            "value" : "« %@ » est déjà utilisé sur le disque"
           }
         }
       }
@@ -56,7 +56,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est déjà dans sa version précédente : il n’y a rien à annuler."
+            "value" : "%@ est déjà dans sa version précédente : il n’y a rien à annuler."
           }
         }
       }
@@ -88,7 +88,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ et %2$@ utilisent le même stockage : il n’y a rien à déplacer."
+            "value" : "%1$@ et %2$@ utilisent le même stockage : il n’y a rien à transférer."
           }
         }
       }
@@ -98,7 +98,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ sont encore en cours d’écriture sur le disque. Quitter maintenant les arrête en cours de route, et il faudra les relancer. « Quitter une fois terminé » ferme Apps in Drive dès qu’elles sont finies."
+            "value" : "%@ sont encore en cours d’écriture sur le disque. Quitter maintenant les arrête en cours de route, et il faudra les relancer. « Quitter une fois terminé » ferme Apps in Drive dès qu’elles sont finies."
           }
         }
       }
@@ -130,7 +130,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ne peut pas encore être éjecté : ses fichiers sont encore utilisés par %2$@. Quittez %3$@, puis réessayez."
+            "value" : "%1$@ ne peut pas encore être éjectée : ses fichiers sont encore utilisés par %2$@. Quittez %3$@, puis réessayez."
           }
         }
       }
@@ -140,7 +140,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ne peut pas encore être éjecté : quelque chose utilise encore ses fichiers. Quittez ce qui l’utilise, puis réessayez."
+            "value" : "%@ ne peut pas encore être éjectée : quelque chose utilise encore ses fichiers. Quittez ce qui l’utilise, puis réessayez."
           }
         }
       }
@@ -156,7 +156,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de transférer %1$@ : %2$@."
+            "value" : "Impossible de transférer %1$@ : %2$@."
           }
         }
       }
@@ -208,7 +208,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ n’a pas pu être supprimé du disque, le disque n’est donc pas retiré. Réessayez."
+            "value" : "%@ n’a pas pu être supprimée du disque, le disque n’est donc pas retiré. Réessayez."
           }
         }
       }
@@ -218,7 +218,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de placer %@ dans la Corbeille : elle est toujours installée. Quittez-la si elle est ouverte et réessayez, ou placez-la dans la Corbeille depuis le Finder."
+            "value" : "Impossible de placer %@ dans la Corbeille : elle est toujours installée. Quittez-la si elle est ouverte et réessayez, ou placez-la dans la Corbeille depuis le Finder."
           }
         }
       }
@@ -253,7 +253,7 @@
         }
       }
     },
-    "%@ did not change during the update, but its image on the drive could not be put back as it was. Run a full check before you launch it." : {
+    "%@ did not change during the update, but its image on the drive could not be put back as it was. Run a full check before you open it." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -268,7 +268,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ne s’est pas ouvert : macOS n’a pas pu ouvrir son image. Vérifiez l’image pour voir si elle est endommagée."
+            "value" : "%@ ne s’est pas ouverte : macOS n’a pas pu ouvrir son image. Vérifiez l’image pour voir si elle est endommagée."
           }
         }
       }
@@ -300,7 +300,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ne répond pas : impossible d’ouvrir %2$@. Vos autres disques fonctionnent."
+            "value" : "%1$@ ne répond pas : impossible d’ouvrir %2$@. Vos autres disques fonctionnent."
           }
         }
       }
@@ -586,7 +586,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est ajouté et testé. Ses apps s’affichent dans la bibliothèque, et « Placer sur le disque » peut l’utiliser."
+            "value" : "%@ est ajouté et testé. Ses apps s’affichent dans la bibliothèque, et « Placer sur le disque » peut l’utiliser."
           }
         }
       }
@@ -628,7 +628,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ est déjà sur le disque sous le nom « %2$@ »."
+            "value" : "%1$@ est déjà sur le disque sous le nom « %2$@ »."
           }
         }
       }
@@ -638,7 +638,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est déjà ouvert."
+            "value" : "%@ est déjà ouverte."
           }
         }
       }
@@ -668,7 +668,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est en cours de déplacement vers un autre disque. Réessayez une fois le déplacement terminé."
+            "value" : "%@ est en cours de transfert vers un autre disque. Réessayez une fois le transfert terminé."
           }
         }
       }
@@ -688,7 +688,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est vérifiée : chaque partie de son image sur le disque correspond."
+            "value" : "%@ est vérifiée : chaque partie de son image sur le disque correspond."
           }
         }
       }
@@ -774,7 +774,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ n’est pas installée sur ce Mac : pour l’utiliser à nouveau, installez-la et placez-la sur le disque."
+            "value" : "%@ n’est pas installée sur ce Mac : pour l’utiliser à nouveau, installez-la et placez-la sur le disque."
           }
         }
       }
@@ -948,7 +948,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est ouvert sur ce Mac. Quittez-le, puis réessayez."
+            "value" : "%@ est ouverte sur ce Mac. Quittez-la, puis réessayez."
           }
         }
       }
@@ -958,7 +958,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est ouvert. Quittez-le, puis réessayez."
+            "value" : "%@ est ouverte. Quittez-la, puis réessayez."
           }
         }
       }
@@ -1044,7 +1044,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ est configuré. %2$@ y est en cours de transfert. Vous pouvez fermer cette fenêtre : le transfert continue, et Activité le montre."
+            "value" : "%1$@ est configuré. %2$@ y est en cours de transfert. Vous pouvez fermer cette fenêtre : le transfert continue, et Activité le montre."
           }
         }
       }
@@ -1070,33 +1070,33 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est encore ouvert et ne peut donc pas encore être éjecté. Quittez-le, puis réessayez."
+            "value" : "%@ est encore ouverte et ne peut donc pas encore être éjectée. Quittez-la, puis réessayez."
           }
         }
       }
     },
-    "%@ is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash to get back %@." : {
+    "%@ is uninstalled from the Mac and still opens from Apps in Drive. Empty the Trash to get back %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash to get back %2$@."
+            "value" : "%1$@ is uninstalled from the Mac and still opens from Apps in Drive. Empty the Trash to get back %2$@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ est désinstallée du Mac et peut toujours être ouverte depuis Apps in Drive. Videz la Corbeille pour récupérer %2$@."
+            "value" : "%1$@ est désinstallée du Mac et s’ouvre toujours depuis Apps in Drive. Videz la Corbeille pour récupérer %2$@."
           }
         }
       }
     },
-    "%@ is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash." : {
+    "%@ is uninstalled from the Mac and still opens from Apps in Drive. Empty the Trash." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est désinstallée du Mac et peut toujours être ouverte depuis Apps in Drive. Videz la Corbeille."
+            "value" : "%@ est désinstallée du Mac et s’ouvre toujours depuis Apps in Drive. Videz la Corbeille."
           }
         }
       }
@@ -1111,12 +1111,12 @@
         }
       }
     },
-    "%@ is updating %@, since %@. You can still launch it here. Update, Roll back, Check now and Put changes on the drive wait until %@ is done." : {
+    "%@ is updating %@, since %@. You can still open it here. Update, Roll back, Check now and Put changes on the drive wait until %@ is done." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ is updating %2$@, since %3$@. You can still launch it here. Update, Roll back, Check now and Put changes on the drive wait until %4$@ is done."
+            "value" : "%1$@ is updating %2$@, since %3$@. You can still open it here. Update, Roll back, Check now and Put changes on the drive wait until %4$@ is done."
           }
         },
         "fr" : {
@@ -1132,7 +1132,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est envoyé, mais le disque ne l’affiche pas encore. Cela peut prendre une minute : actualisez la liste dans un instant."
+            "value" : "%@ est envoyée, mais le disque ne l’affiche pas encore. Cela peut prendre une minute : actualisez la liste dans un instant."
           }
         }
       }
@@ -1224,7 +1224,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ : attention requise"
+            "value" : "%@ : attention requise"
           }
         }
       }
@@ -1520,7 +1520,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ lance %2$@ depuis le disque. La session dure tant que l’une ou l’autre est ouverte."
+            "value" : "%1$@ ouvre %2$@ depuis le disque. La session dure tant que l’une ou l’autre est ouverte."
           }
         }
       }
@@ -1588,7 +1588,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ reste sur le disque et dans la bibliothèque. Son prochain lancement est plus lent : elle télécharge à nouveau ses données de démarrage."
+            "value" : "%@ reste sur le disque et dans la bibliothèque. Son prochain lancement est plus lent : elle télécharge à nouveau ses données de démarrage."
           }
         }
       }
@@ -1598,7 +1598,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ reste sur le disque et dans la bibliothèque. Son prochain lancement est plus lent : elle télécharge à nouveau ce qu’elle lit au démarrage."
+            "value" : "%@ reste sur le disque et dans la bibliothèque. Son prochain lancement est plus lent : elle télécharge à nouveau ce qu’elle lit au démarrage."
           }
         }
       }
@@ -1624,7 +1624,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ utilise encore les fichiers de %2$@. Quittez-le pour terminer."
+            "value" : "%1$@ utilise encore les fichiers de %2$@. Quittez-la pour terminer."
           }
         }
       }
@@ -1654,12 +1654,12 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a été placée sur le disque avec une ancienne version d’Apps in Drive, la vérification rapide n’est donc pas disponible. Lancez une fois une vérification complète : elle télécharge toute l’app et rend les vérifications suivantes rapides."
+            "value" : "%@ a été placée sur le disque avec une ancienne version d’Apps in Drive, la vérification rapide n’est donc pas disponible. Lancez une fois une vérification complète : elle télécharge toute l’app et rend les vérifications suivantes rapides."
           }
         }
       }
     },
-    "%@ was rolled back, but its image does not match its checksums. Run a full check before you launch it." : {
+    "%@ was rolled back, but its image does not match its checksums. Run a full check before you open it." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1680,7 +1680,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a été mis à jour depuis un autre Mac. Pour ouvrir la nouvelle version, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
+            "value" : "%@ a été mise à jour depuis un autre Mac. Pour ouvrir la nouvelle version, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
           }
         }
       }
@@ -1690,7 +1690,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a été mis à jour ou ramené à une version précédente depuis un autre Mac depuis sa dernière utilisation ici : les modifications faites sur ce Mac ne peuvent pas aller sur le disque."
+            "value" : "%@ a été mise à jour ou ramenée à une version précédente depuis un autre Mac depuis sa dernière utilisation ici : les modifications faites sur ce Mac ne peuvent pas aller sur le disque."
           }
         }
       }
@@ -1802,7 +1802,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ : %2$@, %3$@, %4$@ utilisés, %5$@ sur ce Mac, %6$@"
+            "value" : "%1$@ : %2$@, %3$@, %4$@ utilisés, %5$@ sur ce Mac, %6$@"
           }
         }
       }
@@ -1913,13 +1913,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld app de moins de 1 Go n’est pas listée ; la bibliothèque montre toutes les apps. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
+                  "value" : "%lld app de moins de 1 Go n’est pas listée ; la bibliothèque montre toutes les apps. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld apps de moins de 1 Go ne sont pas listées ; la bibliothèque les montre toutes. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
+                  "value" : "%lld apps de moins de 1 Go ne sont pas listées ; la bibliothèque les montre toutes. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
                 }
               }
             }
@@ -2020,7 +2020,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$#@folders@ : %2$@"
+            "value" : "%1$#@folders@ : %2$@"
           },
           "substitutions" : {
             "folders" : {
@@ -2268,7 +2268,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 dossier sans app : %@"
+            "value" : "1 dossier sans app : %@"
           }
         }
       }
@@ -2346,7 +2346,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une bibliothèque de %1$lld Go nécessite %2$lld Go disponibles dans votre forfait iCloud. Apps in Drive ne peut pas lire l’espace restant : ouvrez Réglages Système, puis votre nom, puis iCloud."
+            "value" : "Une bibliothèque de %1$lld Go nécessite %2$lld Go disponibles dans votre forfait iCloud. Apps in Drive ne peut pas lire l’espace restant : ouvrez Réglages Système, puis votre nom, puis iCloud."
           }
         }
       }
@@ -2356,7 +2356,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un NAS en SFTP ou SMB, Google Drive, Dropbox : configurez-le avec rclone config, puis indiquez-le sous la forme remote:dossier."
+            "value" : "Un NAS en SFTP ou SMB, Google Drive, Dropbox : configurez-le avec rclone config, puis indiquez-le sous la forme remote:dossier."
           }
         }
       }
@@ -2852,7 +2852,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un précédent déplacement de %@ vers un autre disque n’est pas allé au bout. Relancez-le, ou supprimez sa copie, d’abord."
+            "value" : "Un transfert précédent de %@ vers un autre disque n’a pas abouti. Reprenez ce transfert, ou supprimez d’abord sa copie."
           }
         }
       }
@@ -2862,7 +2862,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une tentative précédente de placer les modifications de %@ sur le disque s’est arrêtée à mi-chemin. Les modifications mises de côté restent sur ce Mac ; les détails indiquent où."
+            "value" : "Une tentative précédente de placer les modifications de %@ sur le disque s’est arrêtée à mi-chemin. Les modifications mises de côté restent sur ce Mac ; les détails indiquent où."
           }
         }
       }
@@ -2892,7 +2892,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un autre stockage S3 (Scaleway, MinIO…) ou un remote configuré avec rclone config : un NAS, Google Drive…"
+            "value" : "Un autre stockage S3 (Scaleway, MinIO…) ou un remote configuré avec rclone config : un NAS, Google Drive…"
           }
         }
       }
@@ -2908,7 +2908,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une autre app du disque s’appelle déjà « %1$@ ». Choisissez un autre nom, comme %2$@-2."
+            "value" : "Une autre app du disque s’appelle déjà « %1$@ ». Choisissez un autre nom, comme %2$@-2."
           }
         }
       }
@@ -3028,7 +3028,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les apps sont dans le dossier apps-in-drive d’iCloud Drive. macOS gère le cache : le débit et l’espace libéré sont imprévisibles."
+            "value" : "Les apps sont dans le dossier apps-in-drive d’iCloud Drive. macOS gère le cache : le débit et l’espace libéré sont imprévisibles."
           }
         }
       }
@@ -3114,7 +3114,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps in Drive garde les apps, comme les jeux, sur le service de stockage de votre choix. Seul ce qu’une app lit arrive sur ce Mac : un jeu de 40 Go peut n’y occuper que 6 Go."
+            "value" : "Apps in Drive garde les apps, comme les jeux, sur le service de stockage de votre choix. Seul ce qu’une app lit arrive sur ce Mac : un jeu de 40 Go peut n’y occuper que 6 Go."
           }
         }
       }
@@ -3304,7 +3304,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les deux disques utilisent le même stockage : il n’y a rien à déplacer pour %@."
+            "value" : "Les deux disques utilisent le même stockage : il n’y a rien à transférer pour %@."
           }
         }
       }
@@ -3334,7 +3334,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buckets, puis Create a Bucket, nom « apps-in-drive », fichiers Private. Sa page affiche l’endpoint, qui contient la région."
+            "value" : "Buckets, puis Create a Bucket, nom « apps-in-drive », fichiers Private. Sa page affiche l’endpoint, qui contient la région."
           }
         }
       }
@@ -3594,7 +3594,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifier toute l’image de %@ ?"
+            "value" : "Vérifier toute l’image de %@ ?"
           }
         }
       }
@@ -3854,7 +3854,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecté : %@"
+            "value" : "Connecté : %@"
           }
         }
       }
@@ -3970,7 +3970,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La copie de %1$@ vers l’autre disque s’est arrêtée. %2$@ reste où il était : réessayez pour reprendre la copie."
+            "value" : "La copie de %1$@ vers l’autre disque s’est arrêtée. %2$@ reste où elle était : réessayez pour reprendre la copie."
           }
         }
       }
@@ -4000,7 +4000,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Corrigez le nom du compartiment ou créez le compartiment, puis continuez : le test est relancé."
+            "value" : "Corrigez le nom du compartiment ou créez le compartiment, puis continuez : le test est relancé."
           }
         }
       }
@@ -4050,7 +4050,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create Bucket, nom « apps-in-drive », dans la région la plus proche de vous."
+            "value" : "Create Bucket, nom « apps-in-drive », dans la région la plus proche de vous."
           }
         }
       }
@@ -4120,7 +4120,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create bucket → nom « apps-in-drive », emplacement Automatic, classe Standard."
+            "value" : "Create bucket → nom « apps-in-drive », emplacement Automatic, classe Standard."
           }
         }
       }
@@ -4130,7 +4130,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create bucket, nom « apps-in-drive », emplacement Automatic, classe Standard."
+            "value" : "Create bucket, nom « apps-in-drive », emplacement Automatic, classe Standard."
           }
         }
       }
@@ -4604,7 +4604,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saisissez des clés valides pour le compartiment %@, puis continuez : le test est relancé."
+            "value" : "Saisissez des clés valides pour le compartiment %@, puis continuez : le test est relancé."
           }
         }
       }
@@ -4685,6 +4685,16 @@
         }
       }
     },
+    "Find…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher…"
+          }
+        }
+      }
+    },
     "Finished" : {
       "localizations" : {
         "fr" : {
@@ -4740,7 +4750,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Premier lancement : télécharge l’app pour la vérification de macOS"
+            "value" : "Premier lancement : télécharge l’app pour la vérification de macOS"
           }
         }
       }
@@ -4947,13 +4957,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Libérer les apps inutilisées depuis %lld jour ?"
+                  "value" : "Libérer les apps inutilisées depuis %lld jour ?"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Libérer les apps inutilisées depuis %lld jours ?"
+                  "value" : "Libérer les apps inutilisées depuis %lld jours ?"
                 }
               }
             }
@@ -5091,16 +5101,6 @@
         }
       }
     },
-    "Full is normal: the cache makes room by removing what was read longest ago." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plein, c’est normal : le cache fait de la place en supprimant ce qui a été lu il y a le plus longtemps."
-          }
-        }
-      }
-    },
     "Go on from what is downloaded" : {
       "localizations" : {
         "fr" : {
@@ -5196,7 +5196,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Combien d’espace Apps in Drive peut-il utiliser sur ce Mac ?"
+            "value" : "Combien d’espace Apps in Drive peut-il utiliser sur ce Mac ?"
           }
         }
       }
@@ -5426,7 +5426,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ses clés sont supprimées du trousseau de ce Mac. Que deviennent les apps qu’il contient ?"
+            "value" : "Ses clés sont supprimées du trousseau de ce Mac. Que deviennent les apps qu’il contient ?"
           }
         }
       }
@@ -5592,7 +5592,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conservé · %@"
+            "value" : "Conservée · %@"
           }
         }
       }
@@ -5622,7 +5622,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clés trouvées, cliquez sur « Enregistrer et tester » pour les garder dans le trousseau"
+            "value" : "Clés trouvées, cliquez sur « Enregistrer et tester » pour les garder dans le trousseau"
           }
         }
       }
@@ -5662,7 +5662,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dernier lancement : prête en %@"
+            "value" : "Dernier lancement : prête en %@"
           }
         }
       }
@@ -5702,37 +5702,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir"
-          }
-        }
-      }
-    },
-    "Launch %@" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir %@"
-          }
-        }
-      }
-    },
-    "Launch %@ again" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relancer %@"
-          }
-        }
-      }
-    },
-    "Launch again" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relancer"
+            "value" : "Lancement"
           }
         }
       }
@@ -5782,7 +5752,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menu de gauche, Storage & databases → R2 Object Storage. Cloudflare demande un moyen de paiement ; jusqu’à 10 Go stockés, c’est gratuit, puis environ 0,015 $ par Go et par mois. Les téléchargements sont gratuits."
+            "value" : "Menu de gauche, Storage & databases → R2 Object Storage. Cloudflare demande un moyen de paiement ; jusqu’à 10 Go stockés, c’est gratuit, puis environ 0,015 $ par Go et par mois. Les téléchargements sont gratuits."
           }
         }
       }
@@ -5882,7 +5852,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manage API tokens, puis Create API token. Autorisation « Object Read & Write », uniquement le compartiment apps-in-drive, TTL Forever."
+            "value" : "Manage API tokens, puis Create API token. Autorisation « Object Read & Write », uniquement le compartiment apps-in-drive, TTL Forever."
           }
         }
       }
@@ -6172,7 +6142,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déplacement de %@ n’a pas commencé"
+            "value" : "Le transfert de %@ n’a pas commencé"
           }
         }
       }
@@ -6182,7 +6152,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %@ n’a pas commencé : le disque ne répond pas. Rien n’a été copié."
+            "value" : "Le transfert de %@ n’a pas commencé : le disque ne répond pas. Rien n’a été copié."
           }
         }
       }
@@ -6208,7 +6178,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 1 sur 4 : l’app n’a pas pu être copiée dans son image. %2$@ est inchangée sur ce Mac."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 1 sur 4 : l’app n’a pas pu être copiée dans son image. %2$@ est inchangée sur ce Mac."
           }
         }
       }
@@ -6224,7 +6194,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 2 sur 4 : la copie ne correspond pas à l’app. Rien n’a été envoyé. Si %2$@ est ouverte ou en cours de mise à jour, quittez-la, puis réessayez."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 2 sur 4 : la copie ne correspond pas à l’app. Rien n’a été envoyé. Si %2$@ est ouverte ou en cours de mise à jour, quittez-la, puis réessayez."
           }
         }
       }
@@ -6240,7 +6210,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 2 sur 4 : la copie ne passe pas le contrôle de signature de macOS et risque de ne pas s’ouvrir. Rien n’a été envoyé. %2$@ est inchangée sur ce Mac."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 2 sur 4 : la copie ne passe pas le contrôle de signature de macOS et risque de ne pas s’ouvrir. Rien n’a été envoyé. %2$@ est inchangée sur ce Mac."
           }
         }
       }
@@ -6256,7 +6226,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déplacement de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu. %2$@ n’a pas changé sur ce Mac. Réessayez pour reprendre l’envoi."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu. %2$@ est inchangée sur ce Mac. Réessayez pour reprendre l’envoi."
           }
         }
       }
@@ -6294,7 +6264,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 4 sur 4 : %2$#@parts@ de ce qui a été envoyé. %3$@ est inchangée sur ce Mac. Supprimez la copie sur le disque, puis transférez-la à nouveau."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 4 sur 4 : %2$#@parts@ de ce qui a été envoyé. %3$@ est inchangée sur ce Mac. Supprimez la copie sur le disque, puis transférez-la à nouveau."
           },
           "substitutions" : {
             "parts" : {
@@ -6332,7 +6302,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 4 sur 4 : son image sur le disque diffère de ce qui a été envoyé. %2$@ est inchangée sur ce Mac. Supprimez la copie sur le disque, puis transférez-la à nouveau."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 4 sur 4 : son image sur le disque diffère de ce qui a été envoyé. %2$@ est inchangée sur ce Mac. Supprimez la copie sur le disque, puis transférez-la à nouveau."
           }
         }
       }
@@ -6374,7 +6344,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transfert de %1$@ : %2$@"
+            "value" : "Transfert de %1$@ : %2$@"
           }
         }
       }
@@ -6570,7 +6540,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas encore de sommes de contrôle : la première vérification lit toute l’app."
+            "value" : "Pas encore de sommes de contrôle : la première vérification lit toute l’app."
           }
         }
       }
@@ -6740,7 +6710,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non vérifié"
+            "value" : "Non vérifiée"
           }
         }
       }
@@ -6760,7 +6730,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espace disponible insuffisant : %@ sont nécessaires pendant la préparation de l’image."
+            "value" : "Espace disponible insuffisant : %@ sont nécessaires pendant la préparation de l’image."
           }
         }
       }
@@ -6996,7 +6966,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sur la page R2 : Manage API tokens → Create API token. Autorisation « Object Read & Write », limitée au compartiment « apps-in-drive », TTL Forever."
+            "value" : "Sur la page R2 : Manage API tokens → Create API token. Autorisation « Object Read & Write », limitée au compartiment « apps-in-drive », TTL Forever."
           }
         }
       }
@@ -7067,6 +7037,16 @@
         }
       }
     },
+    "Open %@ again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rouvrir %@"
+          }
+        }
+      }
+    },
     "Open Apps in Drive" : {
       "localizations" : {
         "fr" : {
@@ -7113,6 +7093,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir Réglages Système"
+          }
+        }
+      }
+    },
+    "Open again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rouvrir"
           }
         }
       }
@@ -7173,6 +7163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir avec"
+          }
+        }
+      }
+    },
+    "Opening" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouverture"
           }
         }
       }
@@ -7338,7 +7338,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pause : ce qui est téléchargé reste"
+            "value" : "Pause : ce qui est téléchargé reste"
           }
         }
       }
@@ -7378,7 +7378,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En pause : le disque ne répond pas"
+            "value" : "En pause : le disque ne répond pas"
           }
         }
       }
@@ -7388,7 +7388,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En pause : ce Mac est hors ligne"
+            "value" : "En pause : ce Mac est hors ligne"
           }
         }
       }
@@ -7468,7 +7468,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Placer sur le disque les modifications faites par %@ sur ce Mac ?"
+            "value" : "Placer sur le disque les modifications faites par %@ sur ce Mac ?"
           }
         }
       }
@@ -7478,7 +7478,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Placer sur le disque les modifications faites sur ce Mac ?"
+            "value" : "Placer sur le disque les modifications faites sur ce Mac ?"
           }
         }
       }
@@ -7640,7 +7640,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quitter pendant que %@ ?"
+            "value" : "Quitter pendant que %@ ?"
           }
         }
       }
@@ -7671,13 +7671,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Quitter pendant que %lld tâche écrit sur le disque ?"
+                  "value" : "Quitter pendant que %lld tâche écrit sur le disque ?"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Quitter pendant que %lld tâches écrivent sur le disque ?"
+                  "value" : "Quitter pendant que %lld tâches écrivent sur le disque ?"
                 }
               }
             }
@@ -7690,7 +7690,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quitter maintenant l’arrête en cours de route, et il faudra la relancer. « Quitter une fois terminé » ferme Apps in Drive dès qu’elle est finie."
+            "value" : "Quitter maintenant l’arrête en cours de route, et il faudra la relancer. « Quitter une fois terminé » ferme Apps in Drive dès qu’elle est finie."
           }
         }
       }
@@ -7750,7 +7750,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lecture seule : les clés ne permettent pas d’écrire"
+            "value" : "Lecture seule : les clés ne permettent pas d’écrire"
           }
         }
       }
@@ -7890,7 +7890,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer %@ du disque ?"
+            "value" : "Supprimer %@ du disque ?"
           }
         }
       }
@@ -7900,7 +7900,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirer « %@ » de la liste"
+            "value" : "Retirer « %@ » de la liste"
           }
         }
       }
@@ -7920,7 +7920,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer et déplacer"
+            "value" : "Supprimer et transférer"
           }
         }
       }
@@ -8040,7 +8040,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirer le verrou d’écriture de %@ ?"
+            "value" : "Retirer le verrou d’écriture de %@ ?"
           }
         }
       }
@@ -8160,7 +8160,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revenir à la version précédente de %@ ?"
+            "value" : "Revenir à la version précédente de %@ ?"
           }
         }
       }
@@ -8290,7 +8290,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scaleway, MinIO et autres : l’adresse (endpoint), la région, le compartiment et une clé avec accès en lecture et en écriture."
+            "value" : "Scaleway, MinIO et autres : l’adresse (endpoint), la région, le compartiment et une clé avec accès en lecture et en écriture."
           }
         }
       }
@@ -8430,7 +8430,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réglages importés, cliquez sur « Enregistrer et tester »"
+            "value" : "Réglages importés, cliquez sur « Enregistrer et tester »"
           }
         }
       }
@@ -8823,22 +8823,22 @@
         }
       }
     },
-    "Stop opening %@? What is downloaded stays on this Mac. Launch it again to go on from there." : {
+    "Stop opening %@? What is downloaded stays on this Mac. Open it again to go on from there." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêter l’ouverture de %@ ? Ce qui est téléchargé reste sur ce Mac. Relancez-le pour reprendre à partir de là."
+            "value" : "Arrêter l’ouverture de %@ ? Ce qui est téléchargé reste sur ce Mac. Rouvrez-la pour reprendre à partir de là."
           }
         }
       }
     },
-    "Stop the first launch of %@? What is downloaded stays on this Mac. Launch it again to go on from there." : {
+    "Stop the first launch of %@? What is downloaded stays on this Mac. Open it again to go on from there." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêter le premier lancement de %@ ? Ce qui est téléchargé reste sur ce Mac. Relancez-le pour reprendre à partir de là."
+            "value" : "Arrêter le premier lancement de %@ ? Ce qui est téléchargé reste sur ce Mac. Rouvrez-la pour reprendre à partir de là."
           }
         }
       }
@@ -8848,7 +8848,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêter : rien ne change sur le disque"
+            "value" : "Arrêter : rien ne change sur le disque"
           }
         }
       }
@@ -8858,7 +8858,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêter : ce qui est téléchargé reste"
+            "value" : "Arrêter : ce qui est téléchargé reste"
           }
         }
       }
@@ -8928,7 +8928,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stockage seul. R2 ne facture pas les téléchargements ; les requêtes ne sont pas comptées."
+            "value" : "Stockage seul. R2 ne facture pas les téléchargements ; les requêtes ne sont pas comptées."
           }
         }
       }
@@ -8994,7 +8994,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Testé sur Cloudflare R2 : fonctionne. S’ouvre via le Riot Client."
+            "value" : "Testé sur Cloudflare R2 : fonctionne. S’ouvre via le Riot Client."
           }
         }
       }
@@ -9004,7 +9004,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Testé sur R2 et iCloud Drive : fonctionne. Premier lancement sur un Mac en 5 min environ, puis en 25 s environ."
+            "value" : "Testé sur R2 et iCloud Drive : fonctionne. Premier lancement sur un Mac en 5 min environ, puis en 25 s environ."
           }
         }
       }
@@ -9034,7 +9034,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les %@ de modifications faites sur ce Mac sont d’abord abandonnés : s’il s’agit d’une mise à jour, placez-les plutôt sur le disque."
+            "value" : "Les %@ de modifications faites sur ce Mac sont d’abord abandonnés : s’il s’agit d’une mise à jour, placez-les plutôt sur le disque."
           }
         }
       }
@@ -9064,7 +9064,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’adresse S3 (https://….r2.cloudflarestorage.com), puis l’Access Key ID et la Secret Access Key. Le secret n’est affiché qu’une seule fois : ne fermez pas la page Cloudflare avant d’enregistrer."
+            "value" : "L’adresse S3 (https://….r2.cloudflarestorage.com), puis l’Access Key ID et la Secret Access Key. Le secret n’est affiché qu’une seule fois : ne fermez pas la page Cloudflare avant d’enregistrer."
           }
         }
       }
@@ -9074,17 +9074,17 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’adresse S3, puis l’Access Key ID et la Secret Access Key. Le secret n’est affiché qu’une fois : gardez la page Cloudflare ouverte jusqu’à ce que le test réussisse."
+            "value" : "L’adresse S3, puis l’Access Key ID et la Secret Access Key. Le secret n’est affiché qu’une fois : gardez la page Cloudflare ouverte jusqu’à ce que le test réussisse."
           }
         }
       }
     },
-    "The app goes to the Trash and can still be launched from Apps in Drive." : {
+    "The app goes to the Trash and still opens from Apps in Drive." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’app va dans la Corbeille et peut toujours être ouverte depuis Apps in Drive."
+            "value" : "L’app va dans la Corbeille et s’ouvre toujours depuis Apps in Drive."
           }
         }
       }
@@ -9134,7 +9134,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le bucket ou le dossier est introuvable. Créez-le, ou corrigez son nom."
+            "value" : "Le compartiment ou le dossier est introuvable. Créez-le, ou corrigez son nom."
           }
         }
       }
@@ -9170,7 +9170,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le cache est presque plein : %1$@ sur %2$@. Une fois plein, les données lues il y a le plus longtemps en sortent, et les apps auxquelles elles appartiennent les téléchargent à nouveau à leur prochain lancement."
+            "value" : "Le cache est presque plein : %1$@ sur %2$@. Une fois plein, les données lues il y a le plus longtemps en sortent, et les apps auxquelles elles appartiennent les téléchargent à nouveau à leur prochain lancement."
           }
         }
       }
@@ -9258,7 +9258,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vérification de %1$@ a échoué : %2$#@parts@ sur le disque, l’app risque donc de ne pas s’ouvrir correctement. Si %3$@ est encore installée sur ce Mac, placez-la à nouveau sur le disque pour remplacer l’image."
+            "value" : "La vérification de %1$@ a échoué : %2$#@parts@ sur le disque, l’app risque donc de ne pas s’ouvrir correctement. Si %3$@ est encore installée sur ce Mac, placez-la à nouveau sur le disque pour remplacer l’image."
           },
           "substitutions" : {
             "parts" : {
@@ -9296,7 +9296,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vérification de %1$@ a échoué : des parties de son image manquent ou diffèrent sur le disque, il risque donc de ne pas s’ouvrir correctement. Si %2$@ est encore installé sur ce Mac, placez-le à nouveau sur le disque pour remplacer l’image."
+            "value" : "La vérification de %1$@ a échoué : des parties de son image manquent ou diffèrent sur le disque, elle risque donc de ne pas s’ouvrir correctement. Si %2$@ est encore installée sur ce Mac, placez-la à nouveau sur le disque pour remplacer l’image."
           }
         }
       }
@@ -9448,7 +9448,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La copie de %1$@ sur l’autre disque ne correspond pas. %2$@ reste où il était : réessayez."
+            "value" : "La copie de %1$@ sur l’autre disque ne correspond pas. %2$@ reste où elle était : réessayez."
           }
         }
       }
@@ -9500,7 +9500,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le disque ne peut pas changer tant que %1$@ est ouvert depuis ce disque. Quittez %2$@ pour enregistrer."
+            "value" : "Le disque ne peut pas changer tant que %1$@ est ouverte depuis ce disque. Quittez %2$@ pour enregistrer."
           }
         }
       }
@@ -9510,7 +9510,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le disque ne peut pas changer tant que ces apps sont ouvertes depuis ce disque : %@. Quittez-les pour enregistrer."
+            "value" : "Le disque ne peut pas changer tant que ces apps sont ouvertes depuis ce disque : %@. Quittez-les pour enregistrer."
           }
         }
       }
@@ -9540,7 +9540,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le disque n’a pas répondu pendant longtemps, le transfert s’est donc arrêté. Ce qui a déjà été envoyé est conservé : réessayez quand le disque répond."
+            "value" : "Le disque n’a pas répondu pendant longtemps, le transfert s’est donc arrêté. Ce qui a déjà été envoyé est conservé : réessayez quand le disque répond."
           }
         }
       }
@@ -9590,7 +9590,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le disque ne répond pas : les apps ne peuvent pas s’ouvrir depuis lui et cette liste n’est peut-être pas à jour. Vérifiez que ce Mac est en ligne, puis réessayez."
+            "value" : "Le disque ne répond pas : les apps ne peuvent pas s’ouvrir depuis lui et cette liste n’est peut-être pas à jour. Vérifiez que ce Mac est en ligne, puis réessayez."
           }
         }
       }
@@ -9640,7 +9640,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le disque est occupé à déplacer %@ vers un autre disque. Réessayez quand le déplacement sera terminé."
+            "value" : "Le disque est occupé à transférer %@ vers un autre disque. Réessayez quand le transfert sera terminé."
           }
         }
       }
@@ -9650,7 +9650,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le disque est occupé à recevoir une app. Réessayez quand le déplacement sera terminé."
+            "value" : "Le disque est occupé à recevoir une app. Réessayez quand le transfert sera terminé."
           }
         }
       }
@@ -9690,7 +9690,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le disque est occupé à rétablir la version précédente de %@. Réessayez quand ce sera terminé."
+            "value" : "Le disque est occupé à faire revenir %@ à la version précédente. Réessayez quand ce sera terminé."
           }
         }
       }
@@ -9730,7 +9730,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’image s’ouvre : cette étape ne peut pas s’arrêter."
+            "value" : "L’image s’ouvre : cette étape ne peut pas s’arrêter."
           }
         }
       }
@@ -9756,7 +9756,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’image de %1$@ ne correspond pas à la copie installée. Si cette copie a été mise à jour depuis le déplacement de l’app, choisissez une copie de la même version, ou placez à nouveau %2$@ sur le disque pour remplacer l’image."
+            "value" : "L’image de %1$@ ne correspond pas à la copie installée. Si cette copie a été mise à jour depuis le transfert de l’app, choisissez une copie de la même version, ou placez à nouveau %2$@ sur le disque pour remplacer l’image."
           }
         }
       }
@@ -9846,7 +9846,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les clés sont dans le trousseau, mais rclone en garde encore une copie dans ses réglages. Retirez à nouveau le remote « %@ »."
+            "value" : "Les clés sont dans le trousseau, mais rclone en garde encore une copie dans ses réglages. Retirez à nouveau le remote « %@ »."
           }
         }
       }
@@ -9866,7 +9866,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les clés peuvent lire le stockage mais pas y écrire. Transférer des apps et enregistrer des mises à jour demandent l’écriture : créez un jeton avec la permission Object Read & Write et saisissez ses clés."
+            "value" : "Les clés peuvent lire le stockage mais pas y écrire. Transférer des apps et enregistrer des mises à jour demandent l’écriture : créez un jeton avec la permission Object Read & Write et saisissez ses clés."
           }
         }
       }
@@ -9906,7 +9906,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La liste des apps sur le disque n’est pas encore chargée : réessayez dans un instant."
+            "value" : "La liste des apps sur le disque n’est pas encore chargée : réessayez dans un instant."
           }
         }
       }
@@ -9982,7 +9982,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La version précédente de %1$@ ne peut pas être rétablie : une mise à jour a été interrompue après sa conservation, elle est donc incomplète. %2$@ reste tel quel."
+            "value" : "Impossible de revenir à la version précédente de %1$@ : une mise à jour a été interrompue après sa conservation, elle est donc incomplète. %2$@ reste telle quelle."
           }
         }
       }
@@ -10082,7 +10082,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La tâche s’est arrêtée pour une raison inattendue. Réessayez ; si cela se reproduit, copiez les détails dans un rapport de bug."
+            "value" : "La tâche s’est arrêtée pour une raison inattendue. Réessayez ; si cela se reproduit, copiez les détails dans un rapport de bug."
           }
         }
       }
@@ -10132,17 +10132,17 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La mise à jour de %@ n’a pas commencé : sa version actuelle n’a pas pu être conservée sur le disque. Rien n’a été modifié. Vérifiez que ce Mac est en ligne et que le disque a de la place."
+            "value" : "La mise à jour de %@ n’a pas commencé : sa version actuelle n’a pas pu être conservée sur le disque. Rien n’a été modifié. Vérifiez que ce Mac est en ligne et que le disque a de la place."
           }
         }
       }
     },
-    "The update of %@ was saved to the drive, but the check after it failed, so the copy on the drive may be damaged. Run a full check before you launch it." : {
+    "The update of %@ was saved to the drive, but the check after it failed, so the copy on the drive may be damaged. Run a full check before you open it." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La mise à jour de %@ a été enregistrée sur le disque, mais la vérification qui a suivi a échoué : la copie sur le disque est peut-être endommagée. Lancez une vérification complète avant de l’ouvrir."
+            "value" : "La mise à jour de %@ a été enregistrée sur le disque, mais la vérification qui a suivi a échoué : la copie sur le disque est peut-être endommagée. Lancez une vérification complète avant de l’ouvrir."
           }
         }
       }
@@ -10234,7 +10234,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune limite à définir : macOS garde ou supprime de lui-même les données téléchargées, et l’espace libéré apparaît quand il le décide."
+            "value" : "Aucune limite à définir : macOS garde ou supprime de lui-même les données téléchargées, et l’espace libéré apparaît quand il le décide."
           }
         }
       }
@@ -10310,7 +10310,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce Mac dispose de %1$@ disponibles : la copie nécessite %2$@. Libérez de l’espace, ou choisissez une app plus petite."
+            "value" : "Ce Mac dispose de %1$@ disponibles : la copie nécessite %2$@. Libérez de l’espace, ou choisissez une app plus petite."
           }
         }
       }
@@ -10320,7 +10320,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce Mac n’a presque plus d’espace libre, la tâche s’est donc arrêtée. Libérez de l’espace sur ce Mac, puis réessayez."
+            "value" : "Ce Mac n’a presque plus d’espace disponible, la tâche s’est donc arrêtée. Libérez de l’espace sur ce Mac, puis réessayez."
           }
         }
       }
@@ -10440,7 +10440,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce disque contient encore des apps. Déplacez-les d’abord vers un autre disque, ou choisissez de les garder ou de les supprimer."
+            "value" : "Ce disque contient encore des apps. Transférez-les d’abord vers un autre disque, ou choisissez de les garder ou de les supprimer."
           }
         }
       }
@@ -10486,7 +10486,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour vérifier %@, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
+            "value" : "Pour vérifier %@, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
           }
         }
       }
@@ -10502,7 +10502,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour libérer l’espace occupé par %1$@, le disque doit s’arrêter un instant : quittez %2$@, puis réessayez."
+            "value" : "Pour libérer l’espace occupé par %1$@, le disque doit s’arrêter un instant : quittez %2$@, puis réessayez."
           }
         }
       }
@@ -10518,7 +10518,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour retirer %@, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
+            "value" : "Pour retirer %@, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
           }
         }
       }
@@ -10528,7 +10528,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour retirer ce disque, il doit d’abord s’arrêter : quittez %@, puis réessayez."
+            "value" : "Pour retirer ce disque, il doit d’abord s’arrêter : quittez %@, puis réessayez."
           }
         }
       }
@@ -10544,7 +10544,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour revenir à la version précédente de %@, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
+            "value" : "Pour revenir à la version précédente de %@, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
           }
         }
       }
@@ -10554,7 +10554,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour enregistrer les réglages, le disque doit s’arrêter un instant : quittez %@, puis enregistrez à nouveau. Rien n’a été modifié."
+            "value" : "Pour enregistrer les réglages, le disque doit s’arrêter un instant : quittez %@, puis enregistrez à nouveau. Rien n’a été modifié."
           }
         }
       }
@@ -10664,7 +10664,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mettre à jour %@ sur le disque ?"
+            "value" : "Mettre à jour %@ sur le disque ?"
           }
         }
       }
@@ -10689,12 +10689,12 @@
         }
       }
     },
-    "Updating %@: launch it, let it update, then quit it" : {
+    "Updating %@: open it, let it update, then quit it" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mise à jour de %@ : ouvrez-la, laissez-la se mettre à jour, puis quittez-la"
+            "value" : "Mise à jour de %@ : ouvrez-la, laissez-la se mettre à jour, puis quittez-la"
           }
         }
       }
@@ -10739,7 +10739,7 @@
         }
       }
     },
-    "Useful when other software launches this app (the Riot client for its games, for example)." : {
+    "Useful when other software opens this app (the Riot client for its games, for example)." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -10849,12 +10849,12 @@
         }
       }
     },
-    "What is downloaded stays on this Mac. Launch it again to go on from there." : {
+    "What is downloaded stays on this Mac. Open it again to go on from there." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce qui est téléchargé reste sur ce Mac. Relancez-le pour reprendre à partir de là."
+            "value" : "Ce qui est téléchargé reste sur ce Mac. Rouvrez-la pour reprendre à partir de là."
           }
         }
       }
@@ -10939,6 +10939,16 @@
         }
       }
     },
+    "When it is full, the cache makes room by removing what was read longest ago." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois plein, le cache fait de la place en supprimant ce qui a été lu il y a le plus longtemps."
+          }
+        }
+      }
+    },
     "Where" : {
       "localizations" : {
         "fr" : {
@@ -10974,7 +10984,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Où vos apps doivent-elles vivre ?"
+            "value" : "Où vos apps doivent-elles vivre ?"
           }
         }
       }
@@ -11029,12 +11039,12 @@
         }
       }
     },
-    "Without Homebrew, run these two commands in Terminal, then test again:\n%@" : {
+    "Without Homebrew, run these two commands in Terminal, then test again:" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sans Homebrew, lancez ces deux commandes dans Terminal, puis testez à nouveau :\n%@"
+            "value" : "Sans Homebrew, exécutez ces deux commandes dans Terminal, puis testez à nouveau :"
           }
         }
       }
@@ -11084,7 +11094,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous pouvez fermer cette fenêtre : le transfert continue, et la fenêtre Activité le suit."
+            "value" : "Vous pouvez fermer cette fenêtre : le transfert continue, et la fenêtre Activité le suit."
           }
         }
       }
@@ -11588,7 +11598,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS vérifie l’app et l’ouvre : cette étape ne peut pas s’arrêter."
+            "value" : "macOS vérifie l’app et l’ouvre : cette étape ne peut pas s’arrêter."
           }
         }
       }
@@ -11713,6 +11723,16 @@
         }
       }
     },
+    "nothing on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rien sur ce Mac"
+          }
+        }
+      }
+    },
     "passed" : {
       "localizations" : {
         "fr" : {
@@ -11758,7 +11778,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "rclone n’a pas de remote appelé « %@ ». Saisissez plutôt l’adresse et les clés ici."
+            "value" : "rclone n’a pas de remote appelé « %@ ». Saisissez plutôt l’adresse et les clés ici."
           }
         }
       }
@@ -12034,7 +12054,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » n’a pas de clés enregistrées dans rclone. Saisissez-les plutôt ici."
+            "value" : "« %@ » n’a pas de clés enregistrées dans rclone. Saisissez-les plutôt ici."
           }
         }
       }
@@ -12044,7 +12064,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » est un dossier dans un compartiment. Seul un compartiment entier peut garder ses clés dans le trousseau : ce disque reste donc configuré via rclone."
+            "value" : "« %@ » est un dossier dans un compartiment. Seul un compartiment entier peut garder ses clés dans le trousseau : ce disque reste donc configuré via rclone."
           }
         }
       }
@@ -12054,7 +12074,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » n’est pas un remote S3, ses clés ne peuvent donc pas aller dans le trousseau : ses réglages restent dans rclone."
+            "value" : "« %@ » n’est pas un remote S3, ses clés ne peuvent donc pas aller dans le trousseau : ses réglages restent dans rclone."
           }
         }
       }
