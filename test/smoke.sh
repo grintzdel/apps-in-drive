@@ -335,9 +335,18 @@ check "a pack refused for a leftover leaves it in place" test -d "$LEFTOVER.spar
 "$BIN" pack "$SRC" --band-mb 1 --remove-leftover >/dev/null
 check "pack --remove-leftover ejects the leftover image" fails leftover_mounted
 check "pack --remove-leftover deletes the leftover before moving" fails test -e "$LEFTOVER.sparsebundle"
+CLEANED="$APPS_IN_DRIVE_HOME/staging/cleaned-app"
+mkdir -p "$CLEANED.mnt" "$CLEANED"
+hdiutil create -quiet -size 10m -type SPARSEBUNDLE -fs APFS -volname cleaned "$CLEANED.sparsebundle"
+hdiutil attach -quiet -nobrowse -noautoopen -mountpoint "$CLEANED.mnt" "$CLEANED.sparsebundle"
+"$BIN" clean cleaned-app >/dev/null
+check "clean ejects the temporary image a stopped move left" fails sh -c 'mount | grep -qF "/cleaned-app.mnt ("'
+check "clean deletes what a stopped move left on this Mac" fails test -e "$CLEANED.sparsebundle" -o -e "$CLEANED" -o -e "$CLEANED.mnt"
+check "clean with nothing left does nothing" "$BIN" clean cleaned-app
 check "pack drops local writes left by an older image of the same name" fails test -e "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
 check "pack forgets that an older image was verified" fails test -e "$APPS_IN_DRIVE_HOME/state/hello-world.verified"
 check "pack stores the image on the drive" test -f "$(stored_bands)/../Info.plist"
+check "clean leaves an app that is on the drive alone" sh -c '"$0" clean hello-world >/dev/null && test -f "$1/../Info.plist"' "$BIN" "$(stored_bands)"
 if [ "$BACKEND" = folder ]; then
   check "the image is a plain folder, not a package iCloud syncs as one block" \
     sh -c 'mdls -name kMDItemContentType "$0" | grep -q public.folder' "$APPS_IN_DRIVE_ROOT/hello-world/image"
@@ -1779,6 +1788,14 @@ EOF
   check "the picked-up upload releases the write lock" fails test -e "$WORK/remote/lost/write.lock"
   check "the picked-up upload can be read" "$BIN" verify lost
   "$BIN" remove lost >/dev/null 2>&1
+  echo forever >"$DOWN"
+  LOST_AFTER=2 flaky pack "$SRC" --name dropped --band-mb 1 >/dev/null 2>&1 || true
+  rm -f "$DOWN"
+  check "clean removes what a stopped upload put on the drive" \
+    sh -c '"$0" clean dropped >/dev/null && test ! -e "$1"' "$BIN" "$WORK/remote/dropped"
+  check "clean removes the image a stopped upload left on this Mac" fails test -e "$APPS_IN_DRIVE_HOME/staging/dropped"
+  check "after clean the name is free to move again" "$BIN" pack "$SRC" --name dropped --band-mb 1
+  "$BIN" remove dropped >/dev/null 2>&1
 
   export APPS_IN_DRIVE_LAUNCH_QUIET=8
   background_run() {

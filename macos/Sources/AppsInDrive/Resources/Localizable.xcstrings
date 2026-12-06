@@ -1075,6 +1075,16 @@
         }
       }
     },
+    "%@ is unchanged on this Mac, and what the move left is removed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas changé sur ce Mac, et ce que le transfert a laissé est supprimé."
+          }
+        }
+      }
+    },
     "%@ is uninstalled from the Mac and still opens from Apps in Drive. Empty the Trash to get back %@." : {
       "localizations" : {
         "en" : {
@@ -5111,6 +5121,16 @@
         }
       }
     },
+    "Go on from what is uploaded" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre à partir de ce qui est envoyé"
+          }
+        }
+      }
+    },
     "Hide details" : {
       "localizations" : {
         "fr" : {
@@ -6023,6 +6043,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Placer l’app sur le disque…"
+          }
+        }
+      }
+    },
+    "Move again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transférer à nouveau"
           }
         }
       }
@@ -7027,6 +7057,16 @@
         }
       }
     },
+    "Only the upload to the drive can pause." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seul l’envoi vers le disque peut être mis en pause."
+          }
+        }
+      }
+    },
     "Open" : {
       "localizations" : {
         "fr" : {
@@ -7353,6 +7393,16 @@
         }
       }
     },
+    "Pause: what is uploaded stays" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause : ce qui est envoyé reste"
+          }
+        }
+      }
+    },
     "Paused" : {
       "localizations" : {
         "fr" : {
@@ -7379,6 +7429,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En pause jusqu’au retour du réseau"
+          }
+        }
+      }
+    },
+    "Paused. Resume goes on from what is already on the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause. La reprise part de ce qui est déjà sur le disque."
           }
         }
       }
@@ -8879,6 +8939,38 @@
         }
       }
     },
+    "Stop moving %@? %@ stays as it is on this Mac, and the temporary image is removed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stop moving %1$@? %2$@ stays as it is on this Mac, and the temporary image is removed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter le transfert de %1$@ ? %2$@ reste telle quelle sur ce Mac, et l’image temporaire est supprimée."
+          }
+        }
+      }
+    },
+    "Stop moving %@? %@ stays as it is on this Mac, and what was already uploaded is removed from the drive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stop moving %1$@? %2$@ stays as it is on this Mac, and what was already uploaded is removed from the drive."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter le transfert de %1$@ ? %2$@ reste telle quelle sur ce Mac, et ce qui a déjà été envoyé est supprimé du disque."
+          }
+        }
+      }
+    },
     "Stop opening %@? What is downloaded stays on this Mac. Open it again to go on from there." : {
       "localizations" : {
         "fr" : {
@@ -8895,6 +8987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter le premier lancement de %@ ? Ce qui est téléchargé reste sur ce Mac. Rouvrez-la pour reprendre à partir de là."
+          }
+        }
+      }
+    },
+    "Stop: %@ stays as it is on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter : %@ reste telle quelle sur ce Mac"
           }
         }
       }
@@ -9577,6 +9679,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le disque ne peut pas changer tant que ces apps sont ouvertes depuis ce disque : %@. Quittez-les pour enregistrer."
+          }
+        }
+      }
+    },
+    "The drive checks the image: this step takes seconds and cannot stop." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque vérifie l’image : cette étape prend quelques secondes et ne peut pas s’arrêter."
           }
         }
       }

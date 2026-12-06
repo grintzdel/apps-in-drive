@@ -55,7 +55,12 @@ struct RunningTask: Identifiable {
         activity: .opening(isOpen: false, download: launch.download, label: launch.label), startedAt: launch.startedAt,
         paused: true)
     }
-    return (running + paused).sorted { $0.startedAt < $1.startedAt }
+    let pausedMoves = store.pausedMoves.map { key, move in
+      RunningTask(
+        id: key, appName: move.app.name, activity: .moving(move.progress, appName: move.app.name, detail: nil),
+        startedAt: move.startedAt, paused: true)
+    }
+    return (running + paused + pausedMoves).sorted { $0.startedAt < $1.startedAt }
   }
 
   static func lead(_ tasks: [RunningTask]) -> RunningTask? {
@@ -210,14 +215,22 @@ struct ActivityView: View {
     .padding(Spacing.l)
   }
 
-  private func card(_ task: RunningTask) -> some View {
-    RunningCard(
-      task: task, canStop: store.canStopLaunch(task.id), canStopWork: store.canStopWork(task.id),
-      onPause: { store.stopLaunch(task.id, pause: true) },
-      onStopWork: { store.stopWork(task.id) },
-      onStop: { task.paused ? store.stopPausedLaunch(task.id) : store.stopLaunch(task.id, pause: false) },
-      onResume: { store.resumeLaunch(task.id) },
-      onStopBackground: { store.stopBackground(task.id) })
+  @ViewBuilder private func card(_ task: RunningTask) -> some View {
+    if case .moving = task.activity {
+      RunningCard(
+        task: task, canStop: store.canStopMove(task.id), canPause: store.canPauseMove(task.id),
+        onPause: { store.stopMove(task.id, pause: true) },
+        onStop: { task.paused ? store.stopPausedMove(task.id) : store.stopMove(task.id, pause: false) },
+        onResume: { store.resumeMove(task.id) })
+    } else {
+      RunningCard(
+        task: task, canStop: store.canStopLaunch(task.id), canStopWork: store.canStopWork(task.id),
+        onPause: { store.stopLaunch(task.id, pause: true) },
+        onStopWork: { store.stopWork(task.id) },
+        onStop: { task.paused ? store.stopPausedLaunch(task.id) : store.stopLaunch(task.id, pause: false) },
+        onResume: { store.resumeLaunch(task.id) },
+        onStopBackground: { store.stopBackground(task.id) })
+    }
   }
 
   private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -256,6 +269,7 @@ struct WaitingCard: View {
 struct RunningCard: View {
   let task: RunningTask
   var canStop = false
+  var canPause: Bool?
   var canStopWork = false
   var onPause: () -> Void = {}
   var onStopWork: () -> Void = {}
@@ -270,6 +284,22 @@ struct RunningCard: View {
       case .moving(let progress, let appName, let detail):
         StepProgress(
           StepProgressModel(progress: progress, appName: appName, pause: task.pause), style: .expanded, detail: detail)
+        if confirmsStop {
+          confirmation(MoveActivity.stopQuestion(app: appName, at: progress.step))
+        } else {
+          HStack(spacing: Spacing.s) {
+            if task.paused {
+              Text(MoveActivity.pausedText).font(.callout).foregroundStyle(Palette.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            controls(
+              why: MoveActivity.whyItCannotStop, whyNoPause: MoveActivity.whyItCannotPause,
+              pause: String(localized: "Pause: what is uploaded stays"),
+              resume: String(localized: "Go on from what is uploaded"),
+              stop: String(localized: "Stop: \(appName) stays as it is on this Mac"))
+          }
+        }
       case .relocating(let progress):
         StepProgress(StepProgressModel(move: progress), style: .expanded)
       case .opening(true, let download?, _):
@@ -376,20 +406,27 @@ struct RunningCard: View {
 
   @ViewBuilder private func launchControls(download: DownloadProgress?) -> some View {
     let why = LaunchActivity.whyItCannotStop(download)
+    controls(
+      why: why, whyNoPause: why, pause: String(localized: "Pause: what is downloaded stays"),
+      resume: String(localized: "Go on from what is downloaded"), stop: String(localized: "Stop: what is downloaded stays"))
+  }
+
+  @ViewBuilder private func controls(why: String, whyNoPause: String, pause: String, resume: String, stop: String) -> some View {
+    let pausable = canPause ?? canStop
     HStack(spacing: Spacing.xs) {
       if task.paused {
         Button(action: onResume) { Image(systemName: "play.fill") }
-          .help(String(localized: "Go on from what is downloaded"))
+          .help(resume)
           .accessibilityLabel(String(localized: "Resume \(task.appName)"))
       } else {
         Button(action: onPause) { Image(systemName: "pause.fill") }
-          .disabled(!canStop)
-          .help(canStop ? String(localized: "Pause: what is downloaded stays") : why)
+          .disabled(!pausable)
+          .help(pausable ? pause : whyNoPause)
           .accessibilityLabel(String(localized: "Pause \(task.appName)"))
       }
       Button { confirmsStop = true } label: { Image(systemName: "stop.fill") }
         .disabled(!(canStop || task.paused) || confirmsStop)
-        .help(canStop || task.paused ? String(localized: "Stop: what is downloaded stays") : why)
+        .help(canStop || task.paused ? stop : why)
         .accessibilityLabel(String(localized: "Stop \(task.appName)"))
     }
     .buttonStyle(.borderless)
@@ -397,8 +434,12 @@ struct RunningCard: View {
   }
 
   @ViewBuilder private func stopQuestion(label: String?) -> some View {
+    confirmation(LaunchActivity.stopQuestion(app: task.appName, label: label))
+  }
+
+  @ViewBuilder private func confirmation(_ question: String) -> some View {
     VStack(alignment: .leading, spacing: Spacing.s) {
-      Text(LaunchActivity.stopQuestion(app: task.appName, label: label))
+      Text(question)
         .font(.callout).fixedSize(horizontal: false, vertical: true)
       HStack(spacing: Spacing.s) {
         Button("Stop", role: .destructive) {
