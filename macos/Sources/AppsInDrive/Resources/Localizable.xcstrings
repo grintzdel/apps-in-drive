@@ -6363,6 +6363,16 @@
         }
       }
     },
+    "Needs you" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous attend"
+          }
+        }
+      }
+    },
     "No Limit" : {
       "localizations" : {
         "fr" : {
@@ -8653,6 +8663,16 @@
         }
       }
     },
+    "Starts once “%@” ends. One transfer runs at a time, so each gets the full speed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commence une fois « %@ » terminé. Un seul transfert à la fois, pour que chacun ait toute la vitesse."
+          }
+        }
+      }
+    },
     "Step %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -8701,6 +8721,32 @@
         }
       }
     },
+    "Step 1 of 2 · %lld%% · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step 1 of 2 · %1$lld%% · %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étape 1 sur 2 · %lld %% · %@"
+          }
+        }
+      }
+    },
+    "Step 2 of 2 · macOS checks the app and opens it" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étape 2 sur 2 · macOS vérifie l’app et l’ouvre"
+          }
+        }
+      }
+    },
     "Still giving signs of life" : {
       "localizations" : {
         "fr" : {
@@ -8741,6 +8787,16 @@
         }
       }
     },
+    "Stop downloading what %@ reads later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter de télécharger ce que %@ lit plus tard"
+          }
+        }
+      }
+    },
     "Stop opening %@? What is downloaded stays on this Mac. Launch it again to go on from there." : {
       "localizations" : {
         "fr" : {
@@ -8767,6 +8823,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter : rien ne change sur le disque"
+          }
+        }
+      }
+    },
+    "Stop: the rest downloads when the app reads it" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter : le reste se télécharge quand l’app le lit"
           }
         }
       }

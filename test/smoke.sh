@@ -815,6 +815,13 @@ check "run --wait leaves the image unmounted" fails test -d "$MNT/Hello World.ap
 APPS_IN_DRIVE_STEPS=1 APPS_IN_DRIVE_OPEN=echo "$BIN" run hello-world --attach >"$WORK/attach.out" 2>"$WORK/attach.log"
 check "run --attach does not open the launcher again" test ! -s "$WORK/attach.out"
 check "run --attach announces the app as open" grep -qx @open "$WORK/attach.log"
+check "run --attach announces the app as started" grep -qx @started "$WORK/attach.log"
+check "stop-background without a download in the background does nothing" "$BIN" stop-background hello-world
+check "stop-background leaves no stop request without a download" test ! -e "$APPS_IN_DRIVE_HOME/state/hello-world.watcher.stop"
+printf '999999\n' >"$APPS_IN_DRIVE_HOME/state/hello-world.watcher"
+check "stop-background asks the download after a launch to stop" \
+  sh -c '"$0" stop-background hello-world && test -e "$1"' "$BIN" "$APPS_IN_DRIVE_HOME/state/hello-world.watcher.stop"
+rm -f "$APPS_IN_DRIVE_HOME/state/hello-world.watcher" "$APPS_IN_DRIVE_HOME/state/hello-world.watcher.stop"
 check "run --attach ejects once the launcher is not running" fails test -d "$MNT/Hello World.app"
 mkdir -p "$WORK/apps/Launcher.app/Contents/MacOS"
 ln -s /bin/sleep "$WORK/apps/Launcher.app/Contents/MacOS/launcher"

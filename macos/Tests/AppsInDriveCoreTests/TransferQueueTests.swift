@@ -47,3 +47,15 @@ import Testing
     #expect(queue.next(busy: false) == "blender")
   }
 }
+
+@Suite struct WaitingTextTests {
+  @Test func namesTheTransferItWaitsFor() {
+    #expect(TransferQueue.waitingText(after: "Moving Xcode to the drive")
+      == "Starts once “Moving Xcode to the drive” ends. One transfer runs at a time, so each gets the full speed.")
+  }
+
+  @Test func staysGeneralWhenTheTransferBeforeItIsUnknown() {
+    #expect(TransferQueue.waitingText(after: nil)
+      == "Starts once the transfer before it ends. One transfer runs at a time, so each gets the full speed.")
+  }
+}
