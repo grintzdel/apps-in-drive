@@ -208,7 +208,7 @@ struct LibraryView: View {
     let shown = count ?? 0
     let label = HStack(spacing: Spacing.xs) {
       Text(value.title)
-      Text(count.map { "\($0)" } ?? "—").monospacedDigit()
+      Text(verbatim: count.map { "\($0)" } ?? "—").monospacedDigit()
         .foregroundStyle(
           filter == value
             ? AnyShapeStyle(HierarchicalShapeStyle.primary)
