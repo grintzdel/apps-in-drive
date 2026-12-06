@@ -83,7 +83,23 @@ public enum Keychain {
     q[kSecAttrLabel as String] = "Apps in Drive (\(account))"
     let status = SecItemAdd(q as CFDictionary, nil)
     guard status == errSecSuccess else {
-      throw EngineError(message: "keychain: could not save (\(status))")
+      throw KeychainError(status: status)
     }
+  }
+}
+
+public struct KeychainError: LocalizedError, Sendable {
+  public let status: OSStatus
+
+  public init(status: OSStatus) { self.status = status }
+
+  public var errorDescription: String? {
+    status == errSecInteractionNotAllowed
+      ? String(
+        localized:
+          "The keychain is locked, so the keys could not be saved. Unlock it (log in again, or open Keychain Access), then save again.")
+      : String(
+        localized:
+          "The keys could not be saved in the keychain (error \(String(status))). Open Keychain Access to check the login keychain, then save again.")
   }
 }

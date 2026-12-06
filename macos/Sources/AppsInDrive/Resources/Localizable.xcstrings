@@ -21,16 +21,6 @@
         }
       }
     },
-    "\"%@\" is not an S3 remote: its settings stay in rclone" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » n’est pas un remote S3 : ses réglages restent dans rclone"
-          }
-        }
-      }
-    },
     "%@ GB" : {
       "localizations" : {
         "fr" : {
@@ -51,6 +41,16 @@
         }
       }
     },
+    "%@ already holds an app with the same name. Remove it there first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contient déjà une app du même nom. Supprimez-la d’abord de ce disque."
+          }
+        }
+      }
+    },
     "%@ and %@" : {
       "localizations" : {
         "en" : {
@@ -63,6 +63,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ et %2$@"
+          }
+        }
+      }
+    },
+    "%@ and %@ use the same storage, so there is nothing to move." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$@ use the same storage, so there is nothing to move."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ et %2$@ utilisent le même stockage : il n’y a rien à déplacer."
           }
         }
       }
@@ -157,6 +173,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ modifiés ici, par exemple par une mise à jour installée par son lanceur. Chaque Mac les reçoit."
+          }
+        }
+      }
+    },
+    "%@ could not be deleted from the drive, so the drive is not removed. Try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas pu être supprimé du disque, le disque n’est donc pas retiré. Réessayez."
           }
         }
       }
@@ -363,6 +389,16 @@
         }
       }
     },
+    "%@ has no usable settings. Fix them in Settings first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas de réglages utilisables. Corrigez-les d’abord dans les Réglages."
+          }
+        }
+      }
+    },
     "%@ has not been used for %lld days and keeps %@ on this Mac." : {
       "localizations" : {
         "en" : {
@@ -499,6 +535,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ est ajouté et testé. Ses apps s’affichent dans la bibliothèque, et « Placer sur le disque » peut l’utiliser."
+          }
+        }
+      }
+    },
+    "%@ is already on %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is already on %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est déjà sur %2$@."
+          }
+        }
+      }
+    },
+    "%@ is already on that drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est déjà sur ce disque."
           }
         }
       }
@@ -645,6 +707,16 @@
         }
       }
     },
+    "%@ is no longer set up on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est plus configuré sur ce Mac."
+          }
+        }
+      }
+    },
     "%@ is not installed on this Mac: to use it again, install it and move it to the drive." : {
       "localizations" : {
         "fr" : {
@@ -735,6 +807,16 @@
         }
       }
     },
+    "%@ is on its new drive, but its old copy could not be removed. Try again to remove it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est sur son nouveau disque, mais son ancienne copie n’a pas pu être supprimée. Réessayez pour la supprimer."
+          }
+        }
+      }
+    },
     "%@ is on the drive and checked, but %@ could not be set to open it. Choose the app that opens it again." : {
       "localizations" : {
         "en" : {
@@ -815,6 +897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ est ouvert sur ce Mac. Quittez-le, puis réessayez."
+          }
+        }
+      }
+    },
+    "%@ is open. Quit it, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est ouvert. Quittez-le, puis réessayez."
           }
         }
       }
@@ -2657,6 +2749,16 @@
         }
       }
     },
+    "An app" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une app"
+          }
+        }
+      }
+    },
     "An earlier move did not finish and left temporary files on this Mac. Remove them to move %@ again." : {
       "localizations" : {
         "fr" : {
@@ -2679,6 +2781,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un transfert précédent de %1$@ n’a pas abouti et a laissé %2$@ de fichiers temporaires sur ce Mac. Supprimez-les pour la transférer à nouveau."
+          }
+        }
+      }
+    },
+    "An earlier move of %@ to another drive did not finish. Try that move again, or remove its copy, first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un précédent déplacement de %@ vers un autre disque n’est pas allé au bout. Relancez-le, ou supprimez sa copie, d’abord."
           }
         }
       }
@@ -3111,6 +3223,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Facturé pour au moins 1 To, et chaque fichier pour au moins 90 jours."
+          }
+        }
+      }
+    },
+    "Both drives use the same storage, so there is nothing to move for %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les deux disques utilisent le même stockage : il n’y a rien à déplacer pour %@."
           }
         }
       }
@@ -3751,6 +3873,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copier la commande d’installation"
+          }
+        }
+      }
+    },
+    "Copying %@ to the other drive stopped. %@ stays where it was: try again to resume the copy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copying %1$@ to the other drive stopped. %2$@ stays where it was: try again to resume the copy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie de %1$@ vers l’autre disque s’est arrêtée. %2$@ reste où il était : réessayez pour reprendre la copie."
           }
         }
       }
@@ -5937,6 +6075,16 @@
         }
       }
     },
+    "Moving %@ did not start" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le déplacement de %@ n’a pas commencé"
+          }
+        }
+      }
+    },
     "Moving %@ did not start: the drive does not answer. Nothing was copied." : {
       "localizations" : {
         "fr" : {
@@ -6005,18 +6153,18 @@
         }
       }
     },
-    "Moving %@ stopped at step 3 of 4: the upload was interrupted. %@ is unchanged on this Mac." : {
+    "Moving %@ stopped at step 3 of 4: the upload was interrupted. %@ is unchanged on this Mac. Try again to resume the upload." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Moving %1$@ stopped at step 3 of 4: the upload was interrupted. %2$@ is unchanged on this Mac."
+            "value" : "Moving %1$@ stopped at step 3 of 4: the upload was interrupted. %2$@ is unchanged on this Mac. Try again to resume the upload."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu. %2$@ est inchangée sur ce Mac."
+            "value" : "Le déplacement de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu. %2$@ n’a pas changé sur ce Mac. Réessayez pour reprendre l’envoi."
           }
         }
       }
@@ -6201,16 +6349,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attention requise"
-          }
-        }
-      }
-    },
-    "No \"%@\" S3 remote in rclone" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun remote S3 « %@ » dans rclone"
           }
         }
       }
@@ -9203,6 +9341,38 @@
         }
       }
     },
+    "The copy of %@ on the other drive does not match. %@ stays where it was: try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The copy of %1$@ on the other drive does not match. %2$@ stays where it was: try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie de %1$@ sur l’autre disque ne correspond pas. %2$@ reste où il était : réessayez."
+          }
+        }
+      }
+    },
+    "The copy on %@ does not match %@. %@ stays on %@ and opens from there as before." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The copy on %1$@ does not match %2$@. %3$@ stays on %4$@ and opens from there as before."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie sur %1$@ ne correspond pas à %2$@. %3$@ reste sur %4$@ et s’ouvre de là comme avant."
+          }
+        }
+      }
+    },
     "The copy on %@ is checked. Try again to finish the move." : {
       "localizations" : {
         "fr" : {
@@ -9219,6 +9389,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les données passent par ce Mac, dans les deux sens. Ce que %@ garde sur ce Mac est téléchargé à nouveau depuis le nouveau disque au prochain lancement."
+          }
+        }
+      }
+    },
+    "The drive chosen for %@ has no usable settings. Fix them in Settings first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque choisi pour %@ n’a pas de réglages utilisables. Corrigez-les d’abord dans les Réglages."
+          }
+        }
+      }
+    },
+    "The drive chosen for %@ is no longer set up on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque choisi pour %@ n’est plus configuré sur ce Mac."
           }
         }
       }
@@ -9489,6 +9679,16 @@
         }
       }
     },
+    "The keychain is locked, so the keys could not be saved. Unlock it (log in again, or open Keychain Access), then save again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le trousseau est verrouillé, les clés n’ont donc pas pu être enregistrées. Déverrouillez-le (reconnectez-vous, ou ouvrez Trousseaux d’accès), puis enregistrez à nouveau."
+          }
+        }
+      }
+    },
     "The keys are accepted" : {
       "localizations" : {
         "fr" : {
@@ -9515,6 +9715,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les clés peuvent lire le stockage mais pas y écrire. Transférer des apps et enregistrer des mises à jour demandent l’écriture : créez un jeton avec la permission Object Read & Write et saisissez ses clés."
+          }
+        }
+      }
+    },
+    "The keys could not be saved in the keychain (error %@). Open Keychain Access to check the login keychain, then save again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les clés n’ont pas pu être enregistrées dans le trousseau (erreur %@). Ouvrez Trousseaux d’accès pour vérifier le trousseau de session, puis enregistrez à nouveau."
           }
         }
       }
@@ -9569,12 +9779,32 @@
         }
       }
     },
+    "The main drive cannot be removed. To keep the apps somewhere else, change its storage in Settings." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque principal ne peut pas être retiré. Pour garder les apps ailleurs, changez son stockage dans les Réglages."
+          }
+        }
+      }
+    },
     "The next update that changes the app keeps one." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "La prochaine mise à jour qui modifie l’app en conservera une."
+          }
+        }
+      }
+    },
+    "The other drive already holds an app with the same name as %@. Remove it there first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’autre disque contient déjà une app du même nom que %@. Supprimez-la d’abord de ce disque."
           }
         }
       }
@@ -9897,6 +10127,16 @@
         }
       }
     },
+    "This Mac is almost out of space, so the task stopped. Free up space on this Mac, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac n’a presque plus d’espace libre, la tâche s’est donc arrêtée. Libérez de l’espace sur ce Mac, puis réessayez."
+          }
+        }
+      }
+    },
     "This Mac is not connected to the internet, so %@ could not be reached. Connect to a network, then test again." : {
       "localizations" : {
         "fr" : {
@@ -9923,6 +10163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce Mac est hors ligne"
+          }
+        }
+      }
+    },
+    "This Mac lost its network connection, so the task stopped. Connect to a network, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac a perdu sa connexion réseau, la tâche s’est donc arrêtée. Connectez-vous à un réseau, puis réessayez."
           }
         }
       }
@@ -9973,6 +10223,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce téléchargement s’est arrêté. Ce dont %@ a encore besoin se télécharge quand l’app le lit."
+          }
+        }
+      }
+    },
+    "This drive is no longer set up on this Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce disque n’est plus configuré sur ce Mac."
+          }
+        }
+      }
+    },
+    "This drive still holds apps. Move them to another drive first, or choose to keep or delete them." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce disque contient encore des apps. Déplacez-les d’abord vers un autre disque, ou choisissez de les garder ou de les supprimer."
           }
         }
       }
@@ -11219,6 +11489,36 @@
         }
       }
     },
+    "rclone could not read its settings (they may be encrypted). Enter the address and the keys here instead." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rclone n’a pas pu lire ses réglages (ils sont peut-être chiffrés). Saisissez plutôt l’adresse et les clés ici."
+          }
+        }
+      }
+    },
+    "rclone has no remote called “%@”. Enter the address and the keys here instead." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rclone n’a pas de remote appelé « %@ ». Saisissez plutôt l’adresse et les clés ici."
+          }
+        }
+      }
+    },
+    "rclone is not on this Mac, so there is nothing to import. Enter the address and the keys here instead." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rclone n’est pas sur ce Mac, il n’y a donc rien à importer. Saisissez plutôt l’adresse et les clés ici."
+          }
+        }
+      }
+    },
     "rclone is not on this Mac. Apps in Drive uses it to reach %@." : {
       "localizations" : {
         "fr" : {
@@ -11461,6 +11761,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "moins de 1 min"
+          }
+        }
+      }
+    },
+    "“%@” has no keys saved in rclone. Enter them here instead." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’a pas de clés enregistrées dans rclone. Saisissez-les plutôt ici."
+          }
+        }
+      }
+    },
+    "“%@” is not an S3 remote, so its keys cannot move to the keychain: its settings stay in rclone." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas un remote S3, ses clés ne peuvent donc pas aller dans le trousseau : ses réglages restent dans rclone."
           }
         }
       }

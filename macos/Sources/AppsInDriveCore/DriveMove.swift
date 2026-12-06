@@ -86,9 +86,20 @@ public enum DriveMove {
   }
 
   public static func failure(
-    at step: DriveMoveProgress.Step, appName: String, from: String, to: String
+    at step: DriveMoveProgress.Step, appName: String, from: String, to: String, code: String? = nil
   ) -> DriveMoveFailure {
-    switch step {
+    if let reason = refusal(code, appName: appName, from: from, to: to) {
+      return DriveMoveFailure(
+        title: String(localized: "Moving \(appName) did not start"), text: reason,
+        retryTitle: String(localized: "Try again"), canDropCopy: false, dropTitle: "")
+    }
+    if code == "move.copy-mismatch" {
+      return DriveMoveFailure(
+        title: String(localized: "Moving \(appName) stopped"),
+        text: String(localized: "The copy on \(to) does not match \(appName). \(appName) stays on \(from) and opens from there as before."),
+        retryTitle: String(localized: "Try again"), canDropCopy: true, dropTitle: String(localized: "Remove the copy on \(to)"))
+    }
+    return switch step {
     case .remove:
       DriveMoveFailure(
         title: String(localized: "\(appName) is on \(to)"), text: String(localized: "Its old copy on \(from) could not be removed. Nothing is lost."),
@@ -101,6 +112,22 @@ public enum DriveMove {
       DriveMoveFailure(
         title: String(localized: "Moving \(appName) stopped"), text: String(localized: "\(appName) stays on \(from) and opens from there as before."),
         retryTitle: String(localized: "Try again"), canDropCopy: true, dropTitle: String(localized: "Remove the copy on \(to)"))
+    }
+  }
+}
+
+extension DriveMove {
+  private static func refusal(_ code: String?, appName: String, from: String, to: String) -> String? {
+    switch code {
+    case "move.no-drive": String(localized: "\(to) is no longer set up on this Mac.")
+    case "move.already-there": String(localized: "\(appName) is already on \(to).")
+    case "move.exists-there": String(localized: "\(to) already holds an app with the same name. Remove it there first.")
+    case "move.same-storage": String(localized: "\(from) and \(to) use the same storage, so there is nothing to move.")
+    case "move.drive-settings": String(localized: "\(to) has no usable settings. Fix them in Settings first.")
+    case "move.unfinished":
+      String(localized: "An earlier move of \(appName) to another drive did not finish. Try that move again, or remove its copy, first.")
+    case "app.in-use": String(localized: "\(appName) is open. Quit it, then try again.")
+    default: nil
     }
   }
 }

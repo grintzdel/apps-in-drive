@@ -5,9 +5,9 @@ import SwiftUI
 struct SettingsView: View {
   let settings: DriveSettings
   let hasKeys: Bool
-  let onSave: (DriveSettings, StorageKeys?) async -> Bool
+  let onSave: (DriveSettings, StorageKeys?) async -> String?
   let onCheck: () async -> CheckReport
-  let onImport: (String) async -> ImportedS3Remote?
+  let onImport: (String) async -> RcloneImportOutcome
   let onDeleteRemote: (String) async -> Void
   var drivesList: DrivesListSection?
 
@@ -153,9 +153,10 @@ struct SettingsView: View {
   }
 
   private func importRemote(_ name: String) async {
-    guard let imported = await onImport(name) else {
+    let outcome = await onImport(name)
+    guard case .found(let imported) = outcome else {
       statusDetail = nil
-      status = (false, String(localized: "No \"\(name)\" S3 remote in rclone"))
+      status = (false, outcome.text(remote: name))
       return
     }
     r2Address = imported.endpoint
@@ -164,13 +165,14 @@ struct SettingsView: View {
     if draft.bucket.isEmpty { draft.bucket = "apps-in-drive" }
     importedRemote = name
     statusDetail = nil
-    status = (true, String(localized: "Settings imported, click \"Save and test\""))
+    status = (true, outcome.text(remote: name))
   }
 
   private func convertRcloneDrive(_ name: String) async {
-    guard let imported = await onImport(name) else {
+    let outcome = await onImport(name)
+    guard case .found(let imported) = outcome else {
       statusDetail = nil
-      status = (false, String(localized: "\"\(name)\" is not an S3 remote: its settings stay in rclone"))
+      status = (false, outcome.text(remote: name))
       return
     }
     guard let converted = RcloneImport.driveSettings(remote: draft.remote, imported: imported, cacheMax: draft.cacheMax)
@@ -197,9 +199,9 @@ struct SettingsView: View {
       toSave.region = "auto"
     }
     let keys = accessKey.isEmpty || secret.isEmpty ? nil : StorageKeys(accessKeyID: accessKey, secretAccessKey: secret)
-    guard await onSave(toSave, keys) else {
+    if let failure = await onSave(toSave, keys) {
       statusDetail = nil
-      status = (false, String(localized: "Could not save"))
+      status = (false, failure)
       return
     }
     accessKey = ""
