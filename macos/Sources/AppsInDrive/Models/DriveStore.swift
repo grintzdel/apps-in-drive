@@ -659,7 +659,8 @@ final class DriveStore {
       finish(app.name, app: app.displayName, appID: app.name, title: String(localized: "\(app.displayName) is on \(to)"),
         text: String(localized: "Its copy on \(from) is removed."), outcome: .done)
     } catch {
-      let failure = DriveMove.failure(at: progress.step, appName: app.displayName, from: from, to: to)
+      let failure = DriveMove.failure(
+        at: progress.step, appName: app.displayName, from: from, to: to, code: (error as? EngineError)?.code)
       stalledMoves[app.name] = StalledMove(target: target, progress: progress, failure: failure)
       finish(app.name, app: app.displayName, title: failure.title, text: failure.text, outcome: .failed,
         details: details(error) ?? error.localizedDescription)
@@ -841,7 +842,7 @@ final class DriveStore {
         ? String(localized: "\(name) is removed from this Mac, and its apps are deleted from it.")
         : String(localized: "\(name) is removed from this Mac. What is stored on it was not touched.")
     } catch {
-      self.error = error.localizedDescription
+      self.error = describe(error, app: nil)
     }
     await refresh()
   }
@@ -907,14 +908,10 @@ final class DriveStore {
     }
   }
 
-  func importFromRclone(remote: String) async -> ImportedS3Remote? {
-    do {
-      let dump = try await Rclone.output(["config", "dump"])
-      return RcloneImport.s3Remote(named: remote, inDump: Data(dump.utf8))
-    } catch {
-      self.error = error.localizedDescription
-      return nil
-    }
+  func importFromRclone(remote: String) async -> RcloneImportOutcome {
+    guard Rclone.path != nil else { return .noRclone }
+    guard let dump = try? await Rclone.output(["config", "dump"]) else { return .unreadable }
+    return RcloneImport.lookup(named: remote, inDump: Data(dump.utf8))
   }
 
   func deleteRcloneRemote(_ remote: String) async {

@@ -106,6 +106,36 @@ private func drive(_ id: String, _ name: String? = nil) -> DriveInfo {
     #expect(!failure.canDropCopy)
     #expect(failure.retryTitle == "Try again")
   }
+
+  @Test(arguments: [
+    ("move.no-drive", "Work NAS is no longer set up on this Mac."),
+    ("move.already-there", "GoLand is already on Work NAS."),
+    ("move.exists-there", "Work NAS already holds an app with the same name. Remove it there first."),
+    ("move.same-storage", "R2 personal and Work NAS use the same storage, so there is nothing to move."),
+    ("move.drive-settings", "Work NAS has no usable settings. Fix them in Settings first."),
+    ("move.unfinished", "An earlier move of GoLand to another drive did not finish. Try that move again, or remove its copy, first."),
+    ("app.in-use", "GoLand is open. Quit it, then try again."),
+  ])
+  func aRefusedMoveSaysWhyItDidNotStart(code: String, text: String) {
+    let failure = DriveMove.failure(at: .copy, appName: "GoLand", from: "R2 personal", to: "Work NAS", code: code)
+    #expect(failure.title == "Moving GoLand did not start")
+    #expect(failure.text == text)
+    #expect(!failure.canDropCopy)
+    #expect(failure.retryTitle == "Try again")
+  }
+
+  @Test func aCopyThatDoesNotMatchSaysSo() {
+    let failure = DriveMove.failure(at: .check, appName: "GoLand", from: "R2 personal", to: "Work NAS", code: "move.copy-mismatch")
+    #expect(failure.title == "Moving GoLand stopped")
+    #expect(failure.text == "The copy on Work NAS does not match GoLand. GoLand stays on R2 personal and opens from there as before.")
+    #expect(failure.canDropCopy)
+  }
+
+  @Test func anOtherCodeKeepsTheStepText() {
+    let failure = DriveMove.failure(at: .copy, appName: "GoLand", from: "R2 personal", to: "Work NAS", code: "move.copy-stopped")
+    #expect(failure.text == "GoLand stays on R2 personal and opens from there as before.")
+    #expect(failure.canDropCopy)
+  }
 }
 
 @Suite struct OtherDriveMenuTests {

@@ -261,7 +261,7 @@ struct ContentView: View {
         SettingsView(
           settings: drive.settings,
           hasKeys: drive.hasKeys,
-          onSave: drive.save,
+          onSave: { await drive.save($0, keys: $1) ? nil : drive.error ?? String(localized: "Could not save") },
           onCheck: { await drive.check(DriveInfo.mainID) },
           onImport: drive.importFromRclone,
           onDeleteRemote: drive.deleteRcloneRemote,

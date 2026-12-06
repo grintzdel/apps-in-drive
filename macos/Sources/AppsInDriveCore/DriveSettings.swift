@@ -160,7 +160,39 @@ public enum RcloneImport {
   }
 }
 
+public enum RcloneImportOutcome: Equatable, Sendable {
+  case found(ImportedS3Remote)
+  case missing, notS3, noKeys, noRclone, unreadable
+
+  public func text(remote: String) -> String {
+    switch self {
+    case .found: String(localized: "Settings imported, click \"Save and test\"")
+    case .missing: String(localized: "rclone has no remote called “\(remote)”. Enter the address and the keys here instead.")
+    case .notS3:
+      String(localized: "“\(remote)” is not an S3 remote, so its keys cannot move to the keychain: its settings stay in rclone.")
+    case .noKeys: String(localized: "“\(remote)” has no keys saved in rclone. Enter them here instead.")
+    case .noRclone:
+      String(localized: "rclone is not on this Mac, so there is nothing to import. Enter the address and the keys here instead.")
+    case .unreadable:
+      String(localized: "rclone could not read its settings (they may be encrypted). Enter the address and the keys here instead.")
+    }
+  }
+}
+
 extension RcloneImport {
+  public static func lookup(named name: String, inDump data: Data) -> RcloneImportOutcome {
+    guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return .unreadable }
+    guard let remote = root[name] as? [String: Any] else { return .missing }
+    guard remote["type"] as? String == "s3" else { return .notS3 }
+    guard let key = remote["access_key_id"] as? String, let secret = remote["secret_access_key"] as? String,
+      !key.isEmpty, !secret.isEmpty
+    else { return .noKeys }
+    return .found(
+      ImportedS3Remote(
+        endpoint: remote["endpoint"] as? String ?? "", region: remote["region"] as? String ?? "",
+        accessKeyID: key, secretAccessKey: secret, isCloudflare: remote["provider"] as? String == "Cloudflare"))
+  }
+
   public static func remoteName(of remote: String) -> String? {
     guard !remote.hasPrefix("/"), let colon = remote.firstIndex(of: ":"), colon != remote.startIndex else { return nil }
     return String(remote[..<colon])

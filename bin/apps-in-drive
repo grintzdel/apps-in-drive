@@ -102,6 +102,7 @@ LAUNCH_MAX="${APPS_IN_DRIVE_LAUNCH_MAX:-120}"
 OFFLINE_WAIT="${APPS_IN_DRIVE_OFFLINE_WAIT:-3600}"
 RETRY_EVERY="${APPS_IN_DRIVE_RETRY_EVERY:-10}"
 BUSY_WAIT="${APPS_IN_DRIVE_BUSY_WAIT:-120}"
+MAC_FULL_MB="${APPS_IN_DRIVE_MAC_FULL_MB:-500}"
 
 die() {
   printf 'apps-in-drive: %s\n' "$*" >&2
@@ -120,9 +121,18 @@ fail() {
 }
 
 LAST_STEP=none
+failure_cause() {
+  local free
+  free=$(df -k "${APPS_IN_DRIVE_HOME:-$HOME}" 2>/dev/null | awk 'END { print $4 }') || free=""
+  case $free in
+    '' | *[!0-9]*) ;;
+    *) if [ "$free" -lt $((MAC_FULL_MB * 1024)) ]; then printf ' cause=mac-full'; return 0; fi ;;
+  esac
+  route -n get default >/dev/null 2>&1 || printf ' cause=offline'
+}
 on_error() {
   if [ "$BASH_SUBSHELL" = 0 ] && [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then
-    printf '@error engine.unexpected step=%s\n' "$LAST_STEP" >&2
+    printf '@error engine.unexpected step=%s%s\n' "$LAST_STEP" "$(failure_cause)" >&2
   fi
 }
 trap on_error ERR
@@ -1738,7 +1748,7 @@ cmd_pack() {
   lock_acquire "$name"
   if [ -z "$resume" ] && name_taken "$name"; then
     lock_release "$name"
-    die "\"$name\" was packed by another Mac meanwhile: nothing was uploaded, the image is in $out"
+    fail move.name-taken name="$name" "\"$name\" was packed by another Mac meanwhile: nothing was uploaded, the image is in $out"
   fi
   if uses_rclone; then
     info "Uploading to $APPS_IN_DRIVE_REMOTE/${name}…"
@@ -1748,7 +1758,7 @@ cmd_pack() {
     retry_transfer "the original was not touched and the image waits in $out" \
       rclone move "$out" "$APPS_IN_DRIVE_REMOTE/$name" --transfers "$APPS_IN_DRIVE_PARALLEL" --delete-empty-src-dirs \
       --stats 2s --stats-one-line --stats-log-level NOTICE ||
-      fail move.upload-interrupted "upload interrupted: run \"rclone move \"$out\" \"$APPS_IN_DRIVE_REMOTE/$name\"\" to resume it"
+      fail move.upload-interrupted name="$name" "upload interrupted: the image waits in $out, run the same pack again to resume the upload"
     kill "$refresher" 2>/dev/null || true
     rmdir "$out" 2>/dev/null || true
     info "  uploaded in $((SECONDS - start)) s"
@@ -2705,12 +2715,12 @@ move_copy() {
   dst=$(app_store "$name")
   command -v rclone >/dev/null || fail setup.rclone-missing "rclone not found (brew install rclone)"
   if uses_rclone; then require_rclone; fi
-  [ "$(journal_get "$name" step)" = copy ] || ! name_taken "$name" || die "\"$name\" already exists on the drive \"$DRIVE_ID\""
+  [ "$(journal_get "$name" step)" = copy ] || ! name_taken "$name" || fail move.exists-there name="$name" to="$DRIVE_ID" "\"$name\" already exists on the drive \"$DRIVE_ID\""
   journal_put "$name" "$3" "$DRIVE_ID" copy
   retry_transfer "\"$name\" stays on \"$3\"" \
     rclone copy "$src" "$dst" --exclude 'write.lock*' --transfers "$APPS_IN_DRIVE_PARALLEL" \
     --stats 2s --stats-one-line --stats-log-level NOTICE ||
-    die "the copy to \"$DRIVE_ID\" stopped: \"$name\" stays on \"$3\", run the move again to resume it"
+    fail move.copy-stopped name="$name" to="$DRIVE_ID" "the copy to \"$DRIVE_ID\" stopped: \"$name\" stays on \"$3\", run the move again to resume it"
 }
 
 move_check() {
@@ -2722,7 +2732,7 @@ move_check() {
   fi
   if [ "$rc" != 0 ]; then
     rm -f "$(check_failed_record "$name")"
-    die "the copy on \"$DRIVE_ID\" does not match the app (${CHECK_BAD:-some} file(s)): \"$name\" stays on \"$3\", run the move again"
+    fail move.copy-mismatch name="$name" to="$DRIVE_ID" "the copy on \"$DRIVE_ID\" does not match the app (${CHECK_BAD:-some} file(s)): \"$name\" stays on \"$3\", run the move again"
   fi
   if uses_rclone && is_mounted "$APPS_IN_DRIVE_ROOT"; then
     force_nfs_listing_refresh
@@ -2791,7 +2801,7 @@ cmd_move() {
   fi
   [ -n "$name" ] && [ -n "$to" ] || die "usage: apps-in-drive move <name> --to <drive> | move <name> --cancel"
   valid_drive_id "$to" && { [ "$to" = main ] || [ -f "$(drive_folder "$to")/drive.conf" ]; } ||
-    die "no drive named \"$to\" (apps-in-drive drives)"
+    fail move.no-drive name="$name" to="$to" "no drive named \"$to\" (apps-in-drive drives)"
   ! is_mounted "$(mount_point "$name")" || fail app.in-use name="$name" "\"$name\" is open: eject it before moving it"
   if [ -f "$(move_journal "$name")" ] && [ "$(journal_get "$name" step)" = remove ] &&
     [ "$(journal_get "$name" to)" = "$to" ]; then
@@ -2806,13 +2816,13 @@ cmd_move() {
     )
   else
     require_packed "$name"
-    [ "$to" != "$DRIVE_ID" ] || die "\"$name\" is already on the drive \"$to\""
+    [ "$to" != "$DRIVE_ID" ] || fail move.already-there name="$name" to="$to" "\"$name\" is already on the drive \"$to\""
     [ ! -f "$(move_journal "$name")" ] || [ "$(journal_get "$name" to)" = "$to" ] ||
-      die "a move of \"$name\" to \"$(journal_get "$name" to)\" did not finish: run it again first"
+      fail move.unfinished name="$name" to="$(journal_get "$name" to)" "a move of \"$name\" to \"$(journal_get "$name" to)\" did not finish: run it again first"
     from=$DRIVE_ID
     target=$(load_drive "$to"; drive_storage)
-    case $target in invalid*) die "the drive \"$to\" has no usable settings" ;; esac
-    ! same_storage "$(drive_storage)" "$target" || die "the drives \"$from\" and \"$to\" use the same storage: nothing to move"
+    case $target in invalid*) fail move.drive-settings name="$name" to="$to" "the drive \"$to\" has no usable settings" ;; esac
+    ! same_storage "$(drive_storage)" "$target" || fail move.same-storage name="$name" to="$to" "the drives \"$from\" and \"$to\" use the same storage: nothing to move"
     src=$(app_store "$name")
     if uses_rclone; then require_rclone; fi
     record_drive "$name"
@@ -2826,15 +2836,15 @@ cmd_move() {
     info "Checking the copy…"
     (load_drive "$to"; move_check "$name" "$src" "$from")
     kill "$refresher" 2>/dev/null || true
-    ! is_mounted "$(mount_point "$name")" || die "\"$name\" was opened during the move: eject it, then run the move again"
+    ! is_mounted "$(mount_point "$name")" || fail app.in-use name="$name" "\"$name\" was opened during the move: eject it, then run the move again"
     step switch
     (load_drive "$to"; move_switch "$name" "$from")
     info "\"$name\" now opens from \"$to\""
   fi
   step remove
-  ! is_mounted "$(mount_point "$name")" || die "\"$name\" is open: eject it, then run the move again to remove its old copy"
+  ! is_mounted "$(mount_point "$name")" || fail app.in-use name="$name" "\"$name\" is open: eject it, then run the move again to remove its old copy"
   (load_drive "$from"; move_remove "$name") || rc=$?
-  [ "$rc" = 0 ] || die "\"$name\" is on \"$to\", but its old copy on \"$from\" could not be removed: run the move again"
+  [ "$rc" = 0 ] || fail move.old-copy-left name="$name" from="$from" to="$to" "\"$name\" is on \"$to\", but its old copy on \"$from\" could not be removed: run the move again"
   rm -f "$(move_journal "$name")"
   info "\"$name\" moved from \"$from\" to \"$to\""
 }
@@ -2909,29 +2919,29 @@ drive_remove() {
   local id=${1:-} apps="" record name
   case ${2:-} in '' | --keep-apps | --delete-apps) ;; *) die "usage: $DRIVES_REMOVE_USAGE" ;; esac
   [ -n "$id" ] || die "usage: $DRIVES_REMOVE_USAGE"
-  [ "$id" != main ] || die "the main drive cannot be removed: choose another one with apps-in-drive use"
-  valid_drive_id "$id" && [ -f "$(drive_folder "$id")/drive.conf" ] || die "no drive named \"$id\" (apps-in-drive drives)"
+  [ "$id" != main ] || fail drives.main "the main drive cannot be removed: choose another one with apps-in-drive use"
+  valid_drive_id "$id" && [ -f "$(drive_folder "$id")/drive.conf" ] || fail drives.unknown id="$id" "no drive named \"$id\" (apps-in-drive drives)"
   for record in "$APPS_IN_DRIVE_HOME"/state/*.drive; do
     [ -f "$record" ] && [ "$(cat "$record")" = "$id" ] || continue
     record=${record##*/}
     apps="$apps ${record%.drive}"
   done
   [ -z "$apps" ] || [ -n "${2:-}" ] ||
-    die "the drive \"$id\" holds apps:$apps (move them to another drive first, or add --keep-apps or --delete-apps)"
+    fail drives.has-apps id="$id" apps="$(printf '%s' "${apps# }" | tr ' ' ,)" "the drive \"$id\" holds apps:$apps (move them to another drive first, or add --keep-apps or --delete-apps)"
   for name in $apps; do
     ! is_mounted "$(mount_point "$name")" || fail app.in-use name="$name" "\"$name\" is open: quit it and eject it first (apps-in-drive eject $name)"
-    ! move_under_way "$name" || die "\"$name\" is being moved: try again once the move is done"
+    ! move_under_way "$name" || fail move.under-way name="$name" "\"$name\" is being moved: try again once the move is done"
     [ "${2:-}" != --keep-apps ] || [ ! -s "$(shadow_file "$name")" ] ||
       fail changes.pending name="$name" "\"$name\" has changes made on this Mac that are not on the drive: apps-in-drive keep-changes $name, or roll them back"
   done
   if [ "${2:-}" = --delete-apps ]; then
-    for name in $apps; do "$0" --drive "$id" remove "$name" || die "\"$name\" could not be deleted from the drive \"$id\""; done
+    for name in $apps; do "$0" --drive "$id" remove "$name" || fail drives.app-not-removed id="$id" name="$name" "\"$name\" could not be deleted from the drive \"$id\""; done
   fi
   load_drive "$id"
   stop_idle_drive
   if is_mounted "$APPS_IN_DRIVE_ROOT"; then
     drive_unlock
-    die "the drive \"$id\" is still mounted: try again in a moment"
+    fail drive.stopping "the drive \"$id\" is still mounted: try again in a moment"
   fi
   if [ "${2:-}" = --keep-apps ]; then
     for name in $apps; do forget_app_here "$name"; done

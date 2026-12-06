@@ -4,6 +4,10 @@ public enum EngineMessage {
   public static func text(for error: EngineError, app: String?, names: [String: String] = [:]) -> String? {
     guard let code = error.code else { return nil }
     if code == "drive.busy" { return busy(error.fields, names: names) }
+    if code == "drives.app-not-removed" {
+      let name = error.fields["name"].map { names[$0] ?? $0 } ?? String(localized: "An app")
+      return String(localized: "\(name) could not be deleted from the drive, so the drive is not removed. Try again.")
+    }
     if let text = aboutTheDrive(code, error.fields) { return text }
     guard let app else { return nil }
     if code == "drive.needs-stop" { return needsStop(app: app, error.fields, names: names) }
@@ -77,6 +81,12 @@ public enum EngineMessage {
       String(localized: "The drive has not closed yet after the last app. Try again in a moment.")
     case "legacy.migrate-blocked":
       String(localized: "Apps in Drive needs to finish moving its files from an older version. Quit the apps open from the drive, then try again.")
+    case "drives.main":
+      String(localized: "The main drive cannot be removed. To keep the apps somewhere else, change its storage in Settings.")
+    case "drives.unknown":
+      String(localized: "This drive is no longer set up on this Mac.")
+    case "drives.has-apps":
+      String(localized: "This drive still holds apps. Move them to another drive first, or choose to keep or delete them.")
     case "move.name-format":
       String(localized: "Use only lowercase letters, digits and dashes, like league-of-legends.")
     case "move.name-taken":
@@ -87,6 +97,10 @@ public enum EngineMessage {
       String(localized: "This is not an app. Choose an app in Applications.")
     case "update.writes-exist":
       String(localized: "Changes made on this Mac are not on the drive yet. Put them on the drive or roll them back first.")
+    case EngineError.unexpected where fields["cause"] == "mac-full":
+      String(localized: "This Mac is almost out of space, so the task stopped. Free up space on this Mac, then try again.")
+    case EngineError.unexpected where fields["cause"] == "offline":
+      String(localized: "This Mac lost its network connection, so the task stopped. Connect to a network, then try again.")
     case EngineError.unexpected:
       String(localized: "The task stopped for an unexpected reason. Try again; if it happens again, copy the details into a bug report.")
     default:
@@ -121,7 +135,7 @@ public enum EngineMessage {
     case "move.copy-signature":
       return String(localized: "Moving \(app) stopped at step 2 of 4: the copy fails the macOS signature check, so it might not open. Nothing was uploaded. \(app) is unchanged on this Mac.")
     case "move.upload-interrupted":
-      return String(localized: "Moving \(app) stopped at step 3 of 4: the upload was interrupted. \(app) is unchanged on this Mac.")
+      return String(localized: "Moving \(app) stopped at step 3 of 4: the upload was interrupted. \(app) is unchanged on this Mac. Try again to resume the upload.")
     case "move.not-listed-yet":
       return String(localized: "\(app) is uploaded, but the drive does not list it yet. This can take a minute: refresh the list in a moment.")
     case "move.verify-failed":
@@ -129,6 +143,24 @@ public enum EngineMessage {
         return String(localized: "Moving \(app) stopped at step 4 of 4: its image on the drive differs from what was uploaded. \(app) is unchanged on this Mac. Remove the copy on the drive, then move it again.")
       }
       return String(localized: "Moving \(app) stopped at step 4 of 4: \(bad) parts of its image on the drive differ from what was uploaded. \(app) is unchanged on this Mac. Remove the copy on the drive, then move it again.")
+    case "move.no-drive":
+      return String(localized: "The drive chosen for \(app) is no longer set up on this Mac.")
+    case "move.already-there":
+      return String(localized: "\(app) is already on that drive.")
+    case "move.exists-there":
+      return String(localized: "The other drive already holds an app with the same name as \(app). Remove it there first.")
+    case "move.same-storage":
+      return String(localized: "Both drives use the same storage, so there is nothing to move for \(app).")
+    case "move.drive-settings":
+      return String(localized: "The drive chosen for \(app) has no usable settings. Fix them in Settings first.")
+    case "move.unfinished":
+      return String(localized: "An earlier move of \(app) to another drive did not finish. Try that move again, or remove its copy, first.")
+    case "move.copy-stopped":
+      return String(localized: "Copying \(app) to the other drive stopped. \(app) stays where it was: try again to resume the copy.")
+    case "move.copy-mismatch":
+      return String(localized: "The copy of \(app) on the other drive does not match. \(app) stays where it was: try again.")
+    case "move.old-copy-left":
+      return String(localized: "\(app) is on its new drive, but its old copy could not be removed. Try again to remove it.")
     case "move.under-way":
       return String(localized: "\(app) is being moved to another drive. Try again once the move is done.")
     case "check.no-installed-copy" where fields["signature"] == "unsigned":
@@ -226,7 +258,10 @@ extension EngineMessage {
     case "launch.image-not-opened": [.checkImage]
     case "launch.open-failed": [.tryAgain, .checkImage]
     case "launch.app-missing", "check.no-checksums", "update.check-failed", "rollback.check-failed": [.fullCheck]
-    case "lock.held", "lock.lost", "transfer.network-lost", "move.under-way": [.tryAgain]
+    case "lock.held", "lock.lost", "transfer.network-lost", "move.under-way", "move.upload-interrupted", "drives.app-not-removed",
+      "move.copy-stopped", "move.copy-mismatch", "move.old-copy-left":
+      [.tryAgain]
+    case "drives.unknown": [.refreshList]
     case "lock.abandoned": [.removeLock]
     case "check.no-installed-copy", "check.copy-differs", "check.copy-missing": [.chooseInstalledCopy]
     case "check.copy-unreadable": [.chooseInstalledCopy, .tryAgain]

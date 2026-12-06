@@ -774,6 +774,8 @@ check "run announces when the app opens" sh -c 'APPS_IN_DRIVE_STEPS=1 APPS_IN_DR
 check "an app macOS cannot open has its code" fails_with "launch.open-failed name=hello-world" env APPS_IN_DRIVE_OPEN=false "$BIN" run hello-world
 "$BIN" eject hello-world >/dev/null
 check "an unexpected failure gives its step" fails_with "engine.unexpected step=open" env APPS_IN_DRIVE_OPEN=false "$BIN" run hello-world --wait
+check "an unexpected failure on a full Mac says so" \
+  fails_with "engine.unexpected step=open cause=mac-full" env APPS_IN_DRIVE_OPEN=false APPS_IN_DRIVE_MAC_FULL_MB=999999999 "$BIN" run hello-world --wait
 "$BIN" eject hello-world >/dev/null
 check "run opens the launcher instead of the app" sh -c 'APPS_IN_DRIVE_OPEN=echo "$0" run hello-world 2>/dev/null | grep -qxF "$1"' "$BIN" "$WORK/apps/Launcher.app"
 "$BIN" eject hello-world >/dev/null
@@ -1565,15 +1567,17 @@ if [ "$BACKEND" = rclone ]; then
   check "an unknown drive is refused" fails "$BIN" --drive nope list
   check "a drive name is lowercase letters, digits and dashes" fails "$BIN" --drive ../x use "$WORK/remote-c"
   check "iCloud Drive can only be the main drive" fails "$BIN" --drive cloud use icloud
-  check "the main drive cannot be removed" fails "$BIN" drives remove main
-  check "a drive that holds apps cannot be removed" fails "$BIN" drives remove spare
+  check "the main drive cannot be removed" fails_with "drives.main" "$BIN" drives remove main
+  check "a drive that holds apps cannot be removed" fails_with "drives.has-apps id=spare apps=spare" "$BIN" drives remove spare
+  check "an unknown drive cannot be removed" fails_with "drives.unknown id=nope" "$BIN" drives remove nope
   "$BIN" mount spare >/dev/null
   check "move refuses an app that is open" fails "$BIN" move spare --to main
   "$BIN" eject spare >/dev/null
-  check "move refuses an unknown drive" fails "$BIN" move spare --to nope
-  check "move refuses the drive the app is already on" fails "$BIN" move spare --to spare
+  check "move refuses an unknown drive" fails_with "move.no-drive name=spare to=nope" "$BIN" move spare --to nope
+  check "move refuses the drive the app is already on" fails_with "move.already-there name=spare to=spare" "$BIN" move spare --to spare
   chmod a-w "$WORK/remote-b/spare/image/bands"
-  check "a move whose old copy cannot be removed reports it" fails "$BIN" move spare --to main
+  check "a move whose old copy cannot be removed reports it" \
+    fails_with "move.old-copy-left name=spare from=spare to=main" "$BIN" move spare --to main
   chmod -R u+w "$WORK/remote-b/spare"
   check "the app is on the new drive once the copy is checked" test -f "$WORK/remote/spare/apps-in-drive.conf"
   check "the app opens from its new drive" lists_on
@@ -1594,7 +1598,7 @@ if [ "$BACKEND" = rclone ]; then
   check "the app moved back opens from its first drive" lists_on --drive spare
   check "cancel refuses an app with no move under way" fails "$BIN" move spare --cancel
   chmod 555 "$WORK/remote"
-  check "a move whose copy cannot be written stops" fails "$BIN" move spare --to main
+  check "a move whose copy cannot be written stops" fails_with "move.copy-stopped name=spare to=main" "$BIN" move spare --to main
   chmod 755 "$WORK/remote"
   check "the stopped move is kept to resume or cancel" test -f "$APPS_IN_DRIVE_HOME/state/spare.move"
   mkdir -p "$WORK/remote/spare/image"
@@ -1607,7 +1611,8 @@ if [ "$BACKEND" = rclone ]; then
   check "use refuses a drive on storage another drive already uses" fails "$BIN" --drive twin use "$WORK/remote-b/"
   mkdir -p "$APPS_IN_DRIVE_HOME/drives/twin" "$APPS_IN_DRIVE_HOME/drives/odd"
   printf 'provider=rclone\nremote=%s\n' "$WORK/remote-b" >"$APPS_IN_DRIVE_HOME/drives/twin/drive.conf"
-  check "move refuses a drive on the same storage as the app's drive" fails "$BIN" move spare --to twin
+  check "move refuses a drive on the same storage as the app's drive" \
+    fails_with "move.same-storage name=spare to=twin" "$BIN" move spare --to twin
   check "a move refused for the same storage leaves the app in place" test -f "$WORK/remote-b/spare/apps-in-drive.conf"
   rm -rf "$APPS_IN_DRIVE_HOME/drives/twin"
   printf 'provider=icloud\n' >"$APPS_IN_DRIVE_HOME/drives/odd/drive.conf"
