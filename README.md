@@ -338,15 +338,17 @@ Variables: `APPS_IN_DRIVE_REMOTE` (rclone remote, overrides the main drive's `dr
 (iCloud folder), `APPS_IN_DRIVE_DRIVE` (same as `--drive`),
 `APPS_IN_DRIVE_HOME` (local data), `APPS_IN_DRIVE_PARALLEL` (simultaneous downloads, 16 by default),
 `APPS_IN_DRIVE_CACHE_MAX` (rclone cache size), `APPS_IN_DRIVE_APP_FOLDERS` (where `verify --deep` looks for installed
-copies), `APPS_IN_DRIVE_OFFLINE_WAIT` (how long an upload, a move between drives or a whole-app download waits for a
-drive that stopped answering before it gives up, 3600 s by default) and `APPS_IN_DRIVE_RETRY_EVERY` (how often it
-asks the drive meanwhile, 10 s).
+copies), `APPS_IN_DRIVE_OFFLINE_WAIT` (how long an upload, a move between drives, a whole-app download or the
+background download after a launch waits for a drive that stopped answering before it gives up, 3600 s by default)
+and `APPS_IN_DRIVE_RETRY_EVERY` (how often it asks the drive meanwhile, 10 s).
 
 ## Limits
 
 - `pack` temporarily needs as much free space as the size of the app.
-- When the drive stops answering during an upload, a move between drives or a whole-app download, the transfer
-  pauses and resumes by itself once the drive answers again, for up to an hour.
+- When the drive stops answering during an upload, a move between drives, a whole-app download or the background
+  download after a launch, the transfer pauses and resumes by itself once the drive answers again, for up to an hour.
+  An upload that gave up keeps its image on the Mac and the app's write lock: running `pack` again uploads what is
+  left. A background download that gave up leaves the app open; what it did not get downloads as the app reads it.
 - Without a connection, only the bands already on the Mac can be read. To go offline, keep the whole app on the Mac:
   `prefetch` alone lasts until a later session shrinks the cache.
 - A session that starts while the drive still holds bands it served earlier cannot tell whether the app reads them:

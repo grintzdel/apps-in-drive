@@ -1699,8 +1699,43 @@ EOF
     "$WORK/lost.log"
   check "the stopped upload does not ask to run rclone by hand" fails grep -q 'rclone move' "$WORK/lost.log"
   check "the stopped upload keeps the write lock of the app" test -f "$WORK/remote/lost/write.lock"
-  rm -rf "$WORK/remote/lost" "$APPS_IN_DRIVE_HOME/staging/lost"
-  rm -f "$APPS_IN_DRIVE_HOME/state/lost."*
+  check "pack run again after network-lost picks up the waiting image" "$BIN" pack "$SRC" --name lost --band-mb 1
+  check "the picked-up upload puts the app on the drive" test -f "$WORK/remote/lost/apps-in-drive.conf"
+  check "the picked-up upload leaves nothing in the local staging area" fails test -e "$APPS_IN_DRIVE_HOME/staging/lost"
+  check "the picked-up upload releases the write lock" fails test -e "$WORK/remote/lost/write.lock"
+  check "the picked-up upload can be read" "$BIN" verify lost
+  "$BIN" remove lost >/dev/null 2>&1
+
+  export APPS_IN_DRIVE_LAUNCH_QUIET=8
+  background_run() {
+    "$BIN" evict staged >/dev/null 2>&1
+    rm -f "$WORK/staged-a" "$WORK/staged-go"
+    APPS_IN_DRIVE_OPEN="$WORK/slow-open" flaky run staged --wait >"$WORK/staged.log" 2>&1 &
+    staged=$!
+    eventually test -e "$WORK/staged-a"
+    echo "$1" >"$DOWN"
+  }
+  background_events() { grep -E '^@(paused|resumed|background-error)' "$WORK/staged.log" | cut -d' ' -f1 | tr '\n' ' '; }
+  paused_then_resumed() { test "$(background_events)" = "@paused @resumed "; }
+  background_run 2
+  check "the background download pauses while the drive does not answer and resumes once it does" \
+    eventually paused_then_resumed
+  check "the pause says why" grep -qE '^@paused reason=(offline|unreachable)$' "$WORK/staged.log"
+  check "the resumed background download gets the rest of the startup list" until_cached staged $(later_list)
+  check "run --wait reports the resumed background download until it is done" eventually \
+    awk -F'[ =]' '$1 == "@background" && $3 > 0 && $3 == $5 { found = 1 } END { exit !found }' "$WORK/staged.log"
+  check "a session whose background download paused ends normally" staged_end
+  LOST_AFTER=2 background_run forever
+  check "a background download the drive never lets resume stops with network-lost" \
+    eventually grep -qx '@background-error transfer.network-lost' "$WORK/staged.log"
+  check "the stopped background download paused first" test "$(background_events)" = "@paused @background-error "
+  check "the stopped background download does not end the session" kill -0 "$staged"
+  rm -f "$DOWN"
+  check "a session whose background download stopped still ends normally" staged_end
+  check "that session ejects the image" test "$(field_of staged 7)" = 0
+  check "that launch watch leaves nothing behind" \
+    sh -c '! ls "$0"/state/staged.watcher* "$0"/state/staged.deferred 2>/dev/null | grep -q .' "$APPS_IN_DRIVE_HOME"
+  unset APPS_IN_DRIVE_LAUNCH_QUIET
 fi
 "$BIN" pack "$SRC" --name doomed --band-mb 1 >/dev/null
 "$BIN" link doomed "$WORK/Doomed.app" >/dev/null
