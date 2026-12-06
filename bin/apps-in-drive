@@ -1734,7 +1734,8 @@ cmd_clean() {
   if is_mounted "$stage_mnt"; then
     hdi detach -quiet -force "$stage_mnt" || fail move.leftover name="$name" "could not eject the temporary image at $stage_mnt"
   fi
-  if [ -d "$out" ] && [ ! -f "$(drive_record "$name")" ] && uses_rclone && lock_mine "$(lock_read "$name" 2>/dev/null)"; then
+  if [ -d "$out" ] && [ ! -f "$(drive_record "$name")" ] && uses_rclone && lock_ready &&
+    lock_mine "$(lock_read "$name" 2>/dev/null)"; then
     lock_release "$name"
     rclone purge "$APPS_IN_DRIVE_REMOTE/$name" 2>/dev/null || true
   fi
