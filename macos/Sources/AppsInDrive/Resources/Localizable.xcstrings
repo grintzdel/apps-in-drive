@@ -51,6 +51,16 @@
         }
       }
     },
+    "%@ already is its previous version, so there is nothing to roll back." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est déjà dans sa version précédente : il n’y a rien à annuler."
+          }
+        }
+      }
+    },
     "%@ and %@" : {
       "localizations" : {
         "en" : {
@@ -105,6 +115,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ facturés au minimum × %2$@"
+          }
+        }
+      }
+    },
+    "%@ cannot be ejected yet: its files are still in use by %@. Quit %@, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ cannot be ejected yet: its files are still in use by %2$@. Quit %3$@, then try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ne peut pas encore être éjecté : ses fichiers sont encore utilisés par %2$@. Quittez %3$@, puis réessayez."
           }
         }
       }
@@ -223,6 +249,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de joindre %@. Vérifiez l’adresse, le compartiment et les clés, puis testez à nouveau."
+          }
+        }
+      }
+    },
+    "%@ did not change during the update, but its image on the drive could not be put back as it was. Run a full check before you launch it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas changé pendant la mise à jour, mais son image sur le disque n’a pas pu être remise comme avant. Lancez une vérification complète avant de l’ouvrir."
           }
         }
       }
@@ -1029,6 +1065,16 @@
         }
       }
     },
+    "%@ is still open, so it cannot be ejected yet. Quit it, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est encore ouvert et ne peut donc pas encore être éjecté. Quittez-le, puis réessayez."
+          }
+        }
+      }
+    },
     "%@ is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash to get back %@." : {
       "localizations" : {
         "en" : {
@@ -1195,6 +1241,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ sur %2$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ stays on this Mac because iCloud has not finished uploading it. Free up space again once iCloud is done." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ stays on this Mac because iCloud has not finished uploading it. Free up space again once iCloud is done."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@ restent sur ce Mac, car iCloud n’a pas fini de les envoyer. Libérez de l’espace à nouveau quand iCloud aura terminé."
           }
         }
       }
@@ -2861,6 +2923,16 @@
         }
       }
     },
+    "Another task is using the drive. Try again once that task ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une autre tâche utilise le disque. Réessayez quand cette tâche sera terminée."
+          }
+        }
+      }
+    },
     "Another task took the drive at the same moment. Try again." : {
       "localizations" : {
         "fr" : {
@@ -3833,6 +3905,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copie vérifiée sur le disque le %@. L’original peut être supprimé."
+          }
+        }
+      }
+    },
+    "Copy details" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier les détails"
           }
         }
       }
@@ -6955,16 +7037,6 @@
         }
       }
     },
-    "Only a whole bucket can be used without rclone, not a folder inside it" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sans rclone, seul un compartiment entier peut être utilisé, pas un dossier à l’intérieur"
-          }
-        }
-      }
-    },
     "Only on this Mac, not on the drive" : {
       "localizations" : {
         "fr" : {
@@ -7021,6 +7093,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir R2"
+          }
+        }
+      }
+    },
+    "Open R2 API tokens" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les jetons d’API R2"
           }
         }
       }
@@ -9407,6 +9489,32 @@
         }
       }
     },
+    "The drive cannot change while %@ is open from it. Quit %@ to save." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The drive cannot change while %1$@ is open from it. Quit %2$@ to save."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque ne peut pas changer tant que %1$@ est ouvert depuis ce disque. Quittez %2$@ pour enregistrer."
+          }
+        }
+      }
+    },
+    "The drive cannot change while these apps are open from it: %@. Quit them to save." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque ne peut pas changer tant que ces apps sont ouvertes depuis ce disque : %@. Quittez-les pour enregistrer."
+          }
+        }
+      }
+    },
     "The drive chosen for %@ has no usable settings. Fix them in Settings first." : {
       "localizations" : {
         "fr" : {
@@ -9453,6 +9561,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le disque ne s’est pas arrêté quand %@ en avait besoin. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "The drive did not stop. Try again in a moment." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque ne s’est pas arrêté. Réessayez dans un instant."
           }
         }
       }
@@ -9723,6 +9841,16 @@
         }
       }
     },
+    "The keys are in the keychain, but rclone still keeps a copy of them in its settings. Remove the “%@” remote again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les clés sont dans le trousseau, mais rclone en garde encore une copie dans ses réglages. Retirez à nouveau le remote « %@ »."
+          }
+        }
+      }
+    },
     "The keys are now in the keychain. Remove the \"%@\" remote from rclone.conf?" : {
       "localizations" : {
         "fr" : {
@@ -9843,6 +9971,32 @@
         }
       }
     },
+    "The previous version of %@ cannot be restored: an update was cut short after it was kept, so it is incomplete. %@ stays as it is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The previous version of %1$@ cannot be restored: an update was cut short after it was kept, so it is incomplete. %2$@ stays as it is."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version précédente de %1$@ ne peut pas être rétablie : une mise à jour a été interrompue après sa conservation, elle est donc incomplète. %2$@ reste tel quel."
+          }
+        }
+      }
+    },
+    "The previous version of %@ was removed from the drive meanwhile, maybe from another Mac. Nothing was changed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version précédente de %@ a été retirée du disque entre-temps, peut-être depuis un autre Mac. Rien n’a été modifié."
+          }
+        }
+      }
+    },
     "The region, the bucket, then both keys." : {
       "localizations" : {
         "fr" : {
@@ -9879,6 +10033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les réglages sont enregistrés."
+          }
+        }
+      }
+    },
+    "The settings of this drive cannot be used. Fix them in Settings, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réglages de ce disque ne sont pas utilisables. Corrigez-les dans les Réglages, puis réessayez."
           }
         }
       }
@@ -10327,6 +10491,22 @@
         }
       }
     },
+    "To free up the space %@ takes, the drive must stop for a moment: quit %@, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "To free up the space %1$@ takes, the drive must stop for a moment: quit %2$@, then try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour libérer l’espace occupé par %1$@, le disque doit s’arrêter un instant : quittez %2$@, puis réessayez."
+          }
+        }
+      }
+    },
     "To remove %@, the drive must stop for a moment: quit %@, then try again." : {
       "localizations" : {
         "en" : {
@@ -10343,6 +10523,16 @@
         }
       }
     },
+    "To remove this drive, it must stop first: quit %@, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour retirer ce disque, il doit d’abord s’arrêter : quittez %@, puis réessayez."
+          }
+        }
+      }
+    },
     "To roll %@ back, the drive must stop for a moment: quit %@, then try again." : {
       "localizations" : {
         "en" : {
@@ -10355,6 +10545,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour revenir à la version précédente de %@, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
+          }
+        }
+      }
+    },
+    "To save the drive settings, the drive must stop for a moment: quit %@, then save again. Nothing was changed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour enregistrer les réglages, le disque doit s’arrêter un instant : quittez %@, puis enregistrez à nouveau. Rien n’a été modifié."
           }
         }
       }
@@ -11693,6 +11893,16 @@
         }
       }
     },
+    "the apps open from the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les apps ouvertes depuis le disque"
+          }
+        }
+      }
+    },
     "the changes of %@ go to the drive" : {
       "localizations" : {
         "fr" : {
@@ -11825,6 +12035,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » n’a pas de clés enregistrées dans rclone. Saisissez-les plutôt ici."
+          }
+        }
+      }
+    },
+    "“%@” is a folder inside a bucket. Only a whole bucket can keep its keys in the keychain, so this drive stays set up through rclone." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est un dossier dans un compartiment. Seul un compartiment entier peut garder ses clés dans le trousseau : ce disque reste donc configuré via rclone."
           }
         }
       }

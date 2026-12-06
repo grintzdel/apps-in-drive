@@ -226,6 +226,7 @@ struct MenuBarLabel: View {
 
 struct MenuBarContent: View {
   let drive: DriveStore
+  let macApps: MacAppsStore
   let nav: Navigation
   @Environment(\.openWindow) private var openWindow
 
@@ -245,7 +246,10 @@ struct MenuBarContent: View {
       Button("Drive Settings…") { open { nav.show(.settings) } }.keyboardShortcut(",")
     case .noApps:
       Text("No app on the drive")
-      Button("Move an App to the Drive…") { open { nav.show(.library) } }
+      Button("Move an App to the Drive…") {
+        open { Task { await AppActions(drive: drive, macApps: macApps, nav: nav).moveAnyApp() } }
+      }
+      .keyboardShortcut("m", modifiers: [.command, .shift])
     case .apps:
       EmptyView()
     }

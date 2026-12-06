@@ -56,7 +56,7 @@ struct AppsInDriveApp: App {
       AppsInDriveCommands(drive: drive, macApps: macApps, nav: nav)
     }
     MenuBarExtra {
-      MenuBarContent(drive: drive, nav: nav)
+      MenuBarContent(drive: drive, macApps: macApps, nav: nav)
     } label: {
       MenuBarLabel(drive: drive)
     }

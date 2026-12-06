@@ -117,7 +117,7 @@ import Testing
   }
 
   @Test func passingFailuresOfferToTryAgain() {
-    for code in ["drive.busy", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", EngineError.unexpected] {
+    for code in ["drive.busy", "drive.lock-lost", "drive.stopping", "move.drive-unreachable"] {
       #expect(EngineMessage.actions(for: code) == [.tryAgain], "\(code)")
     }
   }

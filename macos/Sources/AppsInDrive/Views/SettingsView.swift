@@ -2,23 +2,30 @@ import AppsInDriveCore
 import AppsInDriveUI
 import SwiftUI
 
+private enum StatusTone {
+  case ok, failed, note
+}
+
 struct SettingsView: View {
   let settings: DriveSettings
   let hasKeys: Bool
+  let openApps: [String]
   let onSave: (DriveSettings, StorageKeys?) async -> String?
   let onCheck: () async -> CheckReport
   let onImport: (String) async -> RcloneImportOutcome
-  let onDeleteRemote: (String) async -> Void
+  let onDeleteRemote: (String) async -> Bool
   var drivesList: DrivesListSection?
 
   @State private var draft = DriveSettings.empty
   @State private var r2Address = ""
   @State private var accessKey = ""
   @State private var secret = ""
-  @State private var status: (ok: Bool, text: String)?
+  @State private var status: (tone: StatusTone, text: String)?
   @State private var statusDetail: String?
+  @State private var statusLink: DashboardLink?
   @State private var working = false
   @State private var importedRemote: String?
+  @State private var remoteLeft = false
   @State private var showGuide = false
 
   var body: some View {
@@ -52,23 +59,40 @@ struct SettingsView: View {
         HStack {
           Button(working ? "Checking…" : "Save and test") { Task { await saveAndCheck() } }
             .buttonStyle(.borderedProminent)
-            .disabled(working || !isComplete)
+            .disabled(working || !isComplete || saveBlocker != nil)
+            .help(saveBlocker ?? "")
           if let status {
-            Label(status.text, systemImage: status.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
-              .foregroundStyle(status.ok ? Palette.verified : Palette.error)
-              .fixedSize(horizontal: false, vertical: true)
+            statusLabel(status.tone, status.text)
           }
+          if let statusLink, status?.tone == .failed {
+            Link(statusLink.title, destination: statusLink.url).font(.callout)
+          }
+        }
+        if let saveBlocker {
+          Label(saveBlocker, systemImage: "exclamationmark.triangle.fill")
+            .font(.callout).foregroundStyle(Palette.inkMuted)
+            .fixedSize(horizontal: false, vertical: true)
         }
         if let statusDetail {
           Text(statusDetail).font(.detailMono).foregroundStyle(Palette.inkMuted).textSelection(.enabled)
         }
-        if let importedRemote, status?.ok == true {
+        if let importedRemote, status?.tone == .ok {
           HStack {
-            Text("The keys are now in the keychain. Remove the \"\(importedRemote)\" remote from rclone.conf?")
+            if remoteLeft {
+              Label(AppMessage.remoteNotRemoved(remote: importedRemote), systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(Palette.warning)
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+              Text("The keys are now in the keychain. Remove the \"\(importedRemote)\" remote from rclone.conf?")
+            }
             Button("Remove") {
               Task {
-                await onDeleteRemote(importedRemote)
-                self.importedRemote = nil
+                if await onDeleteRemote(importedRemote) {
+                  self.importedRemote = nil
+                  remoteLeft = false
+                } else {
+                  remoteLeft = true
+                }
               }
             }
           }
@@ -129,6 +153,32 @@ struct SettingsView: View {
     }
   }
 
+  private var saveBlocker: String? { SettingsSave.blocker(openApps: openApps) }
+
+  private func statusLabel(_ tone: StatusTone, _ text: String) -> some View {
+    let symbol =
+      switch tone {
+      case .ok: "checkmark.circle.fill"
+      case .failed: "xmark.octagon.fill"
+      case .note: "info.circle"
+      }
+    let color =
+      switch tone {
+      case .ok: Palette.verified
+      case .failed: Palette.error
+      case .note: Palette.inkMuted
+      }
+    return Label(text, systemImage: symbol)
+      .foregroundStyle(color)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private func show(_ tone: StatusTone, _ text: String, detail: String? = nil, link: DashboardLink? = nil) {
+    status = (tone, text)
+    statusDetail = detail
+    statusLink = link
+  }
+
   private var footer: String {
     switch draft.provider {
     case .icloud: String(localized: "Apps are in the apps-in-drive folder of iCloud Drive. macOS manages the cache: throughput and freed space are unpredictable.")
@@ -155,8 +205,7 @@ struct SettingsView: View {
   private func importRemote(_ name: String) async {
     let outcome = await onImport(name)
     guard case .found(let imported) = outcome else {
-      statusDetail = nil
-      status = (false, outcome.text(remote: name))
+      show(outcome.isNote ? .note : .failed, outcome.text(remote: name))
       return
     }
     r2Address = imported.endpoint
@@ -164,21 +213,19 @@ struct SettingsView: View {
     secret = imported.secretAccessKey
     if draft.bucket.isEmpty { draft.bucket = "apps-in-drive" }
     importedRemote = name
-    statusDetail = nil
-    status = (true, outcome.text(remote: name))
+    remoteLeft = false
+    show(.ok, outcome.text(remote: name))
   }
 
   private func convertRcloneDrive(_ name: String) async {
     let outcome = await onImport(name)
     guard case .found(let imported) = outcome else {
-      statusDetail = nil
-      status = (false, outcome.text(remote: name))
+      show(outcome.isNote ? .note : .failed, outcome.text(remote: name))
       return
     }
     guard let converted = RcloneImport.driveSettings(remote: draft.remote, imported: imported, cacheMax: draft.cacheMax)
     else {
-      statusDetail = nil
-      status = (false, String(localized: "Only a whole bucket can be used without rclone, not a folder inside it"))
+      show(.note, RcloneImport.folderNote(remote: draft.remote))
       return
     }
     draft = converted
@@ -186,8 +233,8 @@ struct SettingsView: View {
     accessKey = imported.accessKeyID
     secret = imported.secretAccessKey
     importedRemote = name
-    statusDetail = nil
-    status = (true, String(localized: "Keys found, click \"Save and test\" to keep them in the keychain"))
+    remoteLeft = false
+    show(.ok, String(localized: "Keys found, click \"Save and test\" to keep them in the keychain"))
   }
 
   private func saveAndCheck() async {
@@ -200,15 +247,16 @@ struct SettingsView: View {
     }
     let keys = accessKey.isEmpty || secret.isEmpty ? nil : StorageKeys(accessKeyID: accessKey, secretAccessKey: secret)
     if let failure = await onSave(toSave, keys) {
-      statusDetail = nil
-      status = (false, failure)
+      show(.failed, failure)
       return
     }
     accessKey = ""
     secret = ""
-    let checked = SettingsCheck.status(await onCheck())
-    status = (checked.ok, checked.text)
-    statusDetail = checked.detail
+    let report = await onCheck()
+    let checked = SettingsCheck.status(report)
+    show(
+      checked.ok ? .ok : .failed, checked.text, detail: checked.detail,
+      link: SettingsCheck.dashboardLink(kind: report.kind, provider: toSave.provider))
   }
 }
 

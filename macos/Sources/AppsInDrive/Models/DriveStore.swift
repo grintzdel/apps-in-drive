@@ -407,8 +407,7 @@ final class DriveStore {
   }
 
   func evict(_ app: DriveApp) {
-    perform(app, label: String(localized: "Freeing up space for \(app.displayName)…"), done: String(localized: "Space freed for \(app.displayName)"),
-      failed: String(localized: "Freeing up space for \(app.displayName) stopped"), ["evict", app.name], quiet: true)
+    evict([app])
   }
 
   func evict(_ apps: [DriveApp]) {
@@ -419,13 +418,21 @@ final class DriveStore {
         let label = String(localized: "Freeing up space for \(app.displayName)…")
         start(app.name, .working(label: label, detail: nil))
         do {
-          for try await line in engine.lines(["evict", app.name]) where !line.hasPrefix("@") {
+          var result: FreedSpace?
+          for try await line in engine.lines(["evict", app.name]) {
+            if let reported = FreedSpace(line: line) { result = reported }
+            guard !line.hasPrefix("@") else { continue }
             activities[app.name] = .working(label: label, detail: Self.readable(line))
           }
-          freedKB += app.localKB
-          freed += 1
+          let space = result ?? FreedSpace(kb: app.localKB, leftKB: 0)
+          freedKB += space.kb
+          if space.kb > 0 { freed += 1 }
           finish(app.name, app: app.displayName, appID: app.name, title: String(localized: "Space freed for \(app.displayName)"),
-            text: String(localized: "\(Bytes.text(kb: app.localKB)) freed on this Mac."), outcome: .done, quiet: true)
+            text: space.text(app: app.displayName), outcome: .done, quiet: true)
+          if space.leftKB > 0 {
+            rowProblems[Self.rowID(drive: app.name)] = Problem(
+              text: space.text(app: app.displayName), code: AppProblem.icloudPartial, app: app.name, retry: { self.evict(app) })
+          }
           activities[app.name] = nil
         } catch {
           report(error, app: app, retry: { self.evict(app) })
@@ -771,7 +778,7 @@ final class DriveStore {
       await refresh()
       return true
     } catch {
-      self.error = error.localizedDescription
+      self.error = describe(error, app: nil)
       await refresh()
       return false
     }
@@ -936,8 +943,13 @@ final class DriveStore {
     return RcloneImport.lookup(named: remote, inDump: Data(dump.utf8))
   }
 
-  func deleteRcloneRemote(_ remote: String) async {
-    _ = try? await Rclone.output(["config", "delete", remote])
+  func deleteRcloneRemote(_ remote: String) async -> Bool {
+    do {
+      _ = try await Rclone.output(["config", "delete", remote])
+      return true
+    } catch {
+      return false
+    }
   }
 
   private func notePause(_ line: String, key: String) -> Bool {

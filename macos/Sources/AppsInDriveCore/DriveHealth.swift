@@ -116,7 +116,37 @@ public struct SettingsCheckStatus: Equatable, Sendable {
   public let detail: String?
 }
 
+public struct DashboardLink: Equatable, Sendable {
+  public let title: String
+  public let url: URL
+}
+
+public enum SettingsSave {
+  public static func blocker(openApps: [String]) -> String? {
+    switch openApps.count {
+    case 0: return nil
+    case 1: return String(localized: "The drive cannot change while \(openApps[0]) is open from it. Quit \(openApps[0]) to save.")
+    default:
+      let list = openApps.formatted(.list(type: .and))
+      return String(localized: "The drive cannot change while these apps are open from it: \(list). Quit them to save.")
+    }
+  }
+}
+
 public enum SettingsCheck {
+  public static func dashboardLink(kind: String, provider: Provider) -> DashboardLink? {
+    guard provider == .r2 else { return nil }
+    switch kind {
+    case "keys":
+      return DashboardLink(
+        title: String(localized: "Open R2 API tokens"), url: URL(string: "https://dash.cloudflare.com/?to=/:account/r2/api-tokens")!)
+    case "nobucket":
+      return DashboardLink(title: String(localized: "Open R2"), url: URL(string: "https://dash.cloudflare.com/?to=/:account/r2/overview")!)
+    default:
+      return nil
+    }
+  }
+
   public static func status(_ report: CheckReport) -> SettingsCheckStatus {
     let detail = report.detail.isEmpty ? nil : report.detail
     let text: String

@@ -164,6 +164,8 @@ public enum RcloneImportOutcome: Equatable, Sendable {
   case found(ImportedS3Remote)
   case missing, notS3, noKeys, noRclone, unreadable
 
+  public var isNote: Bool { self == .missing || self == .notS3 }
+
   public func text(remote: String) -> String {
     switch self {
     case .found: String(localized: "Settings imported, click \"Save and test\"")
@@ -191,6 +193,12 @@ extension RcloneImport {
       ImportedS3Remote(
         endpoint: remote["endpoint"] as? String ?? "", region: remote["region"] as? String ?? "",
         accessKeyID: key, secretAccessKey: secret, isCloudflare: remote["provider"] as? String == "Cloudflare"))
+  }
+
+  public static func folderNote(remote: String) -> String {
+    String(
+      localized:
+        "“\(remote)” is a folder inside a bucket. Only a whole bucket can keep its keys in the keychain, so this drive stays set up through rclone.")
   }
 
   public static func remoteName(of remote: String) -> String? {

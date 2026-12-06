@@ -15,6 +15,7 @@ import SwiftUI
       case .checkImage, .fullCheck, .chooseLauncher, .chooseInstalledCopy, .removeLock:
         problem.app.flatMap { name in drive.apps.first { $0.name == name } } != nil
       case .showInFinder: problem.reveal != nil
+      case .copyDetails: problem.details != nil
       default: true
       }
     }
@@ -56,6 +57,9 @@ import SwiftUI
     case .copyInstallCommand:
       NSPasteboard.general.clearContents()
       NSPasteboard.general.setString(ProblemAction.installCommand, forType: .string)
+    case .copyDetails:
+      NSPasteboard.general.clearContents()
+      NSPasteboard.general.setString([problem.text, problem.details].compactMap { $0 }.joined(separator: "\n\n"), forType: .string)
     }
   }
 }
@@ -70,7 +74,7 @@ struct ProblemBanner: View {
     Banner(kind, message: problem.text, details: problem.details, onClose: onClose) {
       ForEach(actions.actions(for: problem), id: \.self) { action in
         Button(action.title) {
-          onClose()
+          if action != .copyDetails && action != .copyInstallCommand { onClose() }
           actions.perform(action, for: problem)
         }
       }
