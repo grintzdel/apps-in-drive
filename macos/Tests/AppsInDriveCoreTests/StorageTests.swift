@@ -60,6 +60,13 @@ import Testing
     #expect(Storage.lastUsedText(nil, now: now, calendar: calendar, locale: en) == "Not on this Mac yet")
   }
 
+  @Test func anAppOnThisMacWithNoRecordedSessionIsNotCalledNotOnThisMacYet() {
+    #expect(Storage.lastUsedText(of: app("League", localKB: 6 * gb, daysAgo: nil), now: now) == "Unknown")
+    #expect(Storage.lastUsedText(of: app("League", localKB: 6 * gb, daysAgo: nil, mounted: true), now: now) == "Now")
+    #expect(Storage.lastUsedText(of: app("League", localKB: 6 * gb, daysAgo: 3, mounted: true), now: now) == "Now")
+    #expect(Storage.lastUsedText(of: app("Blender", localKB: 0, daysAgo: nil), now: now) == "Not on this Mac yet")
+  }
+
   @Test func theLimitChoiceIsWholeAppALimitOrNone() {
     #expect(StorageLimit(app("A", localKB: 0, daysAgo: nil, whole: true, limitKB: gb)) == .wholeApp)
     #expect(StorageLimit(app("A", localKB: 0, daysAgo: nil, limitKB: 2 * gb)) == .atMost(2 * gb))

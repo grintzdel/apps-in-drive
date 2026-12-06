@@ -26,7 +26,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ Go"
+            "value" : "%@ Go"
           }
         }
       }
@@ -36,7 +36,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ Mo/s"
+            "value" : "%@ Mo/s"
           }
         }
       }
@@ -1858,7 +1858,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld Mo"
+            "value" : "%lld Mo"
           }
         }
       }
@@ -1868,7 +1868,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld To"
+            "value" : "%lld To"
           }
         }
       }
@@ -1939,13 +1939,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld app de moins de 1 Go n’est pas listée ; la bibliothèque montre toutes les apps. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
+                  "value" : "%lld app de moins de 1 Go n’est pas listée ; la bibliothèque montre toutes les apps. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld apps de moins de 1 Go ne sont pas listées ; la bibliothèque les montre toutes. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
+                  "value" : "%lld apps de moins de 1 Go ne sont pas listées ; la bibliothèque les montre toutes. Les jeux Steam, Battle.net et Epic ne sont pas listés : leurs lanceurs gardent les jeux hors d’Applications."
                 }
               }
             }
@@ -2294,7 +2294,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une bibliothèque de %1$lld Go nécessite %2$lld Go disponibles dans votre forfait iCloud. Apps in Drive ne peut pas lire l’espace restant : ouvrez Réglages Système, puis votre nom, puis iCloud."
+            "value" : "Une bibliothèque de %1$lld Go nécessite %2$lld Go disponibles dans votre forfait iCloud. Apps in Drive ne peut pas lire l’espace restant : ouvrez Réglages Système, puis votre nom, puis iCloud."
           }
         }
       }
@@ -2676,7 +2676,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A répondu en %lld ms"
+            "value" : "A répondu en %lld ms"
           }
         }
       }
@@ -2842,7 +2842,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps in Drive garde les apps, comme les jeux, sur le service de stockage de votre choix. Seul ce qu’une app lit arrive sur ce Mac : un jeu de 40 Go peut n’y occuper que 6 Go."
+            "value" : "Apps in Drive garde les apps, comme les jeux, sur le service de stockage de votre choix. Seul ce qu’une app lit arrive sur ce Mac : un jeu de 40 Go peut n’y occuper que 6 Go."
           }
         }
       }
@@ -3022,7 +3022,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Facturé pour au moins 1 To, et chaque fichier pour au moins 90 jours."
+            "value" : "Facturé pour au moins 1 To, et chaque fichier pour au moins 90 jours."
           }
         }
       }
@@ -4097,6 +4097,16 @@
         }
       }
     },
+    "Downloading the whole app to keep it on this Mac" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement de l’app entière pour la garder sur ce Mac"
+          }
+        }
+      }
+    },
     "Downloading what %@ reads later" : {
       "localizations" : {
         "fr" : {
@@ -4538,7 +4548,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gratuit (jusqu’à 10 Go)"
+            "value" : "Gratuit (jusqu’à 10 Go)"
           }
         }
       }
@@ -4695,13 +4705,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Libérer les apps inutilisées depuis %lld jour ?"
+                  "value" : "Libérer les apps inutilisées depuis %lld jour ?"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Libérer les apps inutilisées depuis %lld jours ?"
+                  "value" : "Libérer les apps inutilisées depuis %lld jours ?"
                 }
               }
             }
@@ -4964,7 +4974,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créer le stockage R2 (10 min)"
+            "value" : "Créer le stockage R2 (10 min)"
           }
         }
       }
@@ -5320,7 +5330,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Garde l’essentiel d’une bibliothèque de 60 Go sur ce Mac."
+            "value" : "Garde l’essentiel d’une bibliothèque de 60 Go sur ce Mac."
           }
         }
       }
@@ -5480,7 +5490,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "League of Legends lit environ 6 Go à chaque lancement. 20 Go permettent de garder cela, ainsi que les données de démarrage de deux ou trois autres apps."
+            "value" : "League of Legends lit environ 6 Go à chaque lancement. 20 Go permettent de garder cela, ainsi que les données de démarrage de deux ou trois autres apps."
           }
         }
       }
@@ -5500,7 +5510,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laisse moins de %lld Go disponibles sur ce Mac."
+            "value" : "Laisse moins de %lld Go disponibles sur ce Mac."
           }
         }
       }
@@ -5510,7 +5520,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menu de gauche, Storage & databases → R2 Object Storage. Cloudflare demande un moyen de paiement ; jusqu’à 10 Go stockés, c’est gratuit, puis environ 0,015 $ par Go et par mois. Les téléchargements sont gratuits."
+            "value" : "Menu de gauche, Storage & databases → R2 Object Storage. Cloudflare demande un moyen de paiement ; jusqu’à 10 Go stockés, c’est gratuit, puis environ 0,015 $ par Go et par mois. Les téléchargements sont gratuits."
           }
         }
       }
@@ -6725,6 +6735,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien, libérée"
+          }
+        }
+      }
+    },
+    "Now" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenant"
           }
         }
       }
@@ -8900,7 +8920,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Storage & databases, puis R2 Object Storage. Cloudflare demande un moyen de paiement. Le stockage est gratuit jusqu’à 10 Go."
+            "value" : "Storage & databases, puis R2 Object Storage. Cloudflare demande un moyen de paiement. Le stockage est gratuit jusqu’à 10 Go."
           }
         }
       }
@@ -9016,7 +9036,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Testé sur R2 et iCloud Drive : fonctionne. Premier lancement sur un Mac en 5 min environ, puis en 25 s environ."
+            "value" : "Testé sur R2 et iCloud Drive : fonctionne. Premier lancement sur un Mac en 5 min environ, puis en 25 s environ."
           }
         }
       }
@@ -9362,7 +9382,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vérification de %1$@ a trouvé, dans l’image de %3$@, %2$#@files@ sur le disque. Vérifiez-la à nouveau avant de vous y fier."
+            "value" : "La vérification du %1$@ a trouvé, dans l’image de %3$@, %2$#@files@ sur le disque. Vérifiez-la à nouveau avant de vous y fier."
           },
           "substitutions" : {
             "files" : {
@@ -9422,7 +9442,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vérification de %1$@ a trouvé %2$#@files@ sur %3$@. %4$@ risque de ne pas s’ouvrir, ou de s’ouvrir endommagée."
+            "value" : "La vérification du %1$@ a trouvé %2$#@files@ sur %3$@. %4$@ risque de ne pas s’ouvrir, ou de s’ouvrir endommagée."
           },
           "substitutions" : {
             "files" : {
@@ -10354,7 +10374,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elles ont été transférées depuis un autre Mac. Elles s’ouvrent ici depuis la bibliothèque. Le premier lancement sur ce Mac télécharge ce que macOS vérifie, dans la limite des %lld Go définis à l’écran précédent."
+            "value" : "Elles ont été transférées depuis un autre Mac. Elles s’ouvrent ici depuis la bibliothèque. Le premier lancement sur ce Mac télécharge ce que macOS vérifie, dans la limite des %lld Go définis à l’écran précédent."
           }
         }
       }
@@ -10725,6 +10745,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désinstaller de ce Mac…"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inconnue"
           }
         }
       }
@@ -11120,7 +11150,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Où les trouver sur Cloudflare (environ 10 min)"
+            "value" : "Où les trouver sur Cloudflare (environ 10 min)"
           }
         }
       }
@@ -11300,7 +11330,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "réponse en %lld ms"
+            "value" : "réponse en %lld ms"
           }
         }
       }
@@ -11416,7 +11446,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gratuit sur %1$@ (premiers %2$lld Go)"
+            "value" : "gratuit sur %1$@ (premiers %2$lld Go)"
           }
         }
       }
@@ -11566,7 +11596,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloud envoie les parties d’une app une par une. En test, un lancement de 2,4 Go a pris 33 s un matin et 18 min l’après-midi du même jour."
+            "value" : "iCloud envoie les parties d’une app une par une. En test, un lancement de 2,4 Go a pris 33 s un matin et 18 min l’après-midi du même jour."
           }
         }
       }
@@ -11622,7 +11652,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "moins d’1 min"
+            "value" : "moins d’1 min"
           }
         }
       }
@@ -11632,7 +11662,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "il reste moins d’1 min"
+            "value" : "il reste moins d’1 min"
           }
         }
       }
@@ -11692,7 +11722,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "plus de 10 h"
+            "value" : "plus de 10 h"
           }
         }
       }
@@ -11702,7 +11732,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "il reste plus de 10 h"
+            "value" : "il reste plus de 10 h"
           }
         }
       }
@@ -12098,7 +12128,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "moins de 1 min"
+            "value" : "moins de 1 min"
           }
         }
       }

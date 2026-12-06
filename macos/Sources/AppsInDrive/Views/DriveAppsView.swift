@@ -247,11 +247,15 @@ struct DownloadLine: View {
     String(localized: "\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024)) · \(TimeLeft.text(seconds: LaunchActivity.secondsLeft(download: download, label: label), pause: pause))")
   }
 
+  private var step: String {
+    label.map(LaunchActivity.step) ?? String(localized: "Downloading what the app reads before it opens")
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(label ?? String(localized: "Downloading what the app reads before it opens")).font(.callout)
+      Text(step).font(.callout)
       ProgressView(value: download.fraction ?? 0).progressViewStyle(.linear)
-        .accessibilityLabel(label ?? String(localized: "Downloading what the app reads before it opens"))
+        .accessibilityLabel(step)
         .accessibilityValue(AppRowModel.spoken(numbers))
       Text(numbers)
         .font(.callout).foregroundStyle(RowInk(.inkMuted)).monospacedDigit()

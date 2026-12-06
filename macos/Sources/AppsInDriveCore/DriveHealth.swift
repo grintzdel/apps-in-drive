@@ -57,22 +57,22 @@ public enum DriveHealth {
       return DriveCost(text: String(localized: "No price known for this service"), formula: nil)
     }
     let gb = Double(kb) * 1024 / 1_000_000_000
-    let rateText = "$\(rate.usdPerGBMonth)"
+    let rateText = rate.usdPerGBMonth.formatted(.currency(code: "USD").locale(locale).precision(.fractionLength(2...5)))
     let price = String(localized: "\(rateText) per GB")
     if gb < rate.minimumGB {
       return DriveCost(
         text: about(rate.minimumGB * rate.usdPerGBMonth, locale),
-        formula: String(localized: "\(gbText(rate.minimumGB)) billed at least × \(price)"))
+        formula: String(localized: "\(gbText(rate.minimumGB, locale)) billed at least × \(price)"))
     }
     if rate.freeGB > 0 {
       guard gb > rate.freeGB else {
-        return DriveCost(text: String(localized: "free, under the first \(gbText(rate.freeGB))"), formula: nil)
+        return DriveCost(text: String(localized: "free, under the first \(gbText(rate.freeGB, locale))"), formula: nil)
       }
       return DriveCost(
         text: about((gb - rate.freeGB) * rate.usdPerGBMonth, locale),
-        formula: String(localized: "(\(gbText(gb)) − \(gbText(rate.freeGB)) free) × \(price)"))
+        formula: String(localized: "(\(gbText(gb, locale)) − \(gbText(rate.freeGB, locale)) free) × \(price)"))
     }
-    return DriveCost(text: about(gb * rate.usdPerGBMonth, locale), formula: "\(gbText(gb)) × \(price)")
+    return DriveCost(text: about(gb * rate.usdPerGBMonth, locale), formula: "\(gbText(gb, locale)) × \(price)")
   }
 
   public static func costNote(of drive: DriveInfo) -> String {
@@ -103,9 +103,8 @@ public enum DriveHealth {
       : String(localized: "about \(usd.formatted(format)) per month")
   }
 
-  private static func gbText(_ gb: Double) -> String {
-    let rounded = (gb * 10).rounded() / 10
-    let number = rounded == rounded.rounded() ? "\(Int(rounded))" : "\(rounded)"
+  private static func gbText(_ gb: Double, _ locale: Locale) -> String {
+    let number = gb.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
     return String(localized: "\(number) GB")
   }
 }

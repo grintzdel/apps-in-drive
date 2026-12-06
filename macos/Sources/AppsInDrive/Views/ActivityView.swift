@@ -302,7 +302,8 @@ struct RunningCard: View {
       switch task.activity {
       case .moving(let progress, let appName, let detail):
         StepProgress(
-          StepProgressModel(progress: progress, appName: appName, pause: task.pause), style: .expanded, detail: detail)
+          StepProgressModel(progress: progress, appName: appName, pause: task.pause, paused: task.paused), style: .expanded,
+          detail: detail)
         if confirmsStop {
           confirmation(MoveActivity.stopQuestion(app: appName, at: progress.step))
         } else {
@@ -349,7 +350,9 @@ struct RunningCard: View {
         } else {
           ProgressView().progressViewStyle(.linear)
         }
-        if let detail {
+        if let detail, task.needsYou != nil {
+          Text(detail).font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
+        } else if let detail {
           Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
         }
       }
@@ -400,7 +403,7 @@ struct RunningCard: View {
       Text("Step \(downloaded ? 2 : 1) of 2 · \(downloaded ? String(localized: "macOS checks the app and opens it") : String(localized: "Downloading the whole app"))")
         .font(.callout).foregroundStyle(Palette.inkMuted)
     } else if let label {
-      Text(label).font(.callout).foregroundStyle(Palette.inkMuted)
+      Text(LaunchActivity.step(label)).font(.callout).foregroundStyle(Palette.inkMuted)
     }
     if task.paused {
       if let fraction = download?.fraction {
@@ -478,7 +481,7 @@ struct RunningCard: View {
 
   private func numbers(_ download: DownloadProgress) -> String {
     let sizes = String(localized: "\(Bytes.text(download.doneBytes)) of \(Bytes.text(download.totalBytes))")
-    guard let speed = download.bytesPerSecond else { return sizes }
+    guard task.pause == nil, !task.paused, let speed = download.bytesPerSecond else { return sizes }
     return "\(sizes) · \(TransferSpeed.text(bytesPerSecond: speed))"
   }
 }
