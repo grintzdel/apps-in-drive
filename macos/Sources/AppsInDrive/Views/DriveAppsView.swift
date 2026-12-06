@@ -140,7 +140,7 @@ struct DriveAppRow: View {
         .foregroundStyle(app.lastCheck != nil ? Palette.ink : Palette.inkMuted)
       }
       if let launcherLine {
-        Text(launcherLine).font(.caption).foregroundStyle(Palette.inkMuted)
+        Text(launcherLine).font(.callout).foregroundStyle(Palette.inkMuted)
       }
     }
     .accessibilityElement(children: .ignore)
@@ -220,7 +220,7 @@ struct DownloadLine: View {
         .accessibilityLabel(label ?? String(localized: "Downloading what the app reads before it opens"))
         .accessibilityValue(AppRowModel.spoken(numbers))
       Text(numbers)
-        .font(.caption).foregroundStyle(Palette.inkMuted).monospacedDigit()
+        .font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
     }
   }
 }

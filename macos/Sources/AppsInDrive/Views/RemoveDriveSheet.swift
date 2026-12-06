@@ -63,7 +63,7 @@ struct RemoveDriveSheet: View {
       }
     } footer: {
       Spacer()
-      Button("Cancel", role: .cancel, action: onClose)
+      Button("Cancel", role: .cancel, action: onClose).keyboardShortcut(.cancelAction)
       Button(choice?.confirmTitle(appCount: apps.count) ?? String(localized: "Remove Drive"), role: choice == .delete ? .destructive : nil) {
         confirm()
       }

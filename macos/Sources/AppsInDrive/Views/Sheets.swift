@@ -51,7 +51,7 @@ struct MoveSheet: View {
         .fixedSize(horizontal: false, vertical: true)
     } footer: {
       Spacer()
-      Button("Cancel", role: .cancel, action: onCancel)
+      Button("Cancel", role: .cancel, action: onCancel).keyboardShortcut(.cancelAction)
       Button("Move") { onConfirm(name, launcher, target ?? DriveInfo.mainID) }
         .buttonStyle(.borderedProminent)
         .keyboardShortcut(.defaultAction)

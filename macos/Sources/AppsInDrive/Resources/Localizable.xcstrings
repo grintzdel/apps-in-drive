@@ -462,7 +462,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est revenue à sa version précédente. Revenir en arrière à nouveau ramène à la version qu’elle a remplacée."
+            "value" : "%@ est revenue à sa version précédente. Y revenir une nouvelle fois ramène à la version qu’elle a remplacée."
           }
         }
       }
@@ -518,7 +518,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ n’est plus dans Applications. Il a peut-être été déplacé ou supprimé depuis la lecture de la liste."
+            "value" : "%@ n’est plus dans Applications. Elle a peut-être été déplacée ou supprimée depuis la lecture de la liste."
           }
         }
       }
@@ -538,7 +538,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ n’est plus sur le disque. Il a peut-être été retiré depuis un autre Mac."
+            "value" : "%@ n’est plus sur le disque. Elle a peut-être été retirée depuis un autre Mac."
           }
         }
       }
@@ -638,7 +638,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ est ouverte sur ce Mac. Libérer, Placer les modifications sur le disque, Mettre à jour et Revenir en arrière attendent la fermeture de %2$@ et de %3$@."
+            "value" : "%1$@ est ouverte sur ce Mac. Libérer, Placer les modifications sur le disque, Mettre à jour et Revenir à la version précédente attendent la fermeture de %2$@ et de %3$@."
           }
         }
       }
@@ -654,7 +654,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ est ouverte sur ce Mac. Libérer, Placer les modifications sur le disque, Mettre à jour et Revenir en arrière attendent la fermeture de %2$@."
+            "value" : "%1$@ est ouverte sur ce Mac. Libérer, Placer les modifications sur le disque, Mettre à jour et Revenir à la version précédente attendent la fermeture de %2$@."
           }
         }
       }
@@ -746,7 +746,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ est encore verrouillé par %2$@, qui ne renouvelle plus le verrou depuis un moment. Si ce Mac est éteint ou a planté, le verrou peut être retiré en ligne de commande : apps-in-drive unlock."
+            "value" : "%1$@ est encore verrouillée par %2$@, qui ne renouvelle plus le verrou depuis un moment. Si ce Mac est éteint ou a planté, le verrou peut être retiré en ligne de commande : apps-in-drive unlock."
           }
         }
       }
@@ -798,7 +798,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ met à jour %2$@ depuis %3$@. Vous pouvez toujours l’ouvrir ici. Mettre à jour, Revenir en arrière, Vérifier maintenant et Placer les modifications sur le disque attendent que %4$@ ait terminé."
+            "value" : "%1$@ met à jour %2$@ depuis %3$@. Vous pouvez toujours l’ouvrir ici. Mettre à jour, Revenir à la version précédente, Vérifier maintenant et Placer les modifications sur le disque attendent que %4$@ ait terminé."
           }
         }
       }
@@ -1238,7 +1238,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ reste sur le disque et dans la bibliothèque. Son prochain lancement est plus lent : elle télécharge à nouveau les parties qu’elle lit au démarrage."
+            "value" : "%@ reste sur le disque et dans la bibliothèque. Son prochain lancement est plus lent : elle télécharge à nouveau ses données de démarrage."
           }
         }
       }
@@ -1320,7 +1320,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a été placé sur le disque avec une ancienne version d’Apps in Drive, la vérification rapide n’est donc pas disponible. Lancez une fois une vérification complète : elle télécharge toute l’app et rend les vérifications suivantes rapides."
+            "value" : "%@ a été placée sur le disque avec une ancienne version d’Apps in Drive, la vérification rapide n’est donc pas disponible. Lancez une fois une vérification complète : elle télécharge toute l’app et rend les vérifications suivantes rapides."
           }
         }
       }
@@ -1330,7 +1330,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a été ramené à sa version précédente, mais son image ne correspond pas à ses sommes de contrôle. Lancez une vérification complète avant de l’ouvrir."
+            "value" : "%@ a été ramenée à sa version précédente, mais son image ne correspond pas à ses sommes de contrôle. Lancez une vérification complète avant de l’ouvrir."
           }
         }
       }
@@ -2144,7 +2144,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un déplacement précédent n’a pas abouti et a laissé des fichiers temporaires sur ce Mac. Supprimez-les pour déplacer à nouveau %@."
+            "value" : "Un transfert précédent n’a pas abouti et a laissé des fichiers temporaires sur ce Mac. Supprimez-les pour transférer à nouveau %@."
           }
         }
       }
@@ -2160,7 +2160,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un déplacement précédent de %1$@ n’a pas abouti et a laissé %2$@ de fichiers temporaires sur ce Mac. Supprimez-les pour le déplacer à nouveau."
+            "value" : "Un transfert précédent de %1$@ n’a pas abouti et a laissé %2$@ de fichiers temporaires sur ce Mac. Supprimez-les pour la transférer à nouveau."
           }
         }
       }
@@ -2392,7 +2392,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps in Drive transfère des données vers ou depuis le drive"
+            "value" : "Apps in Drive transfère des données vers ou depuis le disque"
           }
         }
       }
@@ -2563,16 +2563,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retour à la bibliothèque"
-          }
-        }
-      }
-    },
-    "Bands read stay on the Mac up to this size. Beyond it, the oldest are removed." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les bandes lues restent sur le Mac jusqu’à cette taille. Au-delà, les plus anciennes sont supprimées."
           }
         }
       }
@@ -3842,7 +3832,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque Mac reçoit les %1$@ de fichiers que %2$@ a ajoutés, modifiés ou supprimés ici, comme une mise à jour installée par son lanceur. La version actuellement sur le disque est conservée, donc Revenir en arrière y ramène. Les autres Mac téléchargent à nouveau l’app à leur prochain lancement."
+            "value" : "Chaque Mac reçoit les %1$@ de fichiers que %2$@ a ajoutés, modifiés ou supprimés ici, comme une mise à jour installée par son lanceur. La version actuellement sur le disque est conservée, donc Revenir à la version précédente y ramène. Les autres Mac téléchargent à nouveau l’app à leur prochain lancement."
           }
         }
       }
@@ -3852,7 +3842,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque Mac reçoit les fichiers que %@ a ajoutés, modifiés ou supprimés ici, comme une mise à jour installée par son lanceur. La version actuellement sur le disque est conservée, donc Revenir en arrière y ramène."
+            "value" : "Chaque Mac reçoit les fichiers que %@ a ajoutés, modifiés ou supprimés ici, comme une mise à jour installée par son lanceur. La version actuellement sur le disque est conservée, donc Revenir à la version précédente y ramène."
           }
         }
       }
@@ -4558,7 +4548,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Garder toute l’app sur ce Mac"
+            "value" : "Garder l’app entière sur ce Mac"
           }
         }
       }
@@ -5214,7 +5204,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déplacement de %@ n’a pas commencé : le disque ne répond pas. Rien n’a été copié."
+            "value" : "Le transfert de %@ n’a pas commencé : le disque ne répond pas. Rien n’a été copié."
           }
         }
       }
@@ -5240,7 +5230,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déplacement de %1$@ s’est arrêté à l’étape 1 sur 4 : l’app n’a pas pu être copiée dans son image. %2$@ est inchangé sur ce Mac."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 1 sur 4 : l’app n’a pas pu être copiée dans son image. %2$@ est inchangée sur ce Mac."
           }
         }
       }
@@ -5256,7 +5246,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déplacement de %1$@ s’est arrêté à l’étape 2 sur 4 : la copie ne correspond pas à l’app. Rien n’a été envoyé. Si %2$@ est ouvert ou en cours de mise à jour, quittez-le, puis réessayez."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 2 sur 4 : la copie ne correspond pas à l’app. Rien n’a été envoyé. Si %2$@ est ouverte ou en cours de mise à jour, quittez-la, puis réessayez."
           }
         }
       }
@@ -5272,7 +5262,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déplacement de %1$@ s’est arrêté à l’étape 2 sur 4 : la copie ne passe pas le contrôle de signature de macOS et risque de ne pas s’ouvrir. Rien n’a été envoyé. %2$@ est inchangé sur ce Mac."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 2 sur 4 : la copie ne passe pas le contrôle de signature de macOS et risque de ne pas s’ouvrir. Rien n’a été envoyé. %2$@ est inchangée sur ce Mac."
           }
         }
       }
@@ -5288,7 +5278,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déplacement de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu. %2$@ est inchangé sur ce Mac."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu. %2$@ est inchangée sur ce Mac."
           }
         }
       }
@@ -5304,7 +5294,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déplacement de %1$@ s’est arrêté à l’étape 4 sur 4 : %2$lld partie(s) de son image sur le disque diffèrent de ce qui a été envoyé. %3$@ est inchangé sur ce Mac. Supprimez la copie sur le disque, puis déplacez-le à nouveau."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 4 sur 4 : %2$lld partie(s) de son image sur le disque diffèrent de ce qui a été envoyé. %3$@ est inchangée sur ce Mac. Supprimez la copie sur le disque, puis transférez-la à nouveau."
           }
         }
       }
@@ -5320,7 +5310,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déplacement de %1$@ s’est arrêté à l’étape 4 sur 4 : son image sur le disque diffère de ce qui a été envoyé. %2$@ est inchangé sur ce Mac. Supprimez la copie sur le disque, puis déplacez-le à nouveau."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 4 sur 4 : son image sur le disque diffère de ce qui a été envoyé. %2$@ est inchangée sur ce Mac. Supprimez la copie sur le disque, puis transférez-la à nouveau."
           }
         }
       }
@@ -7068,7 +7058,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revenir en arrière"
+            "value" : "Revenir à la version précédente"
           }
         }
       }
@@ -7078,7 +7068,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revenir en arrière…"
+            "value" : "Revenir à la version précédente…"
           }
         }
       }
@@ -9082,7 +9072,17 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce qu’elle écrit va dans son image sur %@. Quittez-la une fois la mise à jour terminée. La version actuellement sur le disque est conservée, donc Revenir en arrière y ramène."
+            "value" : "Ce qu’elle écrit va dans son image sur %@. Quittez-la une fois la mise à jour terminée. La version actuellement sur le disque est conservée, donc Revenir à la version précédente y ramène."
+          }
+        }
+      }
+    },
+    "What the apps read stays on this Mac up to this size. Beyond it, the oldest goes first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que lisent les apps reste sur ce Mac jusqu’à cette taille. Au-delà, le plus ancien part en premier."
           }
         }
       }

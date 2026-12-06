@@ -38,7 +38,7 @@ struct SummaryBar: View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       Text(title).font(.caption).foregroundStyle(Palette.inkMuted)
       Text(value).font(.headline)
-      if let detail { Text(detail).font(.caption).foregroundStyle(Palette.inkMuted).lineLimit(1) }
+      if let detail { Text(detail).font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true) }
     }
   }
 }

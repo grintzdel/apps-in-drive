@@ -95,7 +95,7 @@ struct AppDetailView: View {
       .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: Spacing.xs) {
         HStack(spacing: Spacing.s) {
-          Text(original?.name ?? app.displayName).font(.paneTitle)
+          Text(original?.name ?? app.displayName).font(.paneTitle).accessibilityAddTraits(.isHeader)
           Text(app.version).foregroundStyle(Palette.inkMuted)
           if let failed = app.failedCheck {
             StatusBadge(.checkFailed, detail: String(localized: "Checked on \(CheckDate.text(failed))"))
@@ -135,7 +135,7 @@ struct AppDetailView: View {
         Button { drive.launch(app) } label: { Label("Launch", systemImage: "play.fill") }
           .buttonStyle(.borderedProminent)
           .disabled(app.isMounted || activity != nil)
-        Text(launchCaption(app, activity: activity)).font(.caption).foregroundStyle(Palette.inkMuted).monospacedDigit()
+        Text(launchCaption(app, activity: activity)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
       }
     }
   }
@@ -322,7 +322,7 @@ struct AppDetailView: View {
         } else {
           SessionsTable(sessions: shown)
           let summary = SessionHistory.summary(sessions)
-          Text(summaryLine(summary)).font(.caption).foregroundStyle(Palette.inkMuted).monospacedDigit()
+          Text(summaryLine(summary)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
         }
       }
       .padding(Spacing.m)

@@ -360,7 +360,7 @@ struct IdleSheet: View {
             if on { left.remove(app.name) } else { left.insert(app.name) }
           })) {
             HStack(spacing: Spacing.m) {
-              if let image = icon(app) { Image(nsImage: image).resizable().frame(width: 28, height: 28) }
+              if let image = icon(app) { Image(nsImage: image).resizable().frame(width: 28, height: 28).accessibilityHidden(true) }
               VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(app.displayName).font(.headline)
                 Text("Last used \(Storage.lastUsedText(app.lastUsed, now: .now))").font(.callout).foregroundStyle(Palette.inkMuted)

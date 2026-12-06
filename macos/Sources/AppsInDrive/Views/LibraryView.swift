@@ -174,18 +174,24 @@ struct LibraryView: View {
     let label = HStack(spacing: Spacing.xs) {
       Text(value.title)
       Text("\(count)").monospacedDigit()
-        .foregroundStyle(value == .attention && count > 0 && filter != value ? Palette.warning : Palette.inkMuted)
+        .foregroundStyle(
+          filter == value
+            ? AnyShapeStyle(HierarchicalShapeStyle.primary)
+            : AnyShapeStyle(value == .attention && count > 0 ? Palette.warning : Palette.inkMuted))
         .fontWeight(value == .attention && count > 0 ? .semibold : .regular)
     }
+    let key = KeyEquivalent(Character("\((LibraryFilter.allCases.firstIndex(of: value) ?? 0) + 1)"))
     if filter == value {
       Button { filter = value } label: { label }
         .buttonStyle(.borderedProminent)
         .controlSize(.small)
+        .keyboardShortcut(key, modifiers: [.command, .option])
         .accessibilityAddTraits(.isSelected)
     } else {
       Button { filter = value } label: { label }
         .buttonStyle(.bordered)
         .controlSize(.small)
+        .keyboardShortcut(key, modifiers: [.command, .option])
     }
   }
 

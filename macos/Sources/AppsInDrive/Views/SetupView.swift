@@ -128,7 +128,7 @@ struct SetupView: View {
 
   private func heading(_ title: String, _ lead: String) -> some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(title).font(.title2.weight(.bold))
+      Text(title).font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
       Text(lead).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
     }
     .padding(.bottom, Spacing.xs)
@@ -479,7 +479,7 @@ struct SetupView: View {
         .font(.caption).foregroundStyle(Palette.inkMuted).textSelection(.enabled)
     }
     if let installError, check == .rclone {
-      Text(installError).font(.caption).foregroundStyle(Palette.error).textSelection(.enabled)
+      Text(installError).font(.callout).foregroundStyle(Palette.error).textSelection(.enabled)
     }
     if !report.detail.isEmpty {
       DisclosureGroup("Details") {
@@ -856,7 +856,7 @@ private extension View {
     VStack(alignment: .trailing, spacing: 3) {
       self
       if let error {
-        Label(error, systemImage: "xmark.octagon.fill").font(.caption).foregroundStyle(Palette.error)
+        Label(error, systemImage: "xmark.octagon.fill").font(.callout).foregroundStyle(Palette.error)
           .labelStyle(.titleAndIcon)
       } else if let caption {
         Text(caption).font(.caption).foregroundStyle(Palette.inkMuted)
