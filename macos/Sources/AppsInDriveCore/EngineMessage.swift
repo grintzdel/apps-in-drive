@@ -120,7 +120,8 @@ public enum EngineMessage {
 }
 
 public enum ProblemAction: Hashable, Sendable {
-  case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand, removeAndMove
+  case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand, removeAndMove, chooseLauncher
+  case showInFinder
 
   public static let installCommand = "brew install rclone"
 
@@ -133,11 +134,25 @@ public enum ProblemAction: Hashable, Sendable {
     case .refreshList: String(localized: "Refresh the list")
     case .copyInstallCommand: String(localized: "Copy the install command")
     case .removeAndMove: String(localized: "Remove and move")
+    case .chooseLauncher: String(localized: "Choose…")
+    case .showInFinder: String(localized: "Show in Finder")
     }
   }
 }
 
+public enum ProblemTone: Sendable {
+  case failure, attention
+}
+
+public enum AppProblem {
+  public static let launcherNotSet = "move.launcher-not-set"
+  public static let trashFailed = "uninstall.trash-failed"
+  public static let linkFailed = "uninstall.link-failed"
+}
+
 extension EngineMessage {
+  private static let leftoverCodes: Set = ["move.leftover", "move.copy-failed", "move.copy-different", "move.copy-signature"]
+
   public static func actions(for code: String?) -> [ProblemAction] {
     switch code {
     case "drive.unreachable": [.tryAgain, .driveSettings]
@@ -147,10 +162,26 @@ extension EngineMessage {
     case "lock.held", "lock.lost": [.tryAgain]
     case "launch.gone", "move.source-gone", "move.not-listed-yet": [.refreshList]
     case "setup.rclone-missing": [.copyInstallCommand, .tryAgain]
-    case "move.leftover": [.removeAndMove]
-    case nil, "drive.busy", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", EngineError.unexpected:
+    case let code? where leftoverCodes.contains(code): [.removeAndMove]
+    case AppProblem.launcherNotSet: [.chooseLauncher]
+    case AppProblem.trashFailed, AppProblem.linkFailed: [.tryAgain, .showInFinder]
+    case nil, "drive.busy", "drive.lock-lost", "drive.stopping", "move.drive-unreachable", "eject.still-used",
+      EngineError.unexpected:
       [.tryAgain]
     default: []
+    }
+  }
+
+  public static func retryRemovesLeftover(_ code: String?) -> Bool {
+    code.map(leftoverCodes.contains) ?? false
+  }
+
+  public static func tone(for code: String?) -> ProblemTone {
+    switch code {
+    case "drive.busy", "drive.stopping", "move.leftover", "move.not-listed-yet", "check.no-checksums", "eject.still-used",
+      "legacy.migrate-blocked", AppProblem.launcherNotSet, AppProblem.linkFailed:
+      .attention
+    default: .failure
     }
   }
 }

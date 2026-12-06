@@ -10,6 +10,13 @@ struct Problem {
   var app: String?
   var details: String?
   var retry: (@MainActor () async -> Void)?
+  var reveal: URL?
+}
+
+struct Notice {
+  let text: String
+  var checked = false
+  var uninstall: String?
 }
 
 enum Activity: Equatable {
@@ -68,7 +75,7 @@ final class DriveStore {
   var showsAppRequest: String?
   private(set) var hasLoaded = false
   private var list = DriveListTracker()
-  var notice: String?
+  var shownNotice: Notice?
   var problem: Problem?
   private(set) var rowProblems: [String: Problem] = [:]
   private var writeKinds: [String: RunningWrite.Kind] = [:] { didSet { updateSleepGuard() } }
@@ -79,6 +86,11 @@ final class DriveStore {
   var error: String? {
     get { problem?.text }
     set { problem = newValue.map { Problem(text: $0) } }
+  }
+
+  var notice: String? {
+    get { shownNotice?.text }
+    set { shownNotice = newValue.map { Notice(text: $0) } }
   }
 
   let home: URL
@@ -350,8 +362,9 @@ final class DriveStore {
       ? String(localized: "Checking \(app.displayName) on the drive…")
       : String(localized: "Full check of \(app.displayName) (reads the whole app)…")
     perform(app, label: label, done: String(localized: "\(app.displayName) is checked"), failed: String(localized: "Checking \(app.displayName) stopped"),
-      arguments) { last in
-      self.notice = last.map { "\(app.displayName): \($0)." } ?? String(localized: "\(app.displayName): image checked.")
+      arguments) { _ in
+      self.shownNotice = Notice(
+        text: AppMessage.checked(app: app.displayName, full: !(app.hasFingerprint && !deep)), checked: true)
     }
   }
 
@@ -363,7 +376,7 @@ final class DriveStore {
 
   func eject(_ app: DriveApp) {
     perform(app, label: String(localized: "Unmounting \(app.displayName)…"), done: String(localized: "\(app.displayName) is ejected"),
-      failed: String(localized: "Ejecting \(app.displayName) stopped"), ["eject", app.name, "--force"])
+      failed: String(localized: "Ejecting \(app.displayName) stopped"), ["eject", app.name])
   }
 
   func evict(_ app: DriveApp) {
@@ -450,9 +463,8 @@ final class DriveStore {
   func keepChanges(_ app: DriveApp) {
     perform(app, label: String(localized: "Putting the changes \(app.displayName) made on this Mac on the drive…"),
       done: String(localized: "The changes of \(app.displayName) are on the drive"),
-      failed: String(localized: "Putting the changes of \(app.displayName) on the drive stopped"), ["keep-changes", app.name]) { last in
-      self.notice = last.map { "\(app.displayName): \($0)." }
-        ?? String(localized: "\(app.displayName): its changes are on the drive.")
+      failed: String(localized: "Putting the changes of \(app.displayName) on the drive stopped"), ["keep-changes", app.name]) { _ in
+      self.notice = AppMessage.changesKept(app: app.displayName)
     }
   }
 
@@ -547,6 +559,7 @@ final class DriveStore {
     }
     Task {
       defer { watcher.cancel() }
+      var moved = false
       do {
         let drivePrefix = target == DriveInfo.mainID ? [] : ["--drive", target]
         let options = removingLeftover ? ["--remove-leftover"] : []
@@ -555,26 +568,44 @@ final class DriveStore {
           progress.read(line)
           activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
         }
-        if let launcher { _ = try await engine.output(["set", name, "launch", launcher.path]) }
-        let place = hasSeveralDrives ? drives.first { $0.id == target }?.displayName ?? target : String(localized: "the drive")
-        notice = String(localized: "\(app.name) is on \(place) and its image has been checked. You can uninstall it from the Mac in \"On this Mac\".")
-        finish(key, app: app.name, appID: name, title: String(localized: "\(app.name) is on \(place)"),
-          text: String(localized: "Its image is checked. You can uninstall it from this Mac."), outcome: .done)
+        moved = true
       } catch {
         let engineError = error as? EngineError
         rowProblems[Self.rowID(installed: app.url)] = Problem(
           text: engineError?.code != nil
             ? describe(error, app: app.name) : String(localized: "Moving \(app.name): \(error.localizedDescription)"),
           code: engineError?.code, details: engineError?.details,
-          retry: engineError?.code == "move.leftover"
+          retry: EngineMessage.retryRemovesLeftover(engineError?.code)
             ? { self.move(app, sizeBytes: sizeBytes, name: name, launcher: launcher, to: target, removingLeftover: true) }
             : nil)
         finish(key, app: app.name, title: String(localized: "Moving \(app.name) stopped"),
           text: String(localized: "Stopped at step \(progress.step.number) of \(MoveProgress.Step.allCases.count). \(app.name) is unchanged on this Mac."),
           outcome: .failed, details: details(error) ?? error.localizedDescription)
       }
+      if moved {
+        let place = hasSeveralDrives ? drives.first { $0.id == target }?.displayName ?? target : String(localized: "the drive")
+        shownNotice = Notice(
+          text: AppMessage.moved(app: app.name, place: place, sizeBytes: sizeBytes), checked: true, uninstall: name)
+        finish(key, app: app.name, appID: name, title: String(localized: "\(app.name) is on \(place)"),
+          text: String(localized: "Its image is checked. You can uninstall it from this Mac."), outcome: .done)
+        if let launcher { await setLauncherAfterMove(launcher, app: app.name, name: name) }
+      }
       activities[key] = nil
       await refresh()
+    }
+  }
+
+  private func setLauncherAfterMove(_ launcher: URL, app: String, name: String) async {
+    do {
+      _ = try await engine.output(["set", name, "launch", launcher.path])
+    } catch {
+      let text = AppMessage.launcherNotSet(
+        app: app, launcher: launcher.deletingPathExtension().lastPathComponent,
+        found: FileManager.default.fileExists(atPath: launcher.path))
+      rowProblems[Self.rowID(drive: name)] = Problem(
+        text: text, code: AppProblem.launcherNotSet, app: name, details: details(error) ?? error.localizedDescription)
+      finish("launcher:\(name)", app: app, appID: name, title: String(localized: "Setting the launcher of \(app) stopped"),
+        text: text, outcome: .failed, details: details(error) ?? error.localizedDescription)
     }
   }
 
@@ -654,26 +685,38 @@ final class DriveStore {
     await refresh()
   }
 
-  func uninstall(_ app: InstalledApp, copy: DriveApp, sizeBytes: Int64?, keepLink: Bool) async -> Bool {
+  func uninstall(
+    _ app: InstalledApp, copy: DriveApp, sizeBytes: Int64?, keepLink: Bool,
+    then uninstalled: @escaping @MainActor () async -> Void
+  ) async {
     do {
       try FileManager.default.trashItem(at: app.url, resultingItemURL: nil)
     } catch {
-      self.error = String(localized: "\(app.name) could not be moved to the Trash: \(error.localizedDescription)")
-      return false
-    }
-    if keepLink {
-      do {
-        _ = try await engine.output(["link", copy.name, app.url.path])
-      } catch {
-        self.error = String(localized: "\(app.name) is in the Trash, but the link could not be created: \(error.localizedDescription)")
-      }
+      problem = Problem(
+        text: AppMessage.trashFailed(app: app.name), code: AppProblem.trashFailed, details: error.localizedDescription,
+        retry: { await self.uninstall(app, copy: copy, sizeBytes: sizeBytes, keepLink: keepLink, then: uninstalled) },
+        reveal: app.url)
+      return
     }
     notice = sizeBytes.map {
       String(
         localized:
           "\(app.name) is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash to get back \(Bytes.text($0)).")
     } ?? String(localized: "\(app.name) is uninstalled from the Mac and can still be launched from Apps in Drive. Empty the Trash.")
-    return true
+    if keepLink { await link(app, to: copy) }
+    await uninstalled()
+  }
+
+  private func link(_ app: InstalledApp, to copy: DriveApp) async {
+    do {
+      _ = try await engine.output(["link", copy.name, app.url.path])
+    } catch {
+      let folder = app.url.deletingLastPathComponent()
+      problem = Problem(
+        text: AppMessage.linkFailed(app: app.name, folder: folder.lastPathComponent), code: AppProblem.linkFailed,
+        details: details(error) ?? error.localizedDescription, retry: { await self.link(app, to: copy) },
+        reveal: FileManager.default.fileExists(atPath: app.url.path) ? app.url : folder)
+    }
   }
 
   private static func readable(_ line: String) -> String {

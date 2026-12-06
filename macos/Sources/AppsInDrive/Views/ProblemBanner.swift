@@ -12,7 +12,9 @@ import SwiftUI
     EngineMessage.actions(for: problem.code).filter { action in
       switch action {
       case .tryAgain, .removeAndMove: problem.retry != nil
-      case .checkImage, .fullCheck: problem.app.flatMap { name in drive.apps.first { $0.name == name } } != nil
+      case .checkImage, .fullCheck, .chooseLauncher:
+        problem.app.flatMap { name in drive.apps.first { $0.name == name } } != nil
+      case .showInFinder: problem.reveal != nil
       default: true
       }
     }
@@ -24,11 +26,19 @@ import SwiftUI
       if let retry = problem.retry { Task { await retry() } }
     case .driveSettings:
       nav.show(.settings)
-    case .checkImage, .fullCheck:
+    case .checkImage, .fullCheck, .chooseLauncher:
       let appActions = AppActions(drive: drive, macApps: macApps, nav: nav)
       if let item = appActions.items.first(where: { $0.drive?.name == problem.app }) {
-        appActions.perform(action == .checkImage ? .check : .fullCheck, on: item)
+        let appAction: AppAction =
+          switch action {
+          case .checkImage: .check
+          case .fullCheck: .fullCheck
+          default: .chooseLauncher
+          }
+        appActions.perform(appAction, on: item)
       }
+    case .showInFinder:
+      if let url = problem.reveal { NSWorkspace.shared.activateFileViewerSelecting([url]) }
     case .refreshList:
       Task {
         async let driveRead: Void = drive.refresh()
@@ -48,7 +58,8 @@ struct ProblemBanner: View {
   let onClose: () -> Void
 
   var body: some View {
-    Banner(.failed, message: problem.text, details: problem.details, onClose: onClose) {
+    let kind: BannerKind = EngineMessage.tone(for: problem.code) == .attention ? .attention : .failed
+    Banner(kind, message: problem.text, details: problem.details, onClose: onClose) {
       ForEach(actions.actions(for: problem), id: \.self) { action in
         Button(action.title) {
           onClose()

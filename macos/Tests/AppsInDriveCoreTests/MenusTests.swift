@@ -68,6 +68,20 @@ func installedApp(_ name: String) -> InstalledApp {
     #expect(item(sections, .check)?.isEnabled == false)
   }
 
+  @Test func anAppOpenFromItsImageCannotBeEjected() {
+    let app = LibraryApp(name: "GoLand", installed: nil, drive: menuApp("GoLand", mounted: true), place: .drive)
+    let sections = AppMenu.sections(for: app, isBusy: false, moveBlocker: nil, runsFromImage: true)
+    #expect(item(sections, .eject)?.title == "Eject (GoLand Is Open)")
+    #expect(item(sections, .eject)?.isEnabled == false)
+  }
+
+  @Test func onlyAnAppRunningInsideTheMountPointRunsFromTheImage() {
+    let mount = "/Users/me/Library/Application Support/apps-in-drive/mnt/goland"
+    #expect(AppMenu.runsFromImage(bundlePaths: ["\(mount)/GoLand.app"], mountPoint: mount))
+    #expect(!AppMenu.runsFromImage(bundlePaths: ["/Applications/GoLand.app"], mountPoint: mount))
+    #expect(!AppMenu.runsFromImage(bundlePaths: ["\(mount)-2/GoLand.app"], mountPoint: mount))
+  }
+
   @Test func aBusyAppKeepsOnlyShowInfo() {
     let app = LibraryApp(name: "GoLand", installed: nil, drive: menuApp("GoLand"), place: .drive)
     let enabled = AppMenu.sections(for: app, isBusy: true, moveBlocker: nil).joined().filter(\.isEnabled).map(\.action)
@@ -200,10 +214,35 @@ func installedApp(_ name: String) -> InstalledApp {
       appName: "Xcode", title: "Moving Xcode stopped", text: "", outcome: .failed, endedAt: now, seconds: 60)
     let menu = make([menuApp("GoLand", failedCheck: "2026-12-02"), menuApp("Steam")], failure: failure)
     #expect(menu.attention.map(\.title) == ["Moving Xcode stopped", "Check of GoLand failed"])
-    #expect(menu.attention.map(\.appName) == [nil, "goland"])
+    #expect(menu.attention.map(\.rowID) == [nil, "drive:goland"])
+    #expect(menu.attention.map(\.driveName) == [nil, "goland"])
     #expect(menu.icon == .attention)
     #expect(make([menuApp("GoLand")], unreachable: true).icon == .attention)
     #expect(make([menuApp("GoLand")]).icon == .idle)
+  }
+
+  @Test func aFailedTaskOfAnAppOpensItsRow() {
+    let failure = FinishedTask(
+      appName: "GoLand", appID: "goland", title: "Checking GoLand stopped", text: "", outcome: .failed, endedAt: now,
+      seconds: 60)
+    #expect(make([menuApp("GoLand")], failure: failure).attention.map(\.rowID) == ["drive:goland"])
+  }
+
+  @Test func listsTheProblemsShownInRowsOnce() {
+    let failure = FinishedTask(
+      appName: "GoLand", appID: "goland", title: "Checking GoLand stopped", text: "", outcome: .failed, endedAt: now,
+      seconds: 60)
+    let menu = MenuBarMenu.make(
+      apps: [menuApp("GoLand"), menuApp("League of Legends")], tasks: [], unseenFailure: failure, hasNoDrive: false,
+      isUnreachable: false,
+      problemRows: ["drive:goland", "mac:/Applications/Xcode.app", "drive:league-of-legends"])
+    #expect(
+      menu.attention.map(\.title) == [
+        "Checking GoLand stopped", "League of Legends needs attention", "Xcode needs attention",
+      ])
+    #expect(menu.attention.map(\.rowID) == ["drive:goland", "drive:league-of-legends", "mac:/Applications/Xcode.app"])
+    #expect(menu.attention.map(\.driveName) == ["goland", "league-of-legends", nil])
+    #expect(menu.icon == .attention)
   }
 
   @Test func showsThePercentOfTheLongestTask() {

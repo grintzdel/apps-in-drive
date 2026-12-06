@@ -10,11 +10,13 @@ enum Pane: Hashable {
 enum AppConfirmation: Identifiable {
   case rollback(DriveApp)
   case keepChanges(DriveApp)
+  case update(DriveApp)
 
   var id: String {
     switch self {
     case .rollback(let app): "rollback:\(app.name)"
     case .keepChanges(let app): "keep:\(app.name)"
+    case .update(let app): "update:\(app.name)"
     }
   }
 }
@@ -76,7 +78,16 @@ struct AppActions {
   func sections(for item: LibraryApp?) -> [[AppMenuItem]] {
     AppMenu.sections(
       for: item, isBusy: (item?.isBusy(drive.busyNames) ?? false) || item?.drive.map(drive.isUnreachable) == true,
-      moveBlocker: item?.installed.flatMap(moveBlocker), otherDrive: item?.drive.map(drive.otherDrive) ?? .none)
+      moveBlocker: item?.installed.flatMap(moveBlocker), otherDrive: item?.drive.map(drive.otherDrive) ?? .none,
+      runsFromImage: item?.drive.map(runsFromImage) ?? false)
+  }
+
+  private func runsFromImage(_ app: DriveApp) -> Bool {
+    guard app.isMounted else { return false }
+    let mountPoint = drive.home.appendingPathComponent("mnt/\(app.name)").resolvingSymlinksInPath().path
+    return AppMenu.runsFromImage(
+      bundlePaths: NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.resolvingSymlinksInPath().path },
+      mountPoint: mountPoint)
   }
 
   func moveBlocker(_ app: InstalledApp) -> String? {
@@ -102,7 +113,7 @@ struct AppActions {
       nav.detail = app.name
     case (.check, let app?): drive.verify(app, installedCopy: installed?.url)
     case (.fullCheck, let app?): drive.verify(app, installedCopy: installed?.url, deep: true)
-    case (.update, let app?): drive.update(app)
+    case (.update, let app?): nav.confirming = .update(app)
     case (.keepChanges, let app?): nav.confirming = .keepChanges(app)
     case (.rollback, let app?): nav.confirming = .rollback(app)
     case (.eject, let app?): drive.eject(app)
