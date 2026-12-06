@@ -283,7 +283,7 @@ struct LibraryView: View {
 
   @ViewBuilder private func emptyState(_ isEmpty: Bool, total: Int) -> some View {
     if isEmpty {
-      if !drive.hasLoaded && total == 0 {
+      if filter.waitsForTheDrive(hasLoaded: drive.hasLoaded, total: total) {
         ProgressView("Reading the drive…")
       } else if !query.trimmingCharacters(in: .whitespaces).isEmpty {
         ContentUnavailableView {
