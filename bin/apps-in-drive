@@ -101,6 +101,7 @@ LAUNCH_QUIET="${APPS_IN_DRIVE_LAUNCH_QUIET:-10}"
 LAUNCH_MAX="${APPS_IN_DRIVE_LAUNCH_MAX:-120}"
 OFFLINE_WAIT="${APPS_IN_DRIVE_OFFLINE_WAIT:-3600}"
 RETRY_EVERY="${APPS_IN_DRIVE_RETRY_EVERY:-10}"
+BUSY_WAIT="${APPS_IN_DRIVE_BUSY_WAIT:-120}"
 
 die() {
   printf 'apps-in-drive: %s\n' "$*" >&2
@@ -744,11 +745,19 @@ drive_lock() {
       if [ "$(cat "$lock/pid" 2>/dev/null || true)" = "$owner" ]; then rm -rf "$lock"; fi
       continue
     fi
-    [ "$tries" -lt 600 ] || fail drive.busy "another apps-in-drive command is busy with the drive: try again in a moment"
+    [ "$tries" -lt $((BUSY_WAIT * 5)) ] || drive_busy "$lock"
     sleep 0.2
     tries=$((tries + 1))
   done
   printf '%s\n' "$$" >"$lock/pid" 2>/dev/null || fail drive.lock-lost "the drive lock was taken by another command: try again"
+  printf '%s\n' "$DRIVE_TASK" >"$lock/task" 2>/dev/null || true
+}
+
+drive_busy() {
+  local task="" name=""
+  { read -r task name <"$1/task"; } 2>/dev/null || true
+  [ -n "$task" ] || fail drive.busy "another apps-in-drive command is busy with the drive: try again in a moment"
+  fail drive.busy task="$task" name="$name" "another apps-in-drive command ($task${name:+ $name}) is busy with the drive: try again in a moment"
 }
 
 drive_unlock() {
@@ -1616,12 +1625,12 @@ cmd_unlock() {
     return 0
   fi
   if lock_mine "$lock"; then
-    ! writable_here "$name" || die "\"$name\" is mounted for writing on this Mac: eject it to release the lock"
+    ! writable_here "$name" || fail app.in-use name="$name" "\"$name\" is mounted for writing on this Mac: eject it to release the lock"
     stop_lock_keeper "$name"
   elif ! lock_stale "$lock"; then
-    die "the write lock of \"$name\" is held by another Mac, $(lock_holder "$lock"): eject it there; if that Mac is off or crashed, the lock can be removed $((LOCK_STALE / 60)) min after its last refresh"
+    fail lock.held name="$name" host="$(lock_field "$lock" host)" "the write lock of \"$name\" is held by another Mac, $(lock_holder "$lock"): eject it there; if that Mac is off or crashed, the lock can be removed $((LOCK_STALE / 60)) min after its last refresh"
   fi
-  lock_delete "$name" || die "could not remove the write lock of \"$name\" from the drive"
+  lock_delete "$name" || fail drive.unreachable "could not remove the write lock of \"$name\" from the drive"
   rm -f "$(lock_record "$name")"
   info "Write lock of \"$name\" removed (it was held by $(lock_holder "$lock"))"
 }
@@ -2239,7 +2248,8 @@ installed_copy() {
 
 compare_with_installed() {
   local name=$1 image_app=$2 original=$3 ours theirs errors differ ours_rc=0 theirs_rc=0
-  [ -f "$original/Contents/Info.plist" ] || { COMPARE_PROBLEM="$original is not an app"; return 1; }
+  COMPARE_CODE=""
+  [ -f "$original/Contents/Info.plist" ] || { COMPARE_PROBLEM="$original is not an app"; COMPARE_CODE=not-an-app; return 1; }
   info "Comparing every file with the installed copy at ${original}…"
   ours="$APPS_IN_DRIVE_HOME/state/$name.files.image"
   theirs="$APPS_IN_DRIVE_HOME/state/$name.files.installed"
@@ -2250,6 +2260,7 @@ compare_with_installed() {
   wait "$ours_pid" || ours_rc=$?
   if [ "$ours_rc" != 0 ] || [ "$theirs_rc" != 0 ] || [ -s "$errors" ]; then
     COMPARE_PROBLEM="some files could not be read ($(head -n 1 "$errors"))"
+    COMPARE_CODE=copy-unreadable
     rm -f "$ours" "$theirs" "$errors"
     return 1
   fi
@@ -2257,6 +2268,8 @@ compare_with_installed() {
   COMPARED_FILES=$(grep -c '^file ' "$ours" || true)
   rm -f "$ours" "$theirs" "$errors"
   [ "$differ" = 0 ] && return 0
+  COMPARE_CODE=copy-differs
+  COMPARE_DIFF=$differ
   COMPARE_PROBLEM="$differ difference(s) between the image and the installed copy at $original (was the app updated since it was moved?)"
   return 1
 }
@@ -2264,7 +2277,7 @@ compare_with_installed() {
 verify_signature() {
   local name=$1 against=${2:-} mnt="$APPS_IN_DRIVE_HOME/staging/$1.verify" app
   ! is_mounted "$(mount_point "$name")" || fail app.in-use name="$name" "\"$name\" is mounted: eject it first"
-  [ -z "$against" ] || [ -d "$against" ] || die "$against not found"
+  [ -z "$against" ] || [ -d "$against" ] || fail check.copy-missing name="$name" "$against not found"
   lock_check "$name"
   follow_image_version "$name" || needs_stop "$name" check "$FOLLOW_REFUSAL"
   app=$(conf_get "$name" app)
@@ -2273,33 +2286,43 @@ verify_signature() {
   hdi attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mnt" "$(image_dir "$name")" >/dev/null
   trap 'hdiutil detach -quiet -force "$mnt" 2>/dev/null; exit 130' INT TERM
   info "Checking the signature of ${app}…"
-  local problem="" outcome="Valid signature"
+  local problem="" outcome="Valid signature" signature="" code=""
   if ! codesign -d "$mnt/$app" 2>/dev/null; then
     problem="$app is not signed"
+    signature=unsigned
   elif ! codesign --verify --deep --strict "$mnt/$app" 2>/dev/null; then
     problem="the signature of $app on the drive is not valid (some apps modify themselves)"
+    signature=invalid
   fi
   if [ -n "$problem" ]; then
     [ -n "$against" ] || against=$(installed_copy "$name") || against=""
     if [ -z "$against" ]; then
+      code=no-installed-copy
       problem="$problem, and no installed copy to compare it with: apps-in-drive verify $name --deep --against <installed App.app>"
     elif compare_with_installed "$name" "$mnt/$app" "$against"; then
       outcome="${problem%% (*}, but its $COMPARED_FILES files match the installed copy"
       problem=""
     else
+      code=$COMPARE_CODE
       problem="$problem, and $COMPARE_PROBLEM"
     fi
   fi
   hdi detach -quiet "$mnt" || hdi detach -quiet -force "$mnt" || true
   trap '' INT TERM
   rmdir "$mnt" 2>/dev/null || true
-  [ -z "$problem" ] || die "$problem"
+  case $code in
+    '') [ -z "$problem" ] || die "$problem" ;;
+    no-installed-copy) fail check.no-installed-copy name="$name" signature="$signature" "$problem" ;;
+    copy-differs) fail check.copy-differs name="$name" diff="$COMPARE_DIFF" "$problem" ;;
+    not-an-app) fail check.not-an-app "$problem" ;;
+    *) fail "check.$code" name="$name" "$problem" ;;
+  esac
   # The app stops a check with SIGTERM: once the checksums are being written, it has to end with the lock released.
   lock_begin "$name"
   write_sums "$name"
   lock_end "$name"
   trap - INT TERM
-  check_image "$name" || die "the recorded checksums do not match the image"
+  check_image "$name" || fail check.failed name="$name" bad="$CHECK_BAD" "the recorded checksums do not match the image"
   info "$outcome: image checksums recorded on the drive"
 }
 
@@ -3173,12 +3196,15 @@ main() {
   DRIVE_CHOSEN=$drive
   cmd=${1:-help}
   [ $# -gt 0 ] && shift
-  if [ -z "$drive" ]; then
-    case $cmd in
-      mount | eject | run | evict | link | prefetch | status | stats | set | verify | unlock | rollback | keep-changes | move | remove)
-        if valid_drive_id "${1:-}"; then drive=$(drive_of "$1"); fi ;;
-    esac
-  fi
+  DRIVE_TASK=$cmd
+  case $cmd in
+    mount | eject | run | evict | link | prefetch | status | stats | set | verify | unlock | rollback | keep-changes | move | remove)
+      if valid_drive_id "${1:-}"; then
+        DRIVE_TASK="$cmd $1"
+        [ -n "$drive" ] || drive=$(drive_of "$1")
+      fi
+      ;;
+  esac
   drive=${drive:-main}
   valid_drive_id "$drive" || die "a drive name is lowercase letters, digits and dashes"
   CANDIDATE_CONF=""
@@ -3195,7 +3221,7 @@ main() {
   case $cmd in
     mount | run | evict | prefetch | set | verify | rollback | keep-changes | remove)
       if valid_drive_id "${1:-}" && move_under_way "$1"; then
-        die "\"$1\" is being moved to the drive \"$(journal_get "$1" to)\": try again once the move is done"
+        fail move.under-way name="$1" to="$(journal_get "$1" to)" "\"$1\" is being moved to the drive \"$(journal_get "$1" to)\": try again once the move is done"
       fi
       ;;
   esac

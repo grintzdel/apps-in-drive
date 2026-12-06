@@ -493,7 +493,7 @@ struct AppDetailView: View {
     case .rollback: String(localized: "Roll \(app.displayName) back to its previous version?")
     case .remove: String(localized: "Remove \(app.displayName) from the drive?")
     case .fullCheck: String(localized: "Check the whole image of \(app.displayName)?")
-    case .unlock: String(localized: "Remove the write lock of \(app.writeLock?.holder ?? String(localized: "the other Mac"))?")
+    case .unlock: UnlockConfirmation.title(holder: app.writeLock?.holder)
     }
   }
 
@@ -526,16 +526,7 @@ struct AppDetailView: View {
     case .fullCheck:
       return String(localized: "There are no checksums for \(app.displayName) yet, so the check reads the whole image from \(driveLabel), \(Bytes.text(kb: app.driveKB)). It records checksums, so later checks are quick.")
     case .unlock:
-      guard let holder = app.writeLock?.holder else {
-        return String(
-          localized:
-            "Do this only if that Mac is off or crashed. If it is still updating \(app.displayName), the image on the drive can be damaged, on every Mac."
-        )
-      }
-      return String(
-        localized:
-          "Do this only if \(holder) is off or crashed. If it is still updating \(app.displayName), the image on the drive can be damaged, on every Mac."
-      )
+      return UnlockConfirmation.message(app: app.displayName, holder: app.writeLock?.holder)
     }
   }
 

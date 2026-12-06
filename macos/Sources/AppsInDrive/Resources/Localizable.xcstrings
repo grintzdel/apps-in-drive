@@ -549,6 +549,16 @@
         }
       }
     },
+    "%@ is being moved to another drive. Try again once the move is done." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est en cours de déplacement vers un autre disque. Réessayez une fois le déplacement terminé."
+          }
+        }
+      }
+    },
     "%@ is checked" : {
       "localizations" : {
         "fr" : {
@@ -875,18 +885,18 @@
         }
       }
     },
-    "%@ is still locked by %@, which stopped refreshing the lock a while ago. If that Mac is off or crashed, the lock can be removed from the command line: apps-in-drive unlock." : {
+    "%@ is still locked by %@, which stopped refreshing the lock a while ago. If that Mac is off or crashed, remove its lock." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ is still locked by %2$@, which stopped refreshing the lock a while ago. If that Mac is off or crashed, the lock can be removed from the command line: apps-in-drive unlock."
+            "value" : "%1$@ is still locked by %2$@, which stopped refreshing the lock a while ago. If that Mac is off or crashed, remove its lock."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ est encore verrouillée par %2$@, qui ne renouvelle plus le verrou depuis un moment. Si ce Mac est éteint ou a planté, le verrou peut être retiré en ligne de commande : apps-in-drive unlock."
+            "value" : "%1$@ est encore verrouillé par %2$@, qui ne renouvelle plus son verrou depuis un moment. Si ce Mac est éteint ou a planté, retirez son verrou."
           }
         }
       }
@@ -1187,6 +1197,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ sur le disque sont supprimés, ainsi que ce que ce Mac en garde."
+          }
+        }
+      }
+    },
+    "%@ on the drive is not signed, and no installed copy was found to compare it with. Choose an installed copy to compare every file." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas signé sur le disque, et aucune copie installée n’a été trouvée pour le comparer. Choisissez une copie installée pour comparer chaque fichier."
           }
         }
       }
@@ -3531,6 +3551,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisissez la première app à transférer"
+          }
+        }
+      }
+    },
+    "Choose the installed copy of %@ to compare with its image" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez la copie installée de %@ à comparer avec son image"
+          }
+        }
+      }
+    },
+    "Choose the installed copy…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir la copie installée…"
           }
         }
       }
@@ -8315,6 +8355,16 @@
         }
       }
     },
+    "Some files of the installed copy of %@ could not be read, so it could not be compared. Choose another copy, or try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains fichiers de la copie installée de %@ n’ont pas pu être lus, la comparaison n’a donc pas pu se faire. Choisissez une autre copie, ou réessayez."
+          }
+        }
+      }
+    },
     "Something else" : {
       "localizations" : {
         "fr" : {
@@ -9233,6 +9283,86 @@
         }
       }
     },
+    "The drive is busy checking %@. Try again once the check ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque est occupé à vérifier %@. Réessayez quand la vérification sera terminée."
+          }
+        }
+      }
+    },
+    "The drive is busy ejecting %@. Try again in a moment." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque est occupé à éjecter %@. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "The drive is busy moving %@ to another drive. Try again once the move ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque est occupé à déplacer %@ vers un autre disque. Réessayez quand le déplacement sera terminé."
+          }
+        }
+      }
+    },
+    "The drive is busy moving an app to it. Try again once the move ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque est occupé à recevoir une app. Réessayez quand le déplacement sera terminé."
+          }
+        }
+      }
+    },
+    "The drive is busy opening %@. Try again once it is open." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque est occupé à ouvrir %@. Réessayez une fois l’app ouverte."
+          }
+        }
+      }
+    },
+    "The drive is busy putting the changes of %@ on the drive. Try again once it ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque est occupé à recevoir les modifications de %@. Réessayez quand ce sera terminé."
+          }
+        }
+      }
+    },
+    "The drive is busy removing %@. Try again once it ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque est occupé à supprimer %@. Réessayez quand ce sera terminé."
+          }
+        }
+      }
+    },
+    "The drive is busy rolling %@ back. Try again once it ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque est occupé à rétablir la version précédente de %@. Réessayez quand ce sera terminé."
+          }
+        }
+      }
+    },
     "The drive is busy with another task. Try again once it ends." : {
       "localizations" : {
         "fr" : {
@@ -9283,6 +9413,22 @@
         }
       }
     },
+    "The image of %@ does not match the installed copy. If that copy was updated since the app was moved, choose a copy of the same version, or move %@ to the drive again to replace the image." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The image of %1$@ does not match the installed copy. If that copy was updated since the app was moved, choose a copy of the same version, or move %2$@ to the drive again to replace the image."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’image de %1$@ ne correspond pas à la copie installée. Si cette copie a été mise à jour depuis le déplacement de l’app, choisissez une copie de la même version, ou placez à nouveau %2$@ sur le disque pour remplacer l’image."
+          }
+        }
+      }
+    },
     "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes %@ made on this Mac since are dropped, and the parts kept here leave the cache." : {
       "localizations" : {
         "fr" : {
@@ -9319,6 +9465,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’image sur le disque est vérifiée."
+          }
+        }
+      }
+    },
+    "The installed copy chosen for %@ is no longer there. Choose it again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie installée choisie pour %@ n’est plus là. Choisissez-la à nouveau."
           }
         }
       }
@@ -9469,6 +9625,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les réglages sont enregistrés."
+          }
+        }
+      }
+    },
+    "The signature of %@ on the drive is not valid, which happens with apps that update themselves, and no installed copy was found to compare it with. Choose an installed copy to compare every file." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La signature de %@ sur le disque n’est pas valide, ce qui arrive avec les apps qui se mettent à jour elles-mêmes, et aucune copie installée n’a été trouvée pour la comparer. Choisissez une copie installée pour comparer chaque fichier."
           }
         }
       }

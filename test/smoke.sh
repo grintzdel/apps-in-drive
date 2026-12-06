@@ -714,7 +714,8 @@ check "status names the Mac that writes the app" sh -c '"$0" status hello-world 
 if [ "$BACKEND" = folder ]; then
   check "the porcelain list of another Mac shows who writes the app" test "$(field 14)|$(field 16)" = "$HOST|other"
 fi
-check "a write lock that is still refreshed cannot be broken" fails "$BIN" unlock hello-world
+check "a write lock that is still refreshed cannot be broken" \
+  fails_with "lock.held name=hello-world host=${HOST// /%20}" "$BIN" unlock hello-world
 check "the Mac that writes keeps refreshing its lock" eventually refreshed_since "$(lock_value refreshed)"
 other eject hello-world >/dev/null
 check "ejecting the image releases the write lock" fails test -e "$LOCK"
@@ -722,11 +723,13 @@ sleep 2
 check "no late refresh brings a released lock back" fails test -e "$LOCK"
 "$BIN" mount hello-world --writable --discard-shadow >/dev/null
 check "once the lock is released another Mac can write the image" test "$(field 16)" = mine
+check "unlock refuses the lock of an app this Mac writes" fails_with "app.in-use name=hello-world" "$BIN" unlock hello-world
 "$BIN" eject hello-world >/dev/null
 check "its writable session releases the lock too" fails test -e "$LOCK"
 
 foreign_lock "$LOCK" "$(utc_now)"
-check "a fresh write lock of another Mac cannot be broken" fails "$BIN" unlock hello-world
+check "a fresh write lock of another Mac cannot be broken" \
+  fails_with "lock.held name=hello-world host=Faraway%20Mac" "$BIN" unlock hello-world
 check "an app another Mac writes can still be launched read-only" \
   sh -c 'm=$("$0" mount hello-world 2>"$1") && test -d "$m/Hello World.app"' "$BIN" "$WORK/note.log"
 if [ "$BACKEND" = folder ]; then
@@ -935,6 +938,16 @@ if [ "$BACKEND" = rclone ]; then
   echo 999999 >"$APPS_IN_DRIVE_HOME/state/drive.lock/pid"
   check "a lock left by a command that died does not block the drive" "$BIN" list
   check "no command leaves the drive lock behind" fails test -e "$APPS_IN_DRIVE_HOME/state/drive.lock"
+  sleep 300 &
+  holder=$!
+  mkdir "$APPS_IN_DRIVE_HOME/state/drive.lock"
+  echo "$holder" >"$APPS_IN_DRIVE_HOME/state/drive.lock/pid"
+  printf 'verify hello-world\n' >"$APPS_IN_DRIVE_HOME/state/drive.lock/task"
+  check "a busy drive names the task that holds it" \
+    fails_with "drive.busy task=verify name=hello-world" env APPS_IN_DRIVE_BUSY_WAIT=1 "$BIN" list
+  kill "$holder"
+  wait "$holder" 2>/dev/null || true
+  rm -rf "$APPS_IN_DRIVE_HOME/state/drive.lock"
 fi
 
 BLOB="Hello World.app/Contents/Resources/blob.bin"
@@ -1418,6 +1431,8 @@ check "the self-modified test app has an invalid signature" fails codesign --ver
 rm "$(stored_dir fourth)/image.md5"
 export APPS_IN_DRIVE_APP_FOLDERS="$WORK/no-apps"
 check "a deep verify of an app with an invalid signature fails without an installed copy" fails "$BIN" verify fourth --deep
+check "a deep verify without an installed copy has its code" \
+  fails_with "check.no-installed-copy name=fourth signature=invalid" "$BIN" verify fourth --deep
 check "the failure points to the file-by-file check" \
   sh -c '"$0" verify fourth --deep 2>&1 | grep -qF -- "--against"' "$BIN"
 check "a deep verify falls back to comparing files with the installed copy" \
@@ -1436,6 +1451,8 @@ check "a deep verify with spaces and an empty folder in the copy reports the fol
 variant
 printf 'changed since' >>"$VARIANT/Contents/Resources/blob.bin"
 check "the file-by-file check catches a file whose content differs" differs
+check "a copy that differs has its code and how many lines differ" \
+  fails_with "check.copy-differs name=fourth diff=2" "$BIN" verify fourth --deep --against "$VARIANT"
 variant
 rm "$VARIANT/Contents/Resources/lib/v1/data"
 check "the file-by-file check catches a file missing from the installed copy" differs
@@ -1448,11 +1465,16 @@ check "the file-by-file check catches a lost executable bit" differs
 variant
 chmod 000 "$VARIANT/Contents/Resources/blob.bin"
 check "the file-by-file check fails when a file cannot be read" differs
+check "an unreadable copy has its code" \
+  fails_with "check.copy-unreadable name=fourth" "$BIN" verify fourth --deep --against "$VARIANT"
 chmod 644 "$VARIANT/Contents/Resources/blob.bin"
 check "an unreadable file is reported as such" \
   sh -c 'chmod 000 "$1/Contents/Resources/blob.bin"; "$0" verify fourth --deep --against "$1" 2>&1 | grep -q "could not be read"; r=$?; chmod 644 "$1/Contents/Resources/blob.bin"; exit $r' "$BIN" "$VARIANT"
 check "the file-by-file check leaves the app unmounted" test "$(field_of fourth 7)" = 0
-check "the file-by-file check refuses a copy that is not an app" fails "$BIN" verify fourth --deep --against "$WORK/src4"
+check "the file-by-file check refuses a copy that is not an app" \
+  fails_with "check.not-an-app" "$BIN" verify fourth --deep --against "$WORK/src4"
+check "a chosen copy that is gone has its code" \
+  fails_with "check.copy-missing name=fourth" "$BIN" verify fourth --deep --against "$WORK/gone/Hello World.app"
 unset APPS_IN_DRIVE_APP_FOLDERS
 
 if [ "$BACKEND" = rclone ]; then
@@ -1594,7 +1616,7 @@ if [ "$BACKEND" = rclone ]; then
   sleep 300 &
   mover=$!
   printf 'from=spare\nto=main\nstep=copy\npid=%s\n' "$mover" >"$APPS_IN_DRIVE_HOME/state/spare.move"
-  check "an app cannot open while a move copies it" fails "$BIN" mount spare
+  check "an app cannot open while a move copies it" fails_with "move.under-way name=spare to=main" "$BIN" mount spare
   kill "$mover"
   wait "$mover" 2>/dev/null || true
   check "an app opens again once the move that copied it stopped" "$BIN" mount spare
