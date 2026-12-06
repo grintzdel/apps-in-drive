@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleExecutable</key><string>Passthrough</string>
+  <key>CFBundleIdentifier</key><string>io.apps-in-drive.fskitprobe.passthrough</string>
+  <key>CFBundleName</key><string>Passthrough</string>
+  <key>CFBundleDisplayName</key><string>Apps in Drive passthrough</string>
+  <key>CFBundlePackageType</key><string>XPC!</string>
+  <key>CFBundleShortVersionString</key><string>0.1</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>LSMinimumSystemVersion</key><string>15.4</string>
+  <key>EXAppExtensionAttributes</key><dict>
+    <key>EXExtensionPointIdentifier</key><string>com.apple.fskit.fsmodule</string>
+    <key>FSShortName</key><string>passthrough</string>
+    <key>FSSupportsBlockResources</key><false/>
+    <key>FSSupportsGenericURLResources</key><false/>
+    <key>FSSupportsPathURLs</key><true/>
+    <key>FSRequiresSecurityScopedPathURLResources</key><false/>
+    <key>FSMediaTypes</key><dict/>
+    <key>FSPersonalities</key><dict/>
+    <key>FSActivateOptionSyntax</key><dict><key>shortOptions</key><string>o:</string></dict>
+  </dict>
+</dict></plist>
