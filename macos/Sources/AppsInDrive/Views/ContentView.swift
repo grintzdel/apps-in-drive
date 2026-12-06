@@ -258,7 +258,7 @@ struct ContentView: View {
           settings: drive.settings,
           hasKeys: drive.hasKeys,
           onSave: drive.save,
-          onCheck: drive.checkConnection,
+          onCheck: { await drive.check(DriveInfo.mainID) },
           onImport: drive.importFromRclone,
           onDeleteRemote: drive.deleteRcloneRemote,
           drivesList: drive.drives.isEmpty

@@ -6,7 +6,7 @@ struct SettingsView: View {
   let settings: DriveSettings
   let hasKeys: Bool
   let onSave: (DriveSettings, StorageKeys?) async -> Bool
-  let onCheck: () async -> Result<String, Error>
+  let onCheck: () async -> CheckReport
   let onImport: (String) async -> ImportedS3Remote?
   let onDeleteRemote: (String) async -> Void
   var drivesList: DrivesListSection?
@@ -16,6 +16,7 @@ struct SettingsView: View {
   @State private var accessKey = ""
   @State private var secret = ""
   @State private var status: (ok: Bool, text: String)?
+  @State private var statusDetail: String?
   @State private var working = false
   @State private var importedRemote: String?
   @State private var showGuide = false
@@ -55,7 +56,11 @@ struct SettingsView: View {
           if let status {
             Label(status.text, systemImage: status.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
               .foregroundStyle(status.ok ? Palette.verified : Palette.error)
+              .fixedSize(horizontal: false, vertical: true)
           }
+        }
+        if let statusDetail {
+          Text(statusDetail).font(.detailMono).foregroundStyle(Palette.inkMuted).textSelection(.enabled)
         }
         if let importedRemote, status?.ok == true {
           HStack {
@@ -149,6 +154,7 @@ struct SettingsView: View {
 
   private func importRemote(_ name: String) async {
     guard let imported = await onImport(name) else {
+      statusDetail = nil
       status = (false, String(localized: "No \"\(name)\" S3 remote in rclone"))
       return
     }
@@ -157,16 +163,19 @@ struct SettingsView: View {
     secret = imported.secretAccessKey
     if draft.bucket.isEmpty { draft.bucket = "apps-in-drive" }
     importedRemote = name
+    statusDetail = nil
     status = (true, String(localized: "Settings imported, click \"Save and test\""))
   }
 
   private func convertRcloneDrive(_ name: String) async {
     guard let imported = await onImport(name) else {
+      statusDetail = nil
       status = (false, String(localized: "\"\(name)\" is not an S3 remote: its settings stay in rclone"))
       return
     }
     guard let converted = RcloneImport.driveSettings(remote: draft.remote, imported: imported, cacheMax: draft.cacheMax)
     else {
+      statusDetail = nil
       status = (false, String(localized: "Only a whole bucket can be used without rclone, not a folder inside it"))
       return
     }
@@ -175,6 +184,7 @@ struct SettingsView: View {
     accessKey = imported.accessKeyID
     secret = imported.secretAccessKey
     importedRemote = name
+    statusDetail = nil
     status = (true, String(localized: "Keys found, click \"Save and test\" to keep them in the keychain"))
   }
 
@@ -188,15 +198,15 @@ struct SettingsView: View {
     }
     let keys = accessKey.isEmpty || secret.isEmpty ? nil : StorageKeys(accessKeyID: accessKey, secretAccessKey: secret)
     guard await onSave(toSave, keys) else {
+      statusDetail = nil
       status = (false, String(localized: "Could not save"))
       return
     }
     accessKey = ""
     secret = ""
-    switch await onCheck() {
-    case .success(let text): status = (true, text.isEmpty ? String(localized: "Connection OK") : text)
-    case .failure(let error): status = (false, error.localizedDescription)
-    }
+    let checked = SettingsCheck.status(await onCheck())
+    status = (checked.ok, checked.text)
+    statusDetail = checked.detail
   }
 }
 

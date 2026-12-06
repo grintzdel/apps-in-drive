@@ -1485,6 +1485,22 @@
         }
       }
     },
+    "%@ was updated from another Mac. To open the new version, the drive must stop for a moment: quit %@, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ was updated from another Mac. To open the new version, the drive must stop for a moment: quit %2$@, then try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a été mis à jour depuis un autre Mac. Pour ouvrir la nouvelle version, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
+          }
+        }
+      }
+    },
     "%@ was updated or rolled back from another Mac since this Mac last used it, so the changes made here cannot go to the drive." : {
       "localizations" : {
         "fr" : {
@@ -2703,6 +2719,16 @@
         }
       }
     },
+    "Another task is using the drive, and %@ needs it stopped for a moment. Try again once that task ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une autre tâche utilise le disque, et %@ a besoin qu’il s’arrête un instant. Réessayez quand cette tâche sera terminée."
+          }
+        }
+      }
+    },
     "Another task took the drive at the same moment. Try again." : {
       "localizations" : {
         "fr" : {
@@ -3595,16 +3621,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connecté : %@"
-          }
-        }
-      }
-    },
-    "Connection OK" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connexion réussie"
           }
         }
       }
@@ -6329,6 +6345,16 @@
         }
       }
     },
+    "No keys are saved on this Mac. Enter the Access Key ID and the Secret Access Key." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune clé n’est enregistrée sur ce Mac. Saisissez l’Access Key ID et la Secret Access Key."
+          }
+        }
+      }
+    },
     "No keys on this Mac" : {
       "localizations" : {
         "fr" : {
@@ -8819,6 +8845,16 @@
         }
       }
     },
+    "The bucket or folder was not found. Create it, or correct its name." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bucket ou le dossier est introuvable. Créez-le, ou corrigez son nom."
+          }
+        }
+      }
+    },
     "The cache can now hold %@ on this Mac." : {
       "localizations" : {
         "fr" : {
@@ -9157,6 +9193,16 @@
         }
       }
     },
+    "The drive did not stop when %@ needed it to. Try again in a moment." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque ne s’est pas arrêté quand %@ en avait besoin. Réessayez dans un instant."
+          }
+        }
+      }
+    },
     "The drive does not answer" : {
       "localizations" : {
         "fr" : {
@@ -9307,6 +9353,16 @@
         }
       }
     },
+    "The keys can read the storage but not write to it. Moving apps and saving updates need writing: make a token with the Object Read & Write permission and enter its keys." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les clés peuvent lire le stockage mais pas y écrire. Transférer des apps et enregistrer des mises à jour demandent l’écriture : créez un jeton avec la permission Object Read & Write et saisissez ses clés."
+          }
+        }
+      }
+    },
     "The largest apps on this Mac, with what is known about running them from a drive." : {
       "localizations" : {
         "fr" : {
@@ -9417,6 +9473,26 @@
         }
       }
     },
+    "The storage does not answer. The address may have a typo, or the network blocks it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le stockage ne répond pas. L’adresse contient peut-être une faute de frappe, ou le réseau la bloque."
+          }
+        }
+      }
+    },
+    "The storage refused the keys. Copy both keys again from the page where the token was made, or make a new token." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le stockage a refusé les clés. Copiez à nouveau les deux clés depuis la page où le jeton a été créé, ou créez un nouveau jeton."
+          }
+        }
+      }
+    },
     "The task stopped for an unexpected reason. Try again; if it happens again, copy the details into a bug report." : {
       "localizations" : {
         "fr" : {
@@ -9433,6 +9509,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le test s’est arrêté"
+          }
+        }
+      }
+    },
+    "The test stopped before the end. Try again in a moment." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le test s’est arrêté avant la fin. Réessayez dans un instant."
           }
         }
       }
@@ -9655,6 +9741,16 @@
         }
       }
     },
+    "This Mac is not connected to the internet. Connect to a network, then test again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac n’est pas connecté à Internet. Connectez-vous à un réseau, puis testez à nouveau."
+          }
+        }
+      }
+    },
     "This Mac is offline" : {
       "localizations" : {
         "fr" : {
@@ -9741,6 +9837,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce stockage est déjà le disque %@."
+          }
+        }
+      }
+    },
+    "To check %@, the drive must stop for a moment: quit %@, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "To check %1$@, the drive must stop for a moment: quit %2$@, then try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour vérifier %@, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
+          }
+        }
+      }
+    },
+    "To remove %@, the drive must stop for a moment: quit %@, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "To remove %1$@, the drive must stop for a moment: quit %2$@, then try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour retirer %@, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
+          }
+        }
+      }
+    },
+    "To roll %@ back, the drive must stop for a moment: quit %@, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "To roll %1$@ back, the drive must stop for a moment: quit %2$@, then try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour revenir à la version précédente de %@, le disque doit s’arrêter un instant : quittez %@, puis réessayez."
           }
         }
       }
@@ -10919,6 +11063,16 @@
         }
       }
     },
+    "rclone is not on this Mac. Install it with Homebrew (brew install rclone), then test again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rclone n’est pas sur ce Mac. Installez-le avec Homebrew (brew install rclone), puis testez à nouveau."
+          }
+        }
+      }
+    },
     "rclone is ready" : {
       "localizations" : {
         "fr" : {
@@ -11045,6 +11199,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "l’autre Mac"
+          }
+        }
+      }
+    },
+    "the other apps open from the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les autres apps ouvertes depuis le disque"
           }
         }
       }

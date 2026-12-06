@@ -1009,6 +1009,10 @@ if [ "$BACKEND" = rclone ]; then
   check "the refusal says it can launch once the other apps are closed" \
     sh -c '"$0" mount hello-world 2>&1 | grep -q "other apps"' "$BIN"
   check "a refused mount keeps the local writes" test -s "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
+  check "the refusal has the drive.needs-stop code naming the open app" \
+    fails_with "drive.needs-stop name=hello-world task=launch why=apps open=second" "$BIN" mount hello-world
+  check "remove waits for the other apps open from the drive" \
+    fails_with "drive.needs-stop name=hello-world task=remove why=apps open=second" "$BIN" remove hello-world
   "$BIN" eject second >/dev/null 2>&1
   MNT=$("$BIN" mount hello-world 2>"$WORK/follow.log")
   check "once the other app is closed, the app updated elsewhere mounts with the new content" sees_update "$MNT"
@@ -1095,6 +1099,12 @@ check "rollback refuses while another Mac writes the app" fails "$BIN" rollback 
 check "the refusal names the Mac that writes it" sh -c '"$0" rollback hello-world 2>&1 | grep -q "Faraway Mac"' "$BIN"
 rm -f "$LOCK"
 check "a refused rollback leaves the image as it was" test "$(cat "$SUMS")" = "$v1_sums"
+if [ "$BACKEND" = rclone ]; then
+  "$BIN" mount second >/dev/null
+  check "rollback waits for the other apps open from the drive" \
+    fails_with "drive.needs-stop name=hello-world task=rollback why=apps open=second" "$BIN" rollback hello-world
+  "$BIN" eject second >/dev/null 2>&1
+fi
 
 write_here rolled
 check "rollback goes back to the previous version" "$BIN" rollback hello-world

@@ -69,7 +69,9 @@ public struct EngineError: LocalizedError, Sendable {
 
   public var errorDescription: String? { text(app: nil) }
 
-  public func text(app: String?) -> String { EngineMessage.text(for: self, app: app) ?? message }
+  public func text(app: String?, names: [String: String] = [:]) -> String {
+    EngineMessage.text(for: self, app: app, names: names) ?? message
+  }
 
   public var details: String { ([code].compactMap { $0 } + output.suffix(30)).joined(separator: "\n") }
 }
