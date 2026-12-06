@@ -78,10 +78,12 @@ public struct EngineError: LocalizedError, Sendable {
 
 public struct AppsInDriveEngine: Sendable {
   public let script: URL
+  public let tasks: URL?
   public let environment: @Sendable () -> [String: String]
 
-  public init(script: URL, environment: @escaping @Sendable () -> [String: String]) {
+  public init(script: URL, tasks: URL? = nil, environment: @escaping @Sendable () -> [String: String]) {
     self.script = script
+    self.tasks = tasks
     self.environment = environment
   }
 
@@ -93,7 +95,104 @@ public struct AppsInDriveEngine: Sendable {
     return stdout
   }
 
-  public func lines(_ arguments: [String]) -> AsyncThrowingStream<String, Error> {
+  public func lines(_ arguments: [String], context: [String: String] = [:]) -> AsyncThrowingStream<String, Error> {
+    guard tasks != nil else { return pipedLines(arguments) }
+    do {
+      return follow(try start(arguments, context: context), replays: false)
+    } catch {
+      return AsyncThrowingStream { $0.finish(throwing: error) }
+    }
+  }
+
+  public func running() -> [EngineTask] {
+    guard let tasks else { return [] }
+    let folders = (try? FileManager.default.contentsOfDirectory(at: tasks, includingPropertiesForKeys: nil)) ?? []
+    return folders.compactMap { EngineTask.read(from: $0) }.sorted { $0.startedAt < $1.startedAt }
+  }
+
+  public func start(_ arguments: [String], context: [String: String]) throws -> EngineTask {
+    guard let tasks else { throw CocoaError(.fileNoSuchFile) }
+    let id = UUID().uuidString
+    let folder = tasks.appendingPathComponent(id)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let files = EngineTask.Files(folder: folder)
+    FileManager.default.createFile(atPath: files.out.path, contents: nil)
+    FileManager.default.createFile(atPath: files.err.path, contents: nil)
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/bin/bash")
+    process.arguments = ["-c", #"/bin/bash "$0" "$@"; s=$?; printf '%s\n' "$s" >"$APPS_IN_DRIVE_TASK_EXIT"; exit "$s""#, script.path] + arguments
+    var env = environment()
+    env["APPS_IN_DRIVE_TASK_EXIT"] = files.exit.path
+    process.environment = env
+    process.standardOutput = try FileHandle(forWritingTo: files.out)
+    process.standardError = try FileHandle(forWritingTo: files.err)
+    process.standardInput = FileHandle.nullDevice
+    process.terminationHandler = { Spawned.shared.remove($0) }
+    Spawned.shared.add(process)
+    try process.run()
+    let task = EngineTask(
+      id: id, pid: process.processIdentifier, arguments: arguments, context: context, startedAt: Date(), folder: folder)
+    try task.save()
+    return task
+  }
+
+  public func stop(_ task: EngineTask) {
+    if getpgid(task.pid) == task.pid { kill(-task.pid, SIGTERM) } else { kill(task.pid, SIGTERM) }
+    try? FileManager.default.removeItem(at: task.folder)
+  }
+
+  public func attach(_ task: EngineTask) -> AsyncThrowingStream<String, Error> {
+    follow(task, replays: true)
+  }
+
+  private func follow(_ task: EngineTask, replays: Bool) -> AsyncThrowingStream<String, Error> {
+    AsyncThrowingStream { continuation in
+      let files = EngineTask.Files(folder: task.folder)
+      let outReader = LineReader { continuation.yield($0) }
+      let errReader = LineReader(keepsLines: true) { continuation.yield($0) }
+      let reader = Task.detached {
+        var outAt: UInt64 = 0
+        var errAt: UInt64 = 0
+        var caughtUp = !replays
+        while !Task.isCancelled {
+          let status = EngineTask.status(in: files, pid: task.pid)
+          outReader.feed(Self.read(files.out, from: &outAt))
+          errReader.feed(Self.read(files.err, from: &errAt))
+          if !caughtUp {
+            caughtUp = true
+            continuation.yield("@attached")
+          }
+          if let status {
+            outReader.flush()
+            errReader.flush()
+            try? FileManager.default.removeItem(at: task.folder)
+            if status == 0 {
+              continuation.finish()
+            } else {
+              continuation.finish(throwing: EngineError(stderr: errReader.lines, status: status))
+            }
+            return
+          }
+          try? await Task.sleep(for: .milliseconds(150))
+        }
+      }
+      continuation.onTermination = { reason in
+        reader.cancel()
+        guard case .cancelled = reason else { return }
+        stop(task)
+      }
+    }
+  }
+
+  private static func read(_ file: URL, from offset: inout UInt64) -> Data {
+    guard let handle = try? FileHandle(forReadingFrom: file) else { return Data() }
+    defer { try? handle.close() }
+    guard (try? handle.seek(toOffset: offset)) != nil, let data = try? handle.readToEnd() else { return Data() }
+    offset += UInt64(data.count)
+    return data
+  }
+
+  private func pipedLines(_ arguments: [String]) -> AsyncThrowingStream<String, Error> {
     AsyncThrowingStream { continuation in
       let task = Task {
         do {
@@ -158,6 +257,103 @@ public struct AppsInDriveEngine: Sendable {
   }
 }
 
+public struct EngineTask: Codable, Equatable, Sendable {
+  public let id: String
+  public let pid: Int32
+  public let arguments: [String]
+  public let context: [String: String]
+  public let startedAt: Date
+  public private(set) var folder: URL
+
+  private enum CodingKeys: String, CodingKey {
+    case id, pid, arguments, context, startedAt
+  }
+
+  init(id: String, pid: Int32, arguments: [String], context: [String: String], startedAt: Date, folder: URL) {
+    self.id = id
+    self.pid = pid
+    self.arguments = arguments
+    self.context = context
+    self.startedAt = startedAt
+    self.folder = folder
+  }
+
+  public init(from decoder: Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    self.init(
+      id: try values.decode(String.self, forKey: .id), pid: try values.decode(Int32.self, forKey: .pid),
+      arguments: try values.decode([String].self, forKey: .arguments),
+      context: try values.decode([String: String].self, forKey: .context),
+      startedAt: try values.decode(Date.self, forKey: .startedAt), folder: URL(fileURLWithPath: "/"))
+  }
+
+  struct Files {
+    let out: URL
+    let err: URL
+    let exit: URL
+    let record: URL
+
+    init(folder: URL) {
+      out = folder.appendingPathComponent("out")
+      err = folder.appendingPathComponent("err")
+      exit = folder.appendingPathComponent("exit")
+      record = folder.appendingPathComponent("task.json")
+    }
+  }
+
+  public var hasEnded: Bool { Self.status(in: Files(folder: folder), pid: pid) != nil }
+
+  public var withoutDrive: [String] {
+    arguments.first == "--drive" ? Array(arguments.dropFirst(2)) : arguments
+  }
+
+  func save() throws {
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+    try encoder.encode(self).write(to: Files(folder: folder).record, options: .atomic)
+  }
+
+  static func read(from folder: URL) -> EngineTask? {
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+    guard let data = try? Data(contentsOf: Files(folder: folder).record),
+      var task = try? decoder.decode(EngineTask.self, from: data)
+    else { return nil }
+    task.folder = folder
+    return task
+  }
+
+  static func status(in files: Files, pid: Int32) -> Int32? {
+    if let text = try? String(contentsOf: files.exit, encoding: .utf8),
+      let code = Int32(text.trimmingCharacters(in: .whitespacesAndNewlines))
+    {
+      return code
+    }
+    if kill(pid, 0) == 0 || errno == EPERM { return nil }
+    return (try? String(contentsOf: files.exit, encoding: .utf8)).flatMap {
+      Int32($0.trimmingCharacters(in: .whitespacesAndNewlines))
+    } ?? 143
+  }
+}
+
+final class Spawned: @unchecked Sendable {
+  static let shared = Spawned()
+  private let lock = NSLock()
+  private var processes: [ObjectIdentifier: Process] = [:]
+
+  func add(_ process: Process) {
+    lock.lock()
+    defer { lock.unlock() }
+    processes[ObjectIdentifier(process)] = process
+  }
+
+  func remove(_ process: Process) {
+    lock.lock()
+    defer { lock.unlock() }
+    processes[ObjectIdentifier(process)] = nil
+  }
+}
+
 final class LineReader: @unchecked Sendable {
   private let lock = NSLock()
   private var buffer = Data()
@@ -196,5 +392,36 @@ final class LineReader: @unchecked Sendable {
       if lines.count > 400 { lines.removeFirst(lines.count - 300) }
     }
     emit(line)
+  }
+}
+
+public struct FollowedLines: AsyncSequence {
+  public typealias Element = String
+  let source: AsyncThrowingStream<String, Error>
+  let caughtUp: @MainActor () -> Void
+
+  public init(source: AsyncThrowingStream<String, Error>, caughtUp: @escaping @MainActor () -> Void) {
+    self.source = source
+    self.caughtUp = caughtUp
+  }
+
+  public struct AsyncIterator: AsyncIteratorProtocol {
+    var inner: AsyncThrowingStream<String, Error>.AsyncIterator
+    let caughtUp: @MainActor () -> Void
+
+    public mutating func next() async throws -> String? {
+      while let line = try await inner.next() {
+        if line == "@attached" {
+          await caughtUp()
+          continue
+        }
+        return line
+      }
+      return nil
+    }
+  }
+
+  public func makeAsyncIterator() -> AsyncIterator {
+    AsyncIterator(inner: source.makeAsyncIterator(), caughtUp: caughtUp)
   }
 }
