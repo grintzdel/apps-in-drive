@@ -92,6 +92,7 @@ final class DriveStore {
   private var workTasks: [String: Task<Void, Never>] = [:]
   private var stoppableWork: Set<String> = [] { didSet { updateSleepGuard() } }
   private(set) var log: ActivityLog
+  @ObservationIgnored private var speeds: DriveSpeeds
   var showsActivity = false
   var showsAppRequest: String?
   private(set) var hasLoaded = false
@@ -130,6 +131,7 @@ final class DriveStore {
   init(home: URL = AppsInDriveHome.url, script: URL = AppsInDriveHome.script) {
     self.home = home
     self.log = ActivityLog.load(from: home.appendingPathComponent("activity.json"), now: Date())
+    self.speeds = DriveSpeeds.load(from: home.appendingPathComponent("drive-speeds.json"))
     Keychain.migrate()
     self.engine = AppsInDriveEngine(script: script) {
       EngineEnvironment.make(
@@ -360,10 +362,12 @@ final class DriveStore {
               text: BackgroundDownload.stopped(app: app.displayName, code: code), outcome: .failed, details: code, quiet: true)
             activities[app.name] = .opening(isOpen: true, download: nil, label: nil)
           } else if started, !stoppedBackgrounds.contains(app.name), background.read(line, tag: BackgroundDownload.tag) {
+            speeds.remember(background.bytesPerSecond, .download, drive: app.drive)
             activities[app.name] = .opening(isOpen: true, download: background, label: nil)
           } else if let found = DownloadProgress.label(in: line) {
             label = found
           } else if download.read(line) {
+            speeds.remember(download.bytesPerSecond, .download, drive: app.drive)
             activities[app.name] = .opening(isOpen: false, download: download, label: label)
           }
         }
@@ -695,7 +699,7 @@ final class DriveStore {
     retry: MoveRetry
   ) {
     saveIcon(NSWorkspace.shared.icon(forFile: app.url.path), name: name)
-    var progress = MoveProgress()
+    var progress = MoveProgress(sizeBytes: sizeBytes, uploadSpeed: speeds.bytesPerSecond(.upload, drive: target))
     if retry == .checkingUpload { progress.read("@upload") }
     rowProblems[Self.rowID(installed: app.url)] = nil
     rowProblems[Self.rowID(drive: name)] = nil
@@ -727,6 +731,7 @@ final class DriveStore {
             continue
           }
           progress.read(line)
+          speeds.remember(progress.transfer?.bytesPerSecond, .upload, drive: target)
           activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
         }
         moved = true
@@ -1221,6 +1226,7 @@ final class DriveStore {
           if let waiting = WaitingForApp(line: line) {
             wait(for: waiting, key: key, app: app.displayName)
           } else if download.read(line) {
+            speeds.remember(download.bytesPerSecond, .download, drive: app.drive)
             activities[key] = .working(label: label, detail: nil, download: download)
           } else if !line.hasPrefix("@") {
             last = line
@@ -1370,6 +1376,7 @@ final class DriveStore {
     againTitle: String? = nil, offersShow: Bool = true, quiet: Bool = false
   ) {
     let now = Date()
+    try? speeds.save(to: home.appendingPathComponent("drive-speeds.json"))
     let seconds = Int(now.timeIntervalSince(startedAt.removeValue(forKey: key) ?? now))
     if outcome == .done, let appID {
       if problem?.app == appID { problem = nil }

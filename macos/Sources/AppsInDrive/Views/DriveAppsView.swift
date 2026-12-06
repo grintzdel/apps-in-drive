@@ -244,7 +244,7 @@ struct DownloadLine: View {
   var pause: TransferPause?
 
   private var numbers: String {
-    String(localized: "\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024)) · \(TimeLeft.text(seconds: download.secondsLeft, pause: pause))")
+    String(localized: "\(Bytes.text(kb: download.doneBytes / 1024)) of \(Bytes.text(kb: download.totalBytes / 1024)) · \(TimeLeft.text(seconds: LaunchActivity.secondsLeft(download: download, label: label), pause: pause))")
   }
 
   var body: some View {

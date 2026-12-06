@@ -115,10 +115,10 @@ public struct MenuBarTask: Equatable, Sendable {
   public static func moving(key: String, app: String, progress: MoveProgress) -> MenuBarTask {
     var parts = [String(localized: "Step \(progress.step.number) of \(MoveProgress.Step.allCases.count)")]
     if let fraction = progress.fraction { parts.append(String(localized: "\(Int(fraction * 100))%")) }
-    if let seconds = progress.transfer?.secondsLeft { parts.append(TimeLeft.text(seconds: seconds)) }
+    if let seconds = progress.secondsLeft { parts.append(TimeLeft.text(seconds: seconds)) }
     return MenuBarTask(
       key: key, title: String(localized: "Moving \(app) to the drive"), subtitle: parts.joined(separator: " · "),
-      fraction: progress.fraction, secondsLeft: progress.transfer?.secondsLeft)
+      fraction: progress.fraction, secondsLeft: progress.secondsLeft)
   }
 
   public static func relocating(key: String, progress: DriveMoveProgress) -> MenuBarTask {
@@ -133,7 +133,7 @@ public struct MenuBarTask: Equatable, Sendable {
   public static func opening(key: String, app: String, label: String?, download: DownloadProgress?) -> MenuBarTask {
     let subtitle = download.flatMap { download -> String? in
       guard download.totalBytes > 0 else { return nil }
-      let left = TimeLeft.text(seconds: download.secondsLeft)
+      let left = TimeLeft.text(seconds: LaunchActivity.secondsLeft(download: download, label: label))
       guard LaunchActivity.isFirstLaunch(label) else {
         return String(localized: "\(Bytes.text(download.doneBytes)) of \(Bytes.text(download.totalBytes)) · \(left)")
       }
@@ -145,7 +145,7 @@ public struct MenuBarTask: Equatable, Sendable {
     }
     return MenuBarTask(
       key: key, title: LaunchActivity.title(app: app, label: label), subtitle: subtitle, fraction: download?.fraction,
-      secondsLeft: download?.secondsLeft)
+      secondsLeft: LaunchActivity.secondsLeft(download: download, label: label))
   }
 
   public static func working(key: String, label: String) -> MenuBarTask {

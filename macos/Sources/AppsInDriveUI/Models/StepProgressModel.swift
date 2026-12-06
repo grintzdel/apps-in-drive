@@ -40,10 +40,13 @@ public struct StepProgressModel: Equatable, Sendable {
     self.init(
       title: stopped ? String(localized: "Moving \(appName) stopped") : String(localized: "Moving \(appName) to the drive"),
       stepTitles: MoveProgress.Step.allCases.map(\.title), current: progress.step.number, stopped: stopped,
-      fraction: progress.fraction,
-      numbers: progress.transfer.map {
-        String(localized: "\(Bytes.text($0.doneBytes)) of \(Bytes.text($0.totalBytes)) · \(TimeLeft.text(seconds: $0.secondsLeft, pause: pause))")
-      })
+      fraction: progress.fraction, numbers: Self.numbers(progress, pause: pause))
+  }
+
+  private static func numbers(_ progress: MoveProgress, pause: TransferPause?) -> String? {
+    let left = TimeLeft.text(seconds: progress.secondsLeft, pause: pause)
+    guard let transfer = progress.transfer else { return progress.secondsLeft == nil ? nil : left }
+    return String(localized: "\(Bytes.text(transfer.doneBytes)) of \(Bytes.text(transfer.totalBytes)) · \(left)")
   }
 
   public init(move: DriveMoveProgress, stopped: Bool = false) {

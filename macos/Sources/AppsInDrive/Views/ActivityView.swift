@@ -25,6 +25,15 @@ struct RunningTask: Identifiable {
     }
   }
 
+  var secondsLeft: Int? {
+    switch activity {
+    case .opening(_, let download, let label): LaunchActivity.secondsLeft(download: download, label: label)
+    case .moving(let progress, _, _): progress.secondsLeft
+    case .working(_, _, let download): download?.secondsLeft
+    case .relocating, .waiting: nil
+    }
+  }
+
   var fraction: Double? {
     switch activity {
     case .opening(_, let download, _): download?.fraction
@@ -69,7 +78,7 @@ struct RunningTask: Identifiable {
   }
 
   static func lead(_ tasks: [RunningTask]) -> RunningTask? {
-    tasks.filter { !$0.paused && !$0.inBackground }.max { ($0.download?.secondsLeft ?? -1) < ($1.download?.secondsLeft ?? -1) }
+    tasks.filter { !$0.paused && !$0.inBackground }.max { ($0.secondsLeft ?? -1) < ($1.secondsLeft ?? -1) }
   }
 }
 
@@ -89,7 +98,7 @@ struct ActivityButton: View {
         } else {
           Image(systemName: "clock")
         }
-        Text(ActivityButtonText.text(seconds: lead?.download?.secondsLeft, running: lead != nil))
+        Text(ActivityButtonText.text(seconds: lead?.secondsLeft, running: lead != nil))
           .monospacedDigit()
       }
       .overlay(alignment: .topTrailing) {
@@ -399,11 +408,11 @@ struct RunningCard: View {
       }
     } else if let download, let fraction = download.fraction, !downloaded {
       ProgressView(value: fraction)
-        .accessibilityValue("\(Int(fraction * 100)) percent, \(timeLeft(download))")
+        .accessibilityValue("\(Int(fraction * 100)) percent, \(timeLeft(download, label: label))")
       HStack {
         Text(numbers(download)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
         Spacer()
-        Text(timeLeft(download)).font(.callout).monospacedDigit()
+        Text(timeLeft(download, label: label)).font(.callout).monospacedDigit()
       }
     } else {
       ProgressView().progressViewStyle(.linear)
@@ -463,8 +472,8 @@ struct RunningCard: View {
     }
   }
 
-  private func timeLeft(_ download: DownloadProgress) -> String {
-    TimeLeft.long(seconds: download.secondsLeft, pause: task.pause)
+  private func timeLeft(_ download: DownloadProgress, label: String? = nil) -> String {
+    TimeLeft.long(seconds: LaunchActivity.secondsLeft(download: download, label: label), pause: task.pause)
   }
 
   private func numbers(_ download: DownloadProgress) -> String {
