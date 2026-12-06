@@ -24,6 +24,15 @@ public struct LibraryApp: Identifiable, Equatable, Sendable {
 public enum LibraryFilter: String, CaseIterable, Hashable, Sendable {
   case all, drive, mac, progress, attention
 
+  public func waitsForTheDrive(hasLoaded: Bool, total: Int) -> Bool {
+    guard !hasLoaded else { return false }
+    switch self {
+    case .mac: return false
+    case .all: return total == 0
+    case .drive, .progress, .attention: return true
+    }
+  }
+
   public var title: String {
     switch self {
     case .all: String(localized: "All")

@@ -8,11 +8,16 @@ struct SummaryBar: View {
   let driveKB: Int64
   let appCount: Int
   let keptKB: Int64
+  var isRead = true
 
   var body: some View {
     HStack(spacing: Spacing.xxl) {
       stat(String(localized: "Drive"), providerLabel, detail: summary?.remote)
-      stat(String(localized: "On the drive"), Bytes.text(kb: driveKB), detail: driveDetail)
+      if isRead {
+        stat(String(localized: "On the drive"), Bytes.text(kb: driveKB), detail: driveDetail)
+      } else {
+        stat(String(localized: "On the drive"), "—", detail: String(localized: "Reading the drive…"))
+      }
       if let summary, summary.kind != "icloud" {
         StorageGauge(
           title: String(localized: "Cache on this Mac"),

@@ -102,3 +102,21 @@ import Testing
     #expect(items.isEmpty)
   }
 }
+
+@Suite struct ReadingTheDriveTests {
+  @Test func saysItReadsTheDriveBeforeTheFirstListEvenWithMacAppsKnown() {
+    #expect(LibraryFilter.drive.waitsForTheDrive(hasLoaded: false, total: 33))
+    #expect(LibraryFilter.progress.waitsForTheDrive(hasLoaded: false, total: 33))
+    #expect(LibraryFilter.attention.waitsForTheDrive(hasLoaded: false, total: 33))
+  }
+
+  @Test func theMacFilterNeedsOnlyTheMacApps() {
+    #expect(!LibraryFilter.mac.waitsForTheDrive(hasLoaded: false, total: 33))
+    #expect(!LibraryFilter.all.waitsForTheDrive(hasLoaded: false, total: 33))
+    #expect(LibraryFilter.all.waitsForTheDrive(hasLoaded: false, total: 0))
+  }
+
+  @Test func onceTheDriveIsReadAnEmptyListIsReallyEmpty() {
+    #expect(!LibraryFilter.drive.waitsForTheDrive(hasLoaded: true, total: 0))
+  }
+}
