@@ -183,7 +183,7 @@ struct LibraryView: View {
     HStack(spacing: Spacing.s) {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: Spacing.s) {
-          ForEach(LibraryFilter.allCases, id: \.self) { chip($0, count: counts[$0] ?? 0) }
+          ForEach(LibraryFilter.allCases, id: \.self) { chip($0, count: $0.showsCount(driveColumn) ? counts[$0] ?? 0 : nil) }
         }
         .padding(.leading, Spacing.xl)
         .padding(.vertical, Spacing.s)
@@ -200,15 +200,20 @@ struct LibraryView: View {
     }
   }
 
-  @ViewBuilder private func chip(_ value: LibraryFilter, count: Int) -> some View {
+  private var driveColumn: DriveColumn {
+    DriveColumn.state(hasNoDrive: drive.hasNoDrive, hasLoaded: drive.hasLoaded, listLoaded: drive.listLoaded)
+  }
+
+  @ViewBuilder private func chip(_ value: LibraryFilter, count: Int?) -> some View {
+    let shown = count ?? 0
     let label = HStack(spacing: Spacing.xs) {
       Text(value.title)
-      Text("\(count)").monospacedDigit()
+      Text(count.map { "\($0)" } ?? "—").monospacedDigit()
         .foregroundStyle(
           filter == value
             ? AnyShapeStyle(HierarchicalShapeStyle.primary)
-            : AnyShapeStyle(value == .attention && count > 0 ? Palette.warning : Palette.inkMuted))
-        .fontWeight(value == .attention && count > 0 ? .semibold : .regular)
+            : AnyShapeStyle(value == .attention && shown > 0 ? Palette.warning : Palette.inkMuted))
+        .fontWeight(value == .attention && shown > 0 ? .semibold : .regular)
     }
     let key = KeyEquivalent(Character("\((LibraryFilter.allCases.firstIndex(of: value) ?? 0) + 1)"))
     if filter == value {
@@ -292,7 +297,7 @@ struct LibraryView: View {
     if isEmpty {
       if filter.waitsForTheDrive(hasLoaded: drive.hasLoaded, total: total) {
         ProgressView("Reading the drive…")
-      } else if (filter == .drive || nav.driveFilter != nil) && drive.doesNotAnswer(nav.driveFilter) {
+      } else if (filter == .drive || filter == .all || nav.driveFilter != nil) && drive.doesNotAnswer(nav.driveFilter) {
         ContentUnavailableView {
           Label("The drive does not answer", systemImage: "externaldrive.trianglebadge.exclamationmark")
         } description: {
