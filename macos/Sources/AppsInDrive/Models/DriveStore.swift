@@ -973,7 +973,7 @@ final class DriveStore {
     case .opening(true, _, _)?: return nil
     case .moving(_, let appName, _)?: return (String(localized: "Moving \(appName) to the drive"), appName)
     case .relocating(let progress)?: return (String(localized: "Moving \(progress.appName) to \(progress.to)"), progress.appName)
-    case .working(let label, _)?: return (label.trimmingCharacters(in: CharacterSet(charactersIn: "…")), app)
+    case .working(let label, _, _)?: return (label.trimmingCharacters(in: CharacterSet(charactersIn: "…")), app)
     case .waiting?, nil: return nil
     }
   }
