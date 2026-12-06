@@ -86,8 +86,9 @@ final class DriveStore {
   private var transferWork: Set<String> = []
   private var startingNext = false
   private(set) var startedAt: [String: Date] = [:]
-  private(set) var pausedLaunches: [String: PausedLaunch] = [:]
-  private(set) var pausedMoves: [String: PausedMove] = [:]
+  private(set) var pausedLaunches: [String: PausedLaunch] = [:] { didSet { savePaused() } }
+  private(set) var pausedMoves: [String: PausedMove] = [:] { didSet { savePaused() } }
+  private var restoredPaused = false
   private var moveTasks: [String: Task<Void, Never>] = [:]
   private var moveTargets: [String: String] = [:]
   private var launchTasks: [String: Task<Void, Never>] = [:]
@@ -301,6 +302,10 @@ final class DriveStore {
     if !hasLoaded { loadSettings() }
     hasLoaded = true
     pickUpStoppedMoves()
+    if listLoaded, !restoredPaused {
+      restoredPaused = true
+      restorePaused()
+    }
     if listLoaded, !pickedUpTasks {
       pickedUpTasks = true
       pickUpRunningTasks()
@@ -362,6 +367,41 @@ final class DriveStore {
     replaying.insert(key)
     startedAt[key] = task.startedAt
     return FollowedLines(source: engine.attach(task)) { self.replaying.remove(key) }
+  }
+
+  private var pausedFile: URL { home.appendingPathComponent("state/paused.json") }
+
+  private func savePaused() {
+    guard restoredPaused else { return }
+    let launches = pausedLaunches.values.map {
+      PausedTask.launch(
+        name: $0.app.name, doneBytes: $0.download?.doneBytes ?? 0, totalBytes: $0.download?.totalBytes ?? 0,
+        label: $0.label, startedAt: $0.startedAt)
+    }
+    let moves = pausedMoves.values.map {
+      PausedTask.move(
+        name: $0.name, source: $0.app.url.path, sizeBytes: $0.sizeBytes, launcher: $0.launcher?.path, target: $0.target,
+        step: $0.progress.step, startedAt: $0.startedAt)
+    }
+    PausedTask.save((launches + moves).sorted { $0.startedAt < $1.startedAt }, to: pausedFile)
+  }
+
+  private func restorePaused() {
+    for task in PausedTask.load(from: pausedFile) {
+      switch task.kind {
+      case .launch:
+        guard let app = apps.first(where: { $0.name == task.name }), activities[task.name] == nil else { continue }
+        pausedLaunches[task.name] = PausedLaunch(app: app, download: task.download, label: task.label, startedAt: task.startedAt)
+      case .move:
+        guard let source = task.source, let app = InstalledApps.read(URL(fileURLWithPath: source)),
+          activities["move:\(task.name)"] == nil
+        else { continue }
+        pausedMoves["move:\(task.name)"] = PausedMove(
+          app: app, sizeBytes: task.sizeBytes, name: task.name, launcher: task.launcherURL, target: task.target,
+          progress: task.moveProgress, startedAt: task.startedAt)
+      }
+    }
+    savePaused()
   }
 
   private func pickUpStoppedMoves() {
