@@ -18,8 +18,11 @@ public struct TransferQueue: Equatable, Sendable {
     return order.removeFirst()
   }
 
-  public static var waitingText: String {
-    String(localized: "Starts once the transfer before it ends. One transfer runs at a time, so each gets the full speed.")
+  public static func waitingText(after running: String?) -> String {
+    guard let running else {
+      return String(localized: "Starts once the transfer before it ends. One transfer runs at a time, so each gets the full speed.")
+    }
+    return String(localized: "Starts once “\(running)” ends. One transfer runs at a time, so each gets the full speed.")
   }
 
   public static var rowText: String { String(localized: "Waiting for the transfer before it") }
