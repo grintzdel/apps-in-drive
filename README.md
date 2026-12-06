@@ -338,11 +338,15 @@ Variables: `APPS_IN_DRIVE_REMOTE` (rclone remote, overrides the main drive's `dr
 (iCloud folder), `APPS_IN_DRIVE_DRIVE` (same as `--drive`),
 `APPS_IN_DRIVE_HOME` (local data), `APPS_IN_DRIVE_PARALLEL` (simultaneous downloads, 16 by default),
 `APPS_IN_DRIVE_CACHE_MAX` (rclone cache size), `APPS_IN_DRIVE_APP_FOLDERS` (where `verify --deep` looks for installed
-copies).
+copies), `APPS_IN_DRIVE_OFFLINE_WAIT` (how long an upload, a move between drives or a whole-app download waits for a
+drive that stopped answering before it gives up, 3600 s by default) and `APPS_IN_DRIVE_RETRY_EVERY` (how often it
+asks the drive meanwhile, 10 s).
 
 ## Limits
 
 - `pack` temporarily needs as much free space as the size of the app.
+- When the drive stops answering during an upload, a move between drives or a whole-app download, the transfer
+  pauses and resumes by itself once the drive answers again, for up to an hour.
 - Without a connection, only the bands already on the Mac can be read. To go offline, keep the whole app on the Mac:
   `prefetch` alone lasts until a later session shrinks the cache.
 - A session that starts while the drive still holds bands it served earlier cannot tell whether the app reads them:

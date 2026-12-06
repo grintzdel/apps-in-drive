@@ -6311,6 +6311,26 @@
         }
       }
     },
+    "Paused: the drive does not answer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause : le disque ne répond pas"
+          }
+        }
+      }
+    },
+    "Paused: this Mac is offline" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause : ce Mac est hors ligne"
+          }
+        }
+      }
+    },
     "Per month" : {
       "localizations" : {
         "fr" : {
@@ -8199,6 +8219,16 @@
         }
       }
     },
+    "The drive did not answer for a long time, so the transfer stopped. What was already sent is kept: try again once the drive answers." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque n’a pas répondu pendant longtemps, le transfert s’est donc arrêté. Ce qui a déjà été envoyé est conservé : réessayez quand le disque répond."
+          }
+        }
+      }
+    },
     "The drive does not answer" : {
       "localizations" : {
         "fr" : {
@@ -8465,6 +8495,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le test s’est arrêté"
+          }
+        }
+      }
+    },
+    "The transfer resumes by itself once the drive answers again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le transfert reprend tout seul dès que le disque répond à nouveau."
+          }
+        }
+      }
+    },
+    "The transfer resumes by itself once the network is back." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le transfert reprend tout seul dès que le réseau revient."
           }
         }
       }

@@ -1642,6 +1642,66 @@ if [ "$BACKEND" = rclone ]; then
   check "the deleted apps are gone from the bucket" fails test -e "$WORK/remote-b/spare"
   check "the drive whose apps were deleted is gone from this Mac" fails test -e "$SPARE"
 fi
+if [ "$BACKEND" = rclone ]; then
+  FLAKY="$WORK/flaky-bin" DOWN="$WORK/drive-down"
+  mkdir -p "$FLAKY" "$WORK/remote-d"
+  cat >"$FLAKY/rclone" <<EOF
+#!/bin/sh
+if [ -f "$DOWN" ]; then
+  case \$1 in
+    move | copy) exit 1 ;;
+    lsf)
+      case " \$* " in
+        *" --dirs-only "*)
+          left=\$(cat "$DOWN")
+          case \$left in forever) ;; 1) rm -f "$DOWN" ;; *) echo \$((left - 1)) >"$DOWN" ;; esac
+          exit 1
+          ;;
+      esac
+      ;;
+  esac
+fi
+exec "$(command -v rclone)" "\$@"
+EOF
+  printf '#!/bin/sh\ncase "$*" in */image/bands/*) test -f "%s" && exit 1 ;; esac\nexec /bin/cat "$@"\n' "$DOWN" >"$FLAKY/cat"
+  chmod +x "$FLAKY/rclone" "$FLAKY/cat"
+  flaky() { PATH="$FLAKY:$PATH" APPS_IN_DRIVE_STEPS=1 APPS_IN_DRIVE_RETRY_EVERY=1 APPS_IN_DRIVE_OFFLINE_WAIT="${LOST_AFTER:-30}" "$BIN" "$@"; }
+  pauses_then_resumes() {
+    local out rc=0
+    echo 2 >"$DOWN"
+    out=$(flaky "$@" 2>&1 >/dev/null) || rc=$?
+    rm -f "$DOWN"
+    printf '%s\n' "$out"
+    test "$rc" = 0 &&
+      test "$(printf '%s\n' "$out" | grep -E '^@(paused reason=(offline|unreachable)|resumed)$' | cut -d' ' -f1 | tr '\n' ' ')" = \
+        "@paused @resumed "
+  }
+  check "an upload pauses while the drive does not answer and resumes once it does" \
+    pauses_then_resumes pack "$SRC" --name flaky --band-mb 1
+  check "the resumed upload puts the app on the drive" test -f "$WORK/remote/flaky/apps-in-drive.conf"
+  check "the resumed upload leaves nothing in the local staging area" fails test -e "$APPS_IN_DRIVE_HOME/staging/flaky"
+  "$BIN" evict flaky >/dev/null 2>&1
+  rm -f "$APPS_IN_DRIVE_HOME/state/flaky.verified"
+  check "a first launch pauses while the drive does not answer and resumes once it does" pauses_then_resumes mount flaky
+  check "the resumed first launch reads the app" \
+    cmp -s "$SRC/Contents/Resources/blob.bin" "$APPS_IN_DRIVE_HOME/mnt/flaky/Hello World.app/Contents/Resources/blob.bin"
+  "$BIN" eject flaky >/dev/null
+  "$BIN" --drive aside use "$WORK/remote-d" >/dev/null 2>&1
+  check "a move pauses while the drive does not answer and resumes once it does" pauses_then_resumes move flaky --to aside
+  check "the resumed move puts the app on the other drive" test -f "$WORK/remote-d/flaky/apps-in-drive.conf"
+  "$BIN" remove flaky >/dev/null 2>&1
+  "$BIN" drives remove aside >/dev/null 2>&1
+  echo forever >"$DOWN"
+  LOST_AFTER=2 flaky pack "$SRC" --name lost --band-mb 1 >/dev/null 2>"$WORK/lost.log" || true
+  rm -f "$DOWN"
+  check "an upload the drive never lets resume stops with network-lost" \
+    sh -c 'cat "$0"; test "$(grep "^@error " "$0" | grep -v "^@error engine.unexpected" | tail -n 1)" = "@error transfer.network-lost"' \
+    "$WORK/lost.log"
+  check "the stopped upload does not ask to run rclone by hand" fails grep -q 'rclone move' "$WORK/lost.log"
+  check "the stopped upload keeps the write lock of the app" test -f "$WORK/remote/lost/write.lock"
+  rm -rf "$WORK/remote/lost" "$APPS_IN_DRIVE_HOME/staging/lost"
+  rm -f "$APPS_IN_DRIVE_HOME/state/lost."*
+fi
 "$BIN" pack "$SRC" --name doomed --band-mb 1 >/dev/null
 "$BIN" link doomed "$WORK/Doomed.app" >/dev/null
 "$BIN" mount doomed >/dev/null

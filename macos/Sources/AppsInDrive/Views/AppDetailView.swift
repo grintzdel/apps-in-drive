@@ -129,6 +129,7 @@ struct AppDetailView: View {
           DownloadLine(download: download, label: BackgroundDownload.title(app: app.displayName)).frame(maxWidth: 420)
         default: EmptyView()
         }
+        if let pause = drive.transferPauses[app.name] { PauseLine(pause: pause).frame(maxWidth: 420) }
       }
       Spacer()
       VStack(alignment: .trailing, spacing: Spacing.xs) {

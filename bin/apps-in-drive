@@ -99,6 +99,8 @@ LOCK_STALE="${APPS_IN_DRIVE_LOCK_STALE:-900}"
 SESSION_GRACE=5
 LAUNCH_QUIET="${APPS_IN_DRIVE_LAUNCH_QUIET:-10}"
 LAUNCH_MAX="${APPS_IN_DRIVE_LAUNCH_MAX:-120}"
+OFFLINE_WAIT="${APPS_IN_DRIVE_OFFLINE_WAIT:-3600}"
+RETRY_EVERY="${APPS_IN_DRIVE_RETRY_EVERY:-10}"
 
 die() {
   printf 'apps-in-drive: %s\n' "$*" >&2
@@ -966,23 +968,28 @@ hydrate_list() {
   info "$label: $n bands, $APPS_IN_DRIVE_PARALLEL in parallel…"
   start=$SECONDS
   if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then
-    printf '%s\n' "$todo" | hydrate_with_progress
+    printf '%s\n' "$todo" | hydrate_with_progress || return
   else
-    printf '%s\n' "$todo" | tr '\n' '\0' | xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" cat >/dev/null
+    printf '%s\n' "$todo" | tr '\n' '\0' | xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" cat >/dev/null || return
   fi
   info "  done in $((SECONDS - start)) s"
 }
 
 hydrate_with_progress() {
-  local list sizes
+  local list sizes rc=0
   list=$(mktemp "${TMPDIR:-/tmp}/apps-in-drive-hydrate.XXXXXX")
   sizes="$list.sizes"
   cat >"$list"
   band_sizes <"$list" >"$sizes"
   tr '\n' '\0' <"$list" |
     xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" sh -c 'cat -- "$@" >/dev/null && printf "%s\n" "$@"' sh |
-    progress_lines "$sizes" progress
+    progress_lines "$sizes" progress || rc=$?
   rm -f "$list" "$sizes"
+  return "$rc"
+}
+
+hydrate_whole_app() {
+  if [ -n "${TRANSFER_RETRY:-}" ]; then whole_app_bands "$1"; else printf '%s' "$3"; fi | hydrate_list "$2"
 }
 
 prefetch_cap_kb() {
@@ -1685,10 +1692,14 @@ cmd_pack() {
   fi
   if uses_rclone; then
     info "Uploading to $APPS_IN_DRIVE_REMOTE/${name}…"
-    local start=$SECONDS
-    rclone move "$out" "$APPS_IN_DRIVE_REMOTE/$name" --transfers "$APPS_IN_DRIVE_PARALLEL" --delete-empty-src-dirs \
+    local start=$SECONDS refresher
+    move_lock_refresher "$name" </dev/null >/dev/null 2>&1 &
+    refresher=$!
+    retry_transfer "the original was not touched and the image waits in $out" \
+      rclone move "$out" "$APPS_IN_DRIVE_REMOTE/$name" --transfers "$APPS_IN_DRIVE_PARALLEL" --delete-empty-src-dirs \
       --stats 2s --stats-one-line --stats-log-level NOTICE ||
       fail move.upload-interrupted "upload interrupted: run \"rclone move \"$out\" \"$APPS_IN_DRIVE_REMOTE/$name\"\" to resume it"
+    kill "$refresher" 2>/dev/null || true
     rmdir "$out" 2>/dev/null || true
     info "  uploaded in $((SECONDS - start)) s"
     lock_release "$name"
@@ -1761,16 +1772,16 @@ cmd_mount() {
   mkdir -p "$mnt" "$(dirname "$shadow")" "$APPS_IN_DRIVE_HOME/state"
   rm -f "$(stats_file "$name")" "$(deferred_file "$name")"
   band_kbs "$name" >"$(stats_bands "$name")"
-  local session=normal prefetched=""
+  local session=normal prefetched="" stays="\"$name\" was not opened and what it downloaded stays on this Mac"
   if [ "$writable" = 1 ]; then
     session=writable
   elif [ ! -e "$(verified_marker "$name")" ]; then
     session=first
     prefetched=$(whole_app_bands "$name")
-    printf '%s' "$prefetched" | hydrate_list "First launch on this Mac (macOS checks the whole app)"
+    retry_transfer "$stays" hydrate_whole_app "$name" "First launch on this Mac (macOS checks the whole app)" "$prefetched"
   elif [ "$(cache_rule "$name")" = all ]; then
     prefetched=$(whole_app_bands "$name")
-    printf '%s' "$prefetched" | hydrate_list "Keeping the whole app on this Mac"
+    retry_transfer "$stays" hydrate_whole_app "$name" "Keeping the whole app on this Mac" "$prefetched"
   elif [ -n "${DEFER_AFTER_LAUNCH:-}" ] && [ -f "$(launch_file "$name")" ]; then
     local startup
     startup=$(startup_cloud_bands "$name")
@@ -2622,7 +2633,8 @@ move_copy() {
   if uses_rclone; then require_rclone; fi
   [ "$(journal_get "$name" step)" = copy ] || ! name_taken "$name" || die "\"$name\" already exists on the drive \"$DRIVE_ID\""
   journal_put "$name" "$3" "$DRIVE_ID" copy
-  rclone copy "$src" "$dst" --exclude 'write.lock*' --transfers "$APPS_IN_DRIVE_PARALLEL" \
+  retry_transfer "\"$name\" stays on \"$3\"" \
+    rclone copy "$src" "$dst" --exclude 'write.lock*' --transfers "$APPS_IN_DRIVE_PARALLEL" \
     --stats 2s --stats-one-line --stats-log-level NOTICE ||
     die "the copy to \"$DRIVE_ID\" stopped: \"$name\" stays on \"$3\", run the move again to resume it"
 }
@@ -2870,13 +2882,43 @@ cmd_drives() {
 
 now_ms() { perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000'; }
 
+network_state() { if route -n get default >/dev/null 2>&1; then echo unreachable; else echo offline; fi; }
+
+list_drive_top() {
+  rclone lsf --dirs-only --max-depth 1 --contimeout 5s --timeout 10s --low-level-retries 1 --retries 1 "$APPS_IN_DRIVE_REMOTE"
+}
+
+pause_while_drive_silent() {
+  local start=$SECONDS
+  if ! uses_rclone || list_drive_top >/dev/null 2>&1; then return 1; fi
+  info "$(drive_label) does not answer: waiting for it…"
+  if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then printf '@paused reason=%s\n' "$(network_state)" >&2; fi
+  until list_drive_top >/dev/null 2>&1; do
+    [ $((SECONDS - start)) -lt "$OFFLINE_WAIT" ] ||
+      fail transfer.network-lost "the drive did not answer for $(((OFFLINE_WAIT + 59) / 60)) min: $1, run the command again once it answers"
+    sleep "$RETRY_EVERY"
+  done
+  info "$(drive_label) answers again: resuming…"
+  if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then printf '@resumed\n' >&2; fi
+}
+
+retry_transfer() {
+  local stays=$1 rc TRANSFER_RETRY=""
+  shift
+  until "$@"; do
+    rc=$?
+    pause_while_drive_silent "$stays" || return "$rc"
+    TRANSFER_RETRY=1
+  done
+}
+
 failure_kind() {
   case $1 in
     *InvalidAccessKeyId* | *SignatureDoesNotMatch* | *AccessDenied* | *"StatusCode: 401"* | *"StatusCode: 403"*) echo keys ;;
     *"access_key_id not found"* | *"secret_access_key not found"*) echo nokeys ;;
     *NoSuchBucket* | *"directory not found"* | *"StatusCode: 404"*) echo nobucket ;;
     *"dial tcp"* | *"no such host"* | *"connection refused"* | *timeout* | *"network is unreachable"* | *"no route to host"*)
-      if route -n get default >/dev/null 2>&1; then echo unreachable; else echo offline; fi
+      network_state
       ;;
     *) echo error ;;
   esac
@@ -2952,8 +2994,7 @@ cmd_check() {
   local probe folders confs count leftovers err start ms rc=0
   err=$(mktemp)
   start=$(now_ms)
-  folders=$(rclone lsf --dirs-only --max-depth 1 --contimeout 5s --timeout 10s --low-level-retries 1 --retries 1 \
-    "$APPS_IN_DRIVE_REMOTE" 2>"$err") || rc=$?
+  folders=$(list_drive_top 2>"$err") || rc=$?
   ms=$(($(now_ms) - start))
   if [ "$rc" != 0 ]; then
     local detail

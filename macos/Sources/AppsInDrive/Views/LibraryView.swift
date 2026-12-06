@@ -23,6 +23,13 @@ struct LibraryView: View {
 
   private var busy: Set<String> { drive.busyNames }
 
+  private func movePause(_ appName: String) -> TransferPause? {
+    for case (let key, .moving(_, let name, _)) in drive.activities where name == appName {
+      return drive.transferPauses[key]
+    }
+    return nil
+  }
+
   private func waitingMove(_ appName: String) -> String? {
     for case .waiting(let title, let name) in drive.activities.values where name == appName { return title }
     return nil
@@ -207,7 +214,10 @@ struct LibraryView: View {
     if let (progress, detail) = moving[item.name], item.place == .moving {
       HStack(alignment: .top, spacing: Spacing.m) {
         AppIcon(image: item.installed.map { NSWorkspace.shared.icon(forFile: $0.url.path) })
-        StepProgress(StepProgressModel(progress: progress, appName: item.name), detail: detail)
+        VStack(alignment: .leading, spacing: Spacing.s) {
+          StepProgress(StepProgressModel(progress: progress, appName: item.name), detail: detail)
+          if let pause = movePause(item.name) { PauseLine(pause: pause) }
+        }
       }
       .padding(.vertical, Spacing.s)
     } else if item.place == .moving, let waiting = waitingMove(item.name) {
@@ -237,6 +247,7 @@ struct LibraryView: View {
         : nil,
       drive: drive.hasSeveralDrives ? drive.drive(of: app) : nil,
       isUnreachable: drive.isUnreachable(app),
+      pause: drive.transferPauses[app.name],
       onAction: { actions.perform($0, on: item) })
   }
 
