@@ -442,13 +442,12 @@ if [ "$BACKEND" = rclone ]; then
 fi
 
 if [ "$BACKEND" = rclone ]; then
-  PENDING="$(find "$APPS_IN_DRIVE_HOME/cache/vfsMeta" -type d -name hello-world | head -n 1)/pending-upload"
-  printf '{"Dirty": true}' >"$PENDING"
-  (sleep 4; printf '{"Dirty": false}' >"$PENDING") &
-  UPLOADED_PID=$!
+  "$BIN" list >/dev/null
+  check "the drive is mounted before a write to it" sh -c 'mount | grep -qF " on $0 ("' "$APPS_IN_DRIVE_ROOT"
+  head -c 2000000 /dev/urandom >"$APPS_IN_DRIVE_ROOT/hello-world/saving-test"
   APPS_IN_DRIVE_STEPS=1 "$BIN" evict hello-world >/dev/null 2>"$WORK/saving.log" || true
-  wait "$UPLOADED_PID"
   check "saving changes to the drive says how many parts are left" grep -qE '^@saving left=[1-9][0-9]*$' "$WORK/saving.log"
+  rm -f "$WORK/remote/hello-world/saving-test"
 fi
 MNT=$("$BIN" mount hello-world)
 check "runtime writes persist across mounts" test -f "$MNT/Hello World.app/Contents/Resources/written-at-runtime"
