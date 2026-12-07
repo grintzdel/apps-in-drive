@@ -258,12 +258,16 @@ struct LibraryView: View {
           StepProgress(StepProgressModel(progress: progress, appName: item.name, pause: movePause(item.name)), detail: detail)
           if let pause = movePause(item.name) { PauseLine(pause: pause) }
         }
+        Spacer()
+        RowControlsSpace()
       }
       .padding(.vertical, Spacing.s)
     } else if item.place == .moving, let waiting = waitingMove(item.name) {
       HStack(alignment: .top, spacing: Spacing.m) {
         AppIcon(image: item.installed.map { NSWorkspace.shared.icon(forFile: $0.url.path) })
         WaitingLine(title: waiting)
+        Spacer()
+        RowControlsSpace()
       }
       .padding(.vertical, Spacing.s)
     } else if let copy = item.drive {
