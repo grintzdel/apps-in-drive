@@ -184,7 +184,9 @@ struct HelpCommands: View {
     return Diagnostics.text(
       appVersion: version, system: ProcessInfo.processInfo.operatingSystemVersionString,
       provider: drive.hasNoDrive ? "none" : settings.provider.label, appCount: drive.apps.count, log: log,
-      secrets: [settings.bucket, host, settings.remote, Keychain.storageKeys()?.accessKeyID ?? ""])
+      failures: drive.log.finished,
+      secrets: [settings.bucket, host, settings.remote, Keychain.storageKeys()?.accessKeyID ?? ""]
+        + Diagnostics.secrets(driveLocations: drive.drives.map(\.location)))
   }
 }
 

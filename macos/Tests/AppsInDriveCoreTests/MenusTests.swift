@@ -327,6 +327,42 @@ func installedApp(_ name: String) -> InstalledApp {
   }
 }
 
+@Suite struct DiagnosticsSourcesTests {
+  @Test func removesTheRemoteAndBucketOfEveryRcloneDrive() {
+    let secrets = Diagnostics.secrets(driveLocations: ["aid-main:games", "work-r2:tools/mac", "/Users/me/Drive"])
+    #expect(Set(secrets) == ["aid-main", "games", "work-r2", "tools", "mac"])
+  }
+
+  @Test func addsTheEngineLinesOfRecentFailures() {
+    let failed = FinishedTask(
+      appName: "GoLand", title: "Moving GoLand stopped", text: "", outcome: .failed,
+      endedAt: Date(timeIntervalSince1970: 1_800_000_000), seconds: 40,
+      details: "move.upload-interrupted\napps-in-drive: upload to games failed")
+    let done = FinishedTask(
+      appName: "Xcode", title: "Xcode is on the drive", text: "", outcome: .done, endedAt: .now, seconds: 90,
+      details: "should not show")
+    let text = Diagnostics.text(
+      appVersion: "1.0 (7)", system: "macOS 26.2", provider: "Cloudflare R2", appCount: 3, log: ["rclone line"],
+      failures: [failed, done], secrets: ["games"])
+    #expect(text.contains("Moving GoLand stopped\nmove.upload-interrupted\napps-in-drive: upload to ‹removed› failed"))
+    #expect(!text.contains("should not show"))
+    #expect(text.hasSuffix("rclone line"))
+  }
+
+  @Test func keepsTheLastFiftyEngineLines() {
+    let failures = (1...30).map { n in
+      FinishedTask(
+        appName: "A\(n)", title: "Task \(n) stopped", text: "", outcome: .failed,
+        endedAt: Date(timeIntervalSince1970: Double(1_800_000_000 - n)), seconds: 1, details: "code.\(n)\nline of \(n)")
+    }
+    let text = Diagnostics.text(
+      appVersion: "1", system: "macOS", provider: "R2", appCount: 1, log: [], failures: failures, secrets: [])
+    #expect(text.contains("Task 1 stopped\ncode.1\nline of 1"))
+    #expect(text.contains("Task 16 stopped"))
+    #expect(!text.contains("Task 17 stopped"))
+  }
+}
+
 @Suite struct RowButtonTests {
   func checked(_ name: String, failed: Bool = false, fingerprint: Bool = true) -> DriveApp {
     let app = menuApp(name, fingerprint: fingerprint, failedCheck: failed ? "2026-12-01T10:00:00" : nil)

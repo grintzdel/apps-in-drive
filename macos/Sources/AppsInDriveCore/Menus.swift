@@ -264,14 +264,28 @@ public enum Diagnostics {
     return clean
   }
 
+  public static func secrets(driveLocations: [String]) -> [String] {
+    driveLocations.filter { !$0.hasPrefix("/") }.flatMap { location in
+      location.split(whereSeparator: { $0 == ":" || $0 == "/" }).map(String.init)
+    }
+  }
+
   public static func text(
-    appVersion: String, system: String, provider: String, appCount: Int, log: [String], secrets: [String]
+    appVersion: String, system: String, provider: String, appCount: Int, log: [String],
+    failures: [FinishedTask] = [], secrets: [String]
   ) -> String {
     let header = [
       "Apps in Drive \(appVersion)", system, "Drive: \(provider), \(appCount) app\(appCount == 1 ? "" : "s")",
-      "Last \(logLines) lines of the drive log:",
     ]
-    return (header + log.suffix(logLines).map { redact($0, secrets: secrets) }).joined(separator: "\n")
+    var engine: [String] = []
+    for task in failures where task.outcome == .failed {
+      let lines = [task.title] + (task.details ?? "").split(separator: "\n").map(String.init)
+      guard engine.count + lines.count <= logLines else { break }
+      engine += lines
+    }
+    let engineSection = engine.isEmpty ? [] : ["Engine lines of the last failed tasks:"] + engine
+    let logSection = ["Last \(logLines) lines of the drive log:"] + log.suffix(logLines)
+    return (header + (engineSection + logSection).map { redact($0, secrets: secrets) }).joined(separator: "\n")
   }
 }
 
