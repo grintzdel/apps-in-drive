@@ -105,6 +105,21 @@ import Testing
     #expect(running.fraction == 0.25)
   }
 
+  @Test func aCopyBetweenDrivesGivesItsSizesAndTheTimeLeftOfTheWholeMove() {
+    var move = DriveMoveProgress(appName: "GoLand", from: "R2 personal", to: "Work NAS")
+    let start = Date(timeIntervalSince1970: 0)
+    move.read("@copy", at: start)
+    #expect(StepProgressModel(move: move).numbers == nil)
+    move.read("2026/12/04 14:00:00 NOTICE: 0 B / 4 GiB, 0%, 0 B/s, ETA -", at: start)
+    move.read("2026/12/04 14:00:10 NOTICE: 1 GiB / 4 GiB, 25%, 100 MiB/s, ETA 30s", at: start.addingTimeInterval(10))
+    #expect(StepProgressModel(move: move).numbers
+      == "\(Bytes.text(1 << 30)) of \(Bytes.text(4 << 30)) · \(TimeLeft.text(seconds: 30 + CheckTime.onTheDrive(bytes: 4 << 30)))")
+    move.read("@check")
+    #expect(StepProgressModel(move: move).numbers == TimeLeft.text(seconds: CheckTime.onTheDrive(bytes: 4 << 30)))
+    move.read("@switch")
+    #expect(StepProgressModel(move: move).numbers == nil)
+  }
+
   @Test func announcesANewStepWithTheAppAndTheStep() {
     let checking = StepProgressModel(progress: progress(["@check"]), appName: "GoLand")
     let uploading = StepProgressModel(progress: progress(["@check", "@upload"]), appName: "GoLand")

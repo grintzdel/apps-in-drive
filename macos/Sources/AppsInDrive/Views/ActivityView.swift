@@ -20,8 +20,9 @@ struct RunningTask: Identifiable {
     switch activity {
     case .opening(_, let download, _): download
     case .moving(let progress, _, _): progress.transfer
+    case .relocating(let progress): progress.transfer
     case .working(_, _, let download): download
-    case .relocating, .waiting: nil
+    case .waiting: nil
     }
   }
 
@@ -29,8 +30,9 @@ struct RunningTask: Identifiable {
     switch activity {
     case .opening(_, let download, let label): LaunchActivity.secondsLeft(download: download, label: label)
     case .moving(let progress, _, _): progress.secondsLeft
+    case .relocating(let progress): progress.secondsLeft
     case .working(_, _, let download): download?.secondsLeft
-    case .relocating, .waiting: nil
+    case .waiting: nil
     }
   }
 

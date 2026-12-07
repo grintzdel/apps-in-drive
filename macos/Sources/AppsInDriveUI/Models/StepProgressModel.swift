@@ -63,7 +63,13 @@ public struct StepProgressModel: Equatable, Sendable {
     self.init(
       title: stopped ? String(localized: "Moving \(move.appName) stopped") : String(localized: "Moving \(move.appName) to \(move.to)"),
       stepTitles: DriveMoveProgress.Step.allCases.map(move.title), current: move.step.number, stopped: stopped,
-      fraction: move.fraction, numbers: nil)
+      fraction: move.fraction, numbers: Self.numbers(move))
+  }
+
+  private static func numbers(_ move: DriveMoveProgress) -> String? {
+    guard let seconds = move.secondsLeft else { return nil }
+    guard let transfer = move.transfer else { return TimeLeft.text(seconds: seconds) }
+    return String(localized: "\(Bytes.text(transfer.doneBytes)) of \(Bytes.text(transfer.totalBytes)) · \(TimeLeft.text(seconds: seconds))")
   }
 
   private init(

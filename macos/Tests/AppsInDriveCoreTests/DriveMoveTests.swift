@@ -40,6 +40,42 @@ private func drive(_ id: String, _ name: String? = nil) -> DriveInfo {
     #expect(progress(["@check", line]).fraction == nil)
   }
 
+  @Test func readsTheCopiedBytesFromRclone() {
+    let move = progress(["@copy", "2026/12/04 14:00:00 NOTICE: 1 GiB / 4 GiB, 25%, 40 MiB/s, ETA 1m"])
+    #expect(move.transfer?.doneBytes == 1 << 30)
+    #expect(move.transfer?.totalBytes == 4 << 30)
+  }
+
+  @Test func givesNoTimeLeftBeforeTheCopyHasAPace() {
+    #expect(progress(["@copy"]).secondsLeft == nil)
+  }
+
+  @Test func theTimeLeftOfTheCopyCountsTheCheckOnTheOtherDrive() {
+    #expect(copying().secondsLeft == 30 + CheckTime.onTheDrive(bytes: 4 << 30))
+  }
+
+  @Test func whileItChecksTheCopyOnlyTheCheckIsLeft() {
+    var move = copying()
+    move.read("@check")
+    #expect(move.secondsLeft == CheckTime.onTheDrive(bytes: 4 << 30))
+    #expect(move.transfer == nil)
+  }
+
+  @Test func givesNoTimeLeftOnceTheCopyIsChecked() {
+    var move = copying()
+    move.read("@switch")
+    #expect(move.secondsLeft == nil)
+  }
+
+  private func copying() -> DriveMoveProgress {
+    var move = DriveMoveProgress(appName: "GoLand", from: "R2 personal", to: "Work NAS")
+    let start = Date(timeIntervalSince1970: 0)
+    move.read("@copy", at: start)
+    move.read("2026/12/04 14:00:00 NOTICE: 0 B / 4 GiB, 0%, 0 B/s, ETA -", at: start)
+    move.read("2026/12/04 14:00:10 NOTICE: 1 GiB / 4 GiB, 25%, 100 MiB/s, ETA 30s", at: start.addingTimeInterval(10))
+    return move
+  }
+
   @Test func ignoresStepsItDoesNotKnow() {
     #expect(progress(["@check", "@upload"]).step == .check)
   }
