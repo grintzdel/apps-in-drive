@@ -1428,12 +1428,14 @@ pending_uploads() {
 }
 
 wait_uploads() {
-  local name=$1 n shown=0
+  local name=$1 n shown=0 said=""
   uses_rclone || return 0
   sleep 1
   while n=$(pending_uploads "$name") && [ "$n" -gt 0 ]; do
     [ "$shown" = 1 ] || info "Uploading changes to the drive ($n files)…"
     shown=1
+    if [ -n "${APPS_IN_DRIVE_STEPS:-}" ] && [ "$n" != "$said" ]; then printf '@saving left=%s\n' "$n" >&2; fi
+    said=$n
     sleep 2
   done
 }
@@ -1670,6 +1672,11 @@ cmd_unlock() {
   info "Write lock of \"$name\" removed (it was held by $(lock_holder "$lock"))"
 }
 
+staged_bytes() {
+  local out="$APPS_IN_DRIVE_HOME/staging/$1"
+  echo $(($({ du -sk "$out.sparsebundle" "$out" 2>/dev/null || true; } | awk '{ kb += $1 } END { print kb + 0 }') * 1024))
+}
+
 pack_image() {
   local src=$1 name=$2 band_mb=$3 remove_leftover=$4 app kb out stage stage_mnt
   app=$(basename "$src")
@@ -1679,7 +1686,7 @@ pack_image() {
   stage_mnt="$APPS_IN_DRIVE_HOME/staging/$name.mnt"
   if [ -e "$stage" ] || [ -e "$out" ]; then
     if [ -z "$remove_leftover" ]; then
-      fail move.leftover name="$name" bytes="$(($(du -sk "$stage" "$out" 2>/dev/null | awk '{ kb += $1 } END { print kb + 0 }') * 1024))" \
+      fail move.leftover name="$name" bytes="$(staged_bytes "$name")" \
         "a temporary image is already in $APPS_IN_DRIVE_HOME/staging (delete it or use --remove-leftover, then try again)"
     fi
     if is_mounted "$stage_mnt"; then
@@ -1697,7 +1704,7 @@ pack_image() {
   info "Copying the app into the image…"
   if ! ditto "$src" "$stage_mnt/$app"; then
     hdi detach -quiet -force "$stage_mnt" || true
-    fail move.copy-failed "copy failed, temporary image left in $stage"
+    fail move.copy-failed name="$name" bytes="$(staged_bytes "$name")" "copy failed, temporary image left in $stage"
   fi
   step check
   info "Checking the copy…"
@@ -2329,8 +2336,11 @@ cmd_verify() {
   local status=0
   check_image "$name" || status=$?
   case $status in
-    0) info "Image intact on the drive: $CHECKED_FILES files checked" ;;
-    2) fail check.no-checksums name="$name" "no checksums for \"$name\" (uploaded before this version): apps-in-drive verify $name --deep" ;;
+    0)
+      info "Image intact on the drive: $CHECKED_FILES files checked"
+      if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then printf '@checked files=%s\n' "$CHECKED_FILES" >&2; fi
+      ;;
+    2) fail check.no-checksums name="$name" bytes="$(($(image_kb "$name") * 1024))" "no checksums for \"$name\" (uploaded before this version): apps-in-drive verify $name --deep" ;;
     *) fail check.failed name="$name" bad="$CHECK_BAD" "$CHECK_BAD image file(s) missing or different on the drive" ;;
   esac
 }
@@ -2379,6 +2389,9 @@ compare_with_installed() {
     return 1
   fi
   differ=$(LC_ALL=C comm -3 "$ours" "$theirs" | count_lines)
+  COMPARE_DIFF_FILES=$(LC_ALL=C comm -3 "$ours" "$theirs" |
+    awk '{ sub(/^\t+/, ""); kind = $1; sub(/^[^ ]+ /, ""); if (kind == "link") sub(/ -> .*$/, ""); else sub(/ [^ ]+$/, ""); print }' |
+    LC_ALL=C sort -u | count_lines)
   COMPARED_FILES=$(grep -c '^file ' "$ours" || true)
   rm -f "$ours" "$theirs" "$errors"
   [ "$differ" = 0 ] && return 0
@@ -2427,7 +2440,7 @@ verify_signature() {
   case $code in
     '') [ -z "$problem" ] || die "$problem" ;;
     no-installed-copy) fail check.no-installed-copy name="$name" signature="$signature" "$problem" ;;
-    copy-differs) fail check.copy-differs name="$name" diff="$COMPARE_DIFF" "$problem" ;;
+    copy-differs) fail check.copy-differs name="$name" diff="$COMPARE_DIFF" files="$COMPARE_DIFF_FILES" "$problem" ;;
     not-an-app) fail check.not-an-app "$problem" ;;
     *) fail "check.$code" name="$name" "$problem" ;;
   esac

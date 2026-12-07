@@ -343,6 +343,18 @@ hdiutil attach -quiet -nobrowse -noautoopen -mountpoint "$CLEANED.mnt" "$CLEANED
 check "clean ejects the temporary image a stopped move left" fails sh -c 'mount | grep -qF "/cleaned-app.mnt ("'
 check "clean deletes what a stopped move left on this Mac" fails test -e "$CLEANED.sparsebundle" -o -e "$CLEANED" -o -e "$CLEANED.mnt"
 check "clean with nothing left does nothing" "$BIN" clean cleaned-app
+mkdir -p "$WORK/broken-ditto"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/broken-ditto/ditto"
+chmod +x "$WORK/broken-ditto/ditto"
+copy_failure_reported() {
+  local errors
+  errors=$(PATH="$WORK/broken-ditto:$PATH" APPS_IN_DRIVE_STEPS=1 "$BIN" pack "$SRC" --name copy-fails --band-mb 1 2>&1 >/dev/null || true)
+  printf '%s\n' "$errors"
+  printf '%s\n' "$errors" | grep -qE '^@error move.copy-failed name=copy-fails bytes=[1-9][0-9]*$'
+}
+check "a copy that fails says how much temporary data it left" copy_failure_reported
+"$BIN" clean copy-fails >/dev/null
+check "clean removes what a failed copy left" fails test -e "$APPS_IN_DRIVE_HOME/staging/copy-fails.sparsebundle"
 check "pack drops local writes left by an older image of the same name" fails test -e "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
 check "pack forgets that an older image was verified" fails test -e "$APPS_IN_DRIVE_HOME/state/hello-world.verified"
 check "pack stores the image on the drive" test -f "$(stored_bands)/../Info.plist"
@@ -392,6 +404,8 @@ if [ "$BACKEND" = rclone ]; then
   rm -f "$(stored_bands)/from-other-mac" "$APPS_IN_DRIVE_HOME/state/hello-world.drive-kb"
 fi
 check "verify accepts an intact image" "$BIN" verify hello-world
+check "a passing check says how many parts of the image it checked" \
+  sh -c 'APPS_IN_DRIVE_STEPS=1 "$0" verify hello-world 2>&1 >/dev/null | grep -qE "^@checked files=[1-9][0-9]*$"' "$BIN"
 check "porcelain list gives no failed check for an intact image" test -z "$(field 21)"
 if [ "$BACKEND" = folder ]; then
   check "porcelain drive reports an iCloud-style folder drive" test "$(drive_field 1)" = icloud
@@ -427,7 +441,15 @@ if [ "$BACKEND" = rclone ]; then
   check "after the first session the cache keeps nothing until the app's own reads are known" test "$(cached_kb)" -lt 1000
 fi
 
-if [ "$BACKEND" = rclone ]; then "$BIN" evict hello-world >/dev/null 2>&1; fi
+if [ "$BACKEND" = rclone ]; then
+  PENDING="$(find "$APPS_IN_DRIVE_HOME/cache/vfsMeta" -type d -name hello-world | head -n 1)/pending-upload"
+  printf '{"Dirty": true}' >"$PENDING"
+  (sleep 4; printf '{"Dirty": false}' >"$PENDING") &
+  UPLOADED_PID=$!
+  APPS_IN_DRIVE_STEPS=1 "$BIN" evict hello-world >/dev/null 2>"$WORK/saving.log" || true
+  wait "$UPLOADED_PID"
+  check "saving changes to the drive says how many parts are left" grep -qE '^@saving left=[1-9][0-9]*$' "$WORK/saving.log"
+fi
 MNT=$("$BIN" mount hello-world)
 check "runtime writes persist across mounts" test -f "$MNT/Hello World.app/Contents/Resources/written-at-runtime"
 head -c 100000 "$MNT/Hello World.app/Contents/Resources/blob.bin" >/dev/null
@@ -1480,7 +1502,8 @@ APPS_IN_DRIVE_STEPS=1 "$BIN" pack "$WORK/src3/Hello World.app" --name third --ba
 check "pack announces its steps in order" test "$(grep '^@' "$WORK/steps.log" | tr '\n' ' ')" = "@copy @check @upload @verify "
 rm "$(stored_dir third)/image.md5"
 check "verify refuses an image without a fingerprint" fails "$BIN" verify third
-check "an image without a fingerprint has its code" fails_with "check.no-checksums name=third" "$BIN" verify third
+check "an image without a fingerprint has its code and the size a full check downloads" \
+  sh -c 'APPS_IN_DRIVE_STEPS=1 "$0" verify third 2>&1 >/dev/null | grep -qE "^@error check.no-checksums name=third bytes=[1-9][0-9]{6,}$"' "$BIN"
 check "a deep verify checks the app signature and records a fingerprint" \
   sh -c '"$0" verify third --deep && test -s "$1/image.md5"' "$BIN" "$(stored_dir third)"
 check "a deep verify leaves no write lock on the drive" fails test -e "$(stored_dir third)/write.lock"
@@ -1536,8 +1559,8 @@ check "a deep verify with spaces and an empty folder in the copy reports the fol
 variant
 printf 'changed since' >>"$VARIANT/Contents/Resources/blob.bin"
 check "the file-by-file check catches a file whose content differs" differs
-check "a copy that differs has its code and how many lines differ" \
-  fails_with "check.copy-differs name=fourth diff=2" "$BIN" verify fourth --deep --against "$VARIANT"
+check "a copy that differs has its code, how many lines and how many files differ" \
+  fails_with "check.copy-differs name=fourth diff=2 files=1" "$BIN" verify fourth --deep --against "$VARIANT"
 variant
 rm "$VARIANT/Contents/Resources/lib/v1/data"
 check "the file-by-file check catches a file missing from the installed copy" differs

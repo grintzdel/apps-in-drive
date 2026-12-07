@@ -143,10 +143,11 @@ import Testing
   }
 
   @Test func aCopyThatStoppedOffersToRemoveItAndMoveAgain() {
-    for code in ["move.copy-failed", "move.copy-different", "move.copy-signature"] {
+    for code in ["move.copy-different", "move.copy-signature"] {
       #expect(EngineMessage.actions(for: code) == [.removeAndMove], "\(code)")
       #expect(EngineMessage.retryRemovesLeftover(code), "\(code)")
     }
+    #expect(EngineMessage.retryRemovesLeftover("move.copy-failed"))
     #expect(EngineMessage.retryRemovesLeftover("move.leftover"))
     #expect(!EngineMessage.retryRemovesLeftover("move.upload-interrupted"))
     #expect(!EngineMessage.retryRemovesLeftover(nil))

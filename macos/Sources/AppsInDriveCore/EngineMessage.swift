@@ -164,7 +164,10 @@ public enum EngineMessage {
       }
       return String(localized: "An earlier move of \(app) did not finish and left \(Bytes.text(bytes)) of temporary files on this Mac. Remove them to move it again.")
     case "move.copy-failed":
-      return String(localized: "Moving \(app) stopped at step 1 of 4: the app could not be copied into its image. \(app) is unchanged on this Mac.")
+      guard let bytes = fields["bytes"].flatMap(Int64.init), bytes > 0 else {
+        return String(localized: "Moving \(app) stopped at step 1 of 4: the app could not be copied into its image. \(app) is unchanged on this Mac.")
+      }
+      return String(localized: "Moving \(app) stopped at step 1 of 4: the app could not be copied into its image. \(app) is unchanged on this Mac. \(Bytes.text(bytes)) of temporary files are left.")
     case "move.copy-different":
       return String(localized: "Moving \(app) stopped at step 2 of 4: the copy does not match the app. Nothing was uploaded. If \(app) is open or updating, quit it, then try again.")
     case "move.copy-signature":
@@ -215,6 +218,9 @@ public enum EngineMessage {
       return String(localized: "\(app) on the drive is not signed, and no installed copy was found to compare it with. Choose an installed copy to compare every file.")
     case "check.no-installed-copy":
       return String(localized: "The signature of \(app) on the drive is not valid, which happens with apps that update themselves, and no installed copy was found to compare it with. Choose an installed copy to compare every file.")
+    case "check.copy-differs" where (fields["files"].flatMap(Int.init) ?? 0) > 0:
+      let files = fields["files"].flatMap(Int.init) ?? 0
+      return String(localized: "The image of \(app) differs from the copy on this Mac in \(files) files, probably because it updated itself after it was moved. Move the installed copy to the drive again to replace the image.")
     case "check.copy-differs":
       return String(localized: "The image of \(app) does not match the installed copy. If that copy was updated since the app was moved, choose a copy of the same version, or move \(app) to the drive again to replace the image.")
     case "check.copy-unreadable":
@@ -224,7 +230,10 @@ public enum EngineMessage {
     case "check.changed-while-checking":
       return String(localized: "The full check of \(app) passed, but its result could not be saved because the image changed during the check. Run the check again.")
     case "check.no-checksums":
-      return String(localized: "\(app) was moved with an older version of Apps in Drive, so the quick check is not available. Run a full check once: it downloads the whole app and makes later checks quick.")
+      guard let bytes = fields["bytes"].flatMap(Int64.init), bytes > 0 else {
+        return String(localized: "\(app) was moved with an older version of Apps in Drive, so the quick check is not available. Run a full check once: it downloads the whole app and makes later checks quick.")
+      }
+      return String(localized: "\(app) was moved with an older version of Apps in Drive, so the quick check is not available. Run a full check once: it downloads the whole app (\(Bytes.text(bytes))) and makes later checks quick.")
     case "check.failed":
       guard let bad else {
         return String(localized: "The check of \(app) failed: parts of its image are missing or different on the drive, so it may not open correctly. If \(app) is still installed on this Mac, move it to the drive again to replace the image.")
@@ -301,6 +310,7 @@ public enum ProblemAction: Hashable, Sendable {
   case showInFinder, chooseInstalledCopy, removeLock, copyDetails
   case openDirectly, removeAndMoveAgain, removeCopied, checkNow, checkAgain, moveToDriveAgain, finishMigration, resumeUpload
   case openStorageSettings
+  case removeTemporaryFiles
 
   public static let installCommand = "brew install rclone"
   public static let storageSettings = URL(string: "x-apple.systempreferences:com.apple.settings.Storage")!
@@ -328,6 +338,7 @@ public enum ProblemAction: Hashable, Sendable {
     case .finishMigration: String(localized: "Finish")
     case .resumeUpload: String(localized: "Resume the upload")
     case .openStorageSettings: String(localized: "Open Storage settings")
+    case .removeTemporaryFiles: String(localized: "Remove temporary files")
     }
   }
 }
@@ -358,6 +369,7 @@ extension EngineMessage {
     case "launch.launcher-missing": [.chooseLauncher, .openDirectly]
     case "move.verify-failed": [.removeAndMoveAgain]
     case "move.upload-interrupted": [.resumeUpload, .removeCopied]
+    case "move.copy-failed": [.removeTemporaryFiles]
     case "move.not-listed-yet": [.checkNow]
     case "check.failed": [.checkAgain, .moveToDriveAgain]
     case "check.changed-while-checking": [.checkAgain]
@@ -383,6 +395,10 @@ extension EngineMessage {
       [.tryAgain]
     default: []
     }
+  }
+
+  public static func removesWithClean(_ code: String?) -> Bool {
+    code == "move.upload-interrupted" || code == "move.copy-failed"
   }
 
   public static func retryRemovesLeftover(_ code: String?) -> Bool {

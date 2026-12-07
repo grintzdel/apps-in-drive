@@ -596,9 +596,11 @@ final class DriveStore {
       ? String(localized: "Checking \(app.displayName) on the drive…")
       : String(localized: "Full check of \(app.displayName) (reads the whole app)…")
     perform(app, label: label, done: String(localized: "\(app.displayName) is checked"), failed: String(localized: "Checking \(app.displayName) stopped"),
-      arguments) { _ in
+      arguments) { steps in
       self.shownNotice = Notice(
-        text: AppMessage.checked(app: app.displayName, full: !(app.hasFingerprint && !deep)), checked: true)
+        text: AppMessage.checked(
+          app: app.displayName, full: !(app.hasFingerprint && !deep), parts: steps.compactMap(CheckedImage.parts(in:)).last),
+        checked: true)
     }
   }
 
@@ -887,7 +889,7 @@ final class DriveStore {
               String(localized: "Moving \(app.name): \(error.localizedDescription)")
             }
           var problem = Problem(text: text, code: code, details: engineError?.details, retry: again)
-          if code == "move.upload-interrupted" {
+          if EngineMessage.removesWithClean(code) {
             problem.discard = { await self.cancelMove(app, name: name, target: target) }
           }
           rowProblems[Self.rowID(installed: app.url)] = problem
@@ -1343,7 +1345,7 @@ final class DriveStore {
 
   private func perform(
     _ app: DriveApp, label: String, done: String, failed: String, _ arguments: [String], quiet: Bool = false,
-    onSuccess: ((String?) -> Void)? = nil
+    onSuccess: ((_ steps: [String]) -> Void)? = nil
   ) {
     let key = app.name
     guard activities[key] == nil else { return }
@@ -1355,6 +1357,7 @@ final class DriveStore {
     }
     workTasks[key] = Task {
       var last: String?
+      var steps: [String] = []
       var download = DownloadProgress()
       do {
         for try await line in taskLines(arguments, key: key) {
@@ -1362,8 +1365,11 @@ final class DriveStore {
             if line == "@resumed" { download.restartEstimate() }
             continue
           }
+          if line.hasPrefix("@") { steps.append(line) }
           if let waiting = WaitingForApp(line: line) {
             wait(for: waiting, key: key, app: app.displayName)
+          } else if let saving = UpdateSaving.text(line: line, arguments: arguments) {
+            activities[key] = .working(label: label, detail: saving)
           } else if download.read(line) {
             speeds.remember(download.bytesPerSecond, .download, drive: app.drive)
             activities[key] = .working(label: label, detail: nil, download: download)
@@ -1375,7 +1381,7 @@ final class DriveStore {
         }
         if stopRequests[key] != nil { throw CancellationError() }
         silentRetries.ended(key)
-        onSuccess?(last)
+        onSuccess?(steps)
         finish(key, app: app.displayName, appID: app.name, title: done, text: last.map(Self.readable) ?? "", outcome: .done,
           quiet: quiet)
       } catch where stopRequests[key] == nil {
