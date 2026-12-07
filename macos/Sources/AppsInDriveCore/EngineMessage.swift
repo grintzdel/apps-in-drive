@@ -120,7 +120,7 @@ public enum EngineMessage {
       String(localized: "This is not an app. Choose an app in Applications.")
     case "update.writes-exist":
       String(localized: "Changes made on this Mac are not on the drive yet. Put them on the drive or roll them back first.")
-    case EngineError.unexpected where fields["cause"] == "mac-full":
+    case EngineError.macFull:
       String(localized: "This Mac is almost out of space, so the task stopped. Free up space on this Mac, then try again.")
     case EngineError.unexpected where fields["cause"] == "offline":
       String(localized: "This Mac lost its network connection, so the task stopped. Connect to a network, then try again.")
@@ -284,8 +284,10 @@ public enum ProblemAction: Hashable, Sendable {
   case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand, removeAndMove, chooseLauncher
   case showInFinder, chooseInstalledCopy, removeLock, copyDetails
   case openDirectly, removeAndMoveAgain, removeCopied, checkNow, checkAgain, moveToDriveAgain, finishMigration, resumeUpload
+  case openStorageSettings
 
   public static let installCommand = "brew install rclone"
+  public static let storageSettings = URL(string: "x-apple.systempreferences:com.apple.settings.Storage")!
 
   public var title: String {
     switch self {
@@ -309,6 +311,7 @@ public enum ProblemAction: Hashable, Sendable {
     case .moveToDriveAgain: String(localized: "Move to drive again")
     case .finishMigration: String(localized: "Finish")
     case .resumeUpload: String(localized: "Resume the upload")
+    case .openStorageSettings: String(localized: "Open Storage settings")
     }
   }
 }
@@ -332,6 +335,7 @@ extension EngineMessage {
     case "drive.unreachable": [.tryAgain, .driveSettings]
     case "drive.settings-invalid": [.driveSettings]
     case EngineError.unexpected: [.tryAgain, .copyDetails]
+    case EngineError.macFull: [.openStorageSettings, .tryAgain]
     case "launch.image-not-opened": [.checkImage]
     case "launch.open-failed": [.tryAgain, .checkImage]
     case "launch.app-missing", "check.no-checksums", "update.check-failed", "rollback.check-failed", "update.restore-failed": [.fullCheck]

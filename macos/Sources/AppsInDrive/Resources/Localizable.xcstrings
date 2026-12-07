@@ -3143,6 +3143,16 @@
         }
       }
     },
+    "Change the limit…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la limite…"
+          }
+        }
+      }
+    },
     "Changes made here" : {
       "localizations" : {
         "fr" : {
@@ -9189,6 +9199,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les apps vont dans le dossier apps-in-drive d’iCloud Drive."
+          }
+        }
+      }
+    },
+    "The apps kept whole on this Mac need %@, more than the %@ limit, so parts of them will be removed. Raise the limit, or keep fewer apps whole." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps conservées en entier sur ce Mac occupent %@, plus que la limite de %@, donc une partie de leurs fichiers sera retirée. Montez la limite, ou conservez moins d’apps en entier."
           }
         }
       }

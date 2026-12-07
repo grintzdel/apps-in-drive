@@ -73,6 +73,8 @@ import SwiftUI
         async let macScan: Void = macApps.reload()
         _ = await (driveRead, macScan)
       }
+    case .openStorageSettings:
+      NSWorkspace.shared.open(ProblemAction.storageSettings)
     case .copyInstallCommand:
       NSPasteboard.general.clearContents()
       NSPasteboard.general.setString(ProblemAction.installCommand, forType: .string)
