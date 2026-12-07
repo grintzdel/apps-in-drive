@@ -431,7 +431,7 @@ struct SetupView: View {
   }
 
   @ViewBuilder private func failure(_ check: SetupCheck, report: CheckReport) -> some View {
-    Text(SetupTest.failureText(check, kind: report.kind, draft: draft))
+    Text(SetupTest.failureText(check, report: report, draft: draft))
       .fixedSize(horizontal: false, vertical: true)
     HStack(spacing: Spacing.s) {
       switch check {
@@ -818,14 +818,12 @@ struct SetupView: View {
     testing = true
     report = nil
     saved = false
-    if addsDrive, let settings = draft.driveSettings,
+    var result = await drive.testDrive(draft)
+    if result.passed, addsDrive, let settings = draft.driveSettings,
       let twin = drive.drives.first(where: { $0.id != addedID && drive.settings(of: $0.id)?.sameStorage(as: settings) == true })
     {
-      report = CheckReport(kind: "error", detail: String(localized: "This storage is already the drive \(twin.displayName)."))
-      testing = false
-      return
+      result = .taken(by: twin.displayName)
     }
-    let result = await drive.testDrive(draft)
     if result.kind == "ok", let settings = draft.driveSettings {
       if addsDrive {
         addedID = await drive.saveDrive(

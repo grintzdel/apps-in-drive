@@ -285,8 +285,12 @@ public enum Diagnostics {
     "\\b[0-9a-f]{32}\\b", "\\b(AKIA|ASIA)[0-9A-Z]{16}\\b", "\\b[A-Za-z0-9/+=]{40,}\\b",
   ]
 
-  public static func redact(_ line: String, secrets: [String]) -> String {
+  public static func redact(_ line: String, secrets: [String], home: String? = nil) -> String {
     var clean = line
+    if let home, home.count > 1 {
+      clean = clean.replacingOccurrences(
+        of: NSRegularExpression.escapedPattern(for: home) + "(?![A-Za-z0-9._-])", with: "~", options: .regularExpression)
+    }
     for secret in secrets where secret.count >= 3 {
       clean = clean.replacingOccurrences(of: secret, with: removed)
     }
@@ -304,7 +308,7 @@ public enum Diagnostics {
 
   public static func text(
     appVersion: String, system: String, provider: String, appCount: Int, log: [String],
-    failures: [FinishedTask] = [], secrets: [String]
+    failures: [FinishedTask] = [], secrets: [String], home: String? = nil
   ) -> String {
     let header = [
       "Apps in Drive \(appVersion)", system, "Drive: \(provider), \(appCount) app\(appCount == 1 ? "" : "s")",
@@ -317,7 +321,7 @@ public enum Diagnostics {
     }
     let engineSection = engine.isEmpty ? [] : ["Engine lines of the last failed tasks:"] + engine
     let logSection = ["Last \(logLines) lines of the drive log:"] + log.suffix(logLines)
-    return (header + (engineSection + logSection).map { redact($0, secrets: secrets) }).joined(separator: "\n")
+    return (header + (engineSection + logSection).map { redact($0, secrets: secrets, home: home) }).joined(separator: "\n")
   }
 }
 

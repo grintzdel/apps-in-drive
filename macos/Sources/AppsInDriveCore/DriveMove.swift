@@ -134,6 +134,18 @@ public enum DriveMove {
 }
 
 extension DriveMove {
+  public enum CancelOutcome: Equatable, Sendable {
+    case forget, finish, keep
+  }
+
+  public static func afterCancel(failedWith code: String?) -> CancelOutcome {
+    switch code {
+    case "move.not-under-way": .forget
+    case "move.already-switched": .finish
+    default: .keep
+    }
+  }
+
   private static func refusal(_ code: String?, appName: String, from: String, to: String) -> String? {
     switch code {
     case "move.no-drive": String(localized: "\(to) is no longer set up on this Mac.")
