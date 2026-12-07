@@ -303,22 +303,19 @@ struct RunningCard: View {
       case .moving(let progress, let appName, let detail):
         StepProgress(
           StepProgressModel(progress: progress, appName: appName, pause: task.pause, paused: task.paused), style: .expanded,
-          detail: detail)
+          detail: detail
+        ) {
+          controls(
+            why: MoveActivity.whyItCannotStop, whyNoPause: MoveActivity.whyItCannotPause,
+            pause: String(localized: "Pause: what is uploaded stays"),
+            resume: String(localized: "Go on from what is uploaded"),
+            stop: String(localized: "Stop: \(appName) stays as it is on this Mac"))
+        }
         if confirmsStop {
           confirmation(MoveActivity.stopQuestion(app: appName, at: progress.step))
-        } else {
-          HStack(spacing: Spacing.s) {
-            if task.paused {
-              Text(MoveActivity.pausedText).font(.callout).foregroundStyle(Palette.inkMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer()
-            controls(
-              why: MoveActivity.whyItCannotStop, whyNoPause: MoveActivity.whyItCannotPause,
-              pause: String(localized: "Pause: what is uploaded stays"),
-              resume: String(localized: "Go on from what is uploaded"),
-              stop: String(localized: "Stop: \(appName) stays as it is on this Mac"))
-          }
+        } else if task.paused {
+          Text(MoveActivity.pausedText).font(.callout).foregroundStyle(Palette.inkMuted)
+            .fixedSize(horizontal: false, vertical: true)
         }
       case .relocating(let progress):
         StepProgress(StepProgressModel(move: progress), style: .expanded)
@@ -345,7 +342,7 @@ struct RunningCard: View {
           HStack {
             Text(numbers(download)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
             Spacer()
-            Text(timeLeft(download)).font(.callout).monospacedDigit()
+            if task.pause == nil { Text(timeLeft(download)).font(.callout).monospacedDigit() }
           }
         } else {
           ProgressView().progressViewStyle(.linear)
@@ -383,7 +380,7 @@ struct RunningCard: View {
     HStack {
       Text(numbers(download)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
       Spacer()
-      Text(timeLeft(download)).font(.callout).monospacedDigit()
+      if task.pause == nil { Text(timeLeft(download)).font(.callout).monospacedDigit() }
     }
   }
 
@@ -415,7 +412,7 @@ struct RunningCard: View {
       HStack {
         Text(numbers(download)).font(.callout).foregroundStyle(Palette.inkMuted).monospacedDigit()
         Spacer()
-        Text(timeLeft(download, label: label)).font(.callout).monospacedDigit()
+        if task.pause == nil { Text(timeLeft(download, label: label)).font(.callout).monospacedDigit() }
       }
     } else {
       ProgressView().progressViewStyle(.linear)

@@ -259,3 +259,25 @@ import Testing
     #expect(ShortTask.showsWhileRunning(startedAt: start, now: start.addingTimeInterval(2)))
   }
 }
+
+@Suite struct DownloadNumbersTests {
+  private func download() -> DownloadProgress {
+    var progress = DownloadProgress()
+    let start = Date(timeIntervalSince1970: 1_000_000)
+    progress.record(done: 0, total: 4 << 30, at: start)
+    progress.record(done: 1 << 30, total: 4 << 30, at: start.addingTimeInterval(60))
+    return progress
+  }
+
+  @Test func aRunningDownloadEndsWithItsTimeLeft() {
+    let progress = download()
+    #expect(
+      DownloadNumbers.line(progress, secondsLeft: 600, pause: nil)
+        == "\(Bytes.text(kb: 1 << 20)) of \(Bytes.text(kb: 4 << 20)) · \(TimeLeft.text(seconds: 600))")
+  }
+
+  @Test func aPausedDownloadEndsAtTheSizesAndLeavesTheReasonToThePauseLine() {
+    #expect(DownloadNumbers.line(download(), secondsLeft: 600, pause: .unreachable) == "\(Bytes.text(kb: 1 << 20)) of \(Bytes.text(kb: 4 << 20))")
+    #expect(DownloadNumbers.line(download(), secondsLeft: 600, pause: .offline) == "\(Bytes.text(kb: 1 << 20)) of \(Bytes.text(kb: 4 << 20))")
+  }
+}

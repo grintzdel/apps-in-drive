@@ -11857,22 +11857,12 @@
         }
       }
     },
-    "paused until the drive answers" : {
+    "paused" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "en pause jusqu’à ce que le disque réponde"
-          }
-        }
-      }
-    },
-    "paused until the network is back" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en pause jusqu’au retour du réseau"
+            "value" : "en pause"
           }
         }
       }
