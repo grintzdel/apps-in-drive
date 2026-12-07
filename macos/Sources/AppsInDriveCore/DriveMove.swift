@@ -12,6 +12,8 @@ public struct DriveMoveProgress: Equatable, Sendable {
   public let to: String
   public private(set) var step: Step = .copy
   public private(set) var fraction: Double?
+  public private(set) var transfer: DownloadProgress?
+  private var sizeBytes: Int64 = 0
 
   public init(appName: String, from: String, to: String) {
     self.appName = appName
@@ -30,14 +32,29 @@ public struct DriveMoveProgress: Equatable, Sendable {
 
   public var stepLine: String { String(localized: "Step \(step.number) of \(Step.allCases.count) · \(title(step))") }
 
-  public mutating func read(_ line: String) {
+  public var secondsLeft: Int? {
+    switch step {
+    case .copy: transfer?.secondsLeft.map { $0 + CheckTime.onTheDrive(bytes: sizeBytes) }
+    case .check: sizeBytes > 0 ? CheckTime.onTheDrive(bytes: sizeBytes) : nil
+    case .switch, .remove: nil
+    }
+  }
+
+  public mutating func read(_ line: String, at now: Date = Date()) {
     if line.hasPrefix("@") {
       if let next = Step(rawValue: String(line.dropFirst())) {
         step = next
         fraction = nil
+        transfer = nil
       }
     } else if step == .copy, let value = RcloneProgress.fraction(in: line) {
       fraction = value
+      if let bytes = RcloneProgress.bytes(in: line), bytes.total > 0 {
+        var next = transfer ?? DownloadProgress()
+        next.record(done: bytes.done, total: bytes.total, at: now)
+        transfer = next
+        sizeBytes = bytes.total
+      }
     }
   }
 }
