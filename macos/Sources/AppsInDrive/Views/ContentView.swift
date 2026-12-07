@@ -107,6 +107,7 @@ struct ContentView: View {
           ProblemBanner(
             problem: problem, actions: ProblemActions(drive: drive, macApps: macApps, nav: nav),
             onClose: { drive.problem = nil })
+          .environment(\.bannerGrowsToFit, false)
           .padding(.horizontal, Spacing.xl)
           .padding(.top, Spacing.m)
         }
@@ -119,6 +120,7 @@ struct ContentView: View {
               }
             }
           }
+          .environment(\.bannerGrowsToFit, false)
           .padding(.horizontal, Spacing.xl)
           .padding(.top, Spacing.m)
         }

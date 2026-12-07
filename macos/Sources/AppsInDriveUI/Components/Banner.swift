@@ -24,7 +24,13 @@ public enum BannerKind: Sendable {
   }
 }
 
+extension EnvironmentValues {
+  // Above a List, a fixed height lets NavigationSplitView's narrow width probes push the whole column out of the window.
+  @Entry public var bannerGrowsToFit = true
+}
+
 public struct Banner<Actions: View>: View {
+  @Environment(\.bannerGrowsToFit) private var growsToFit
   let kind: BannerKind
   let message: String
   let details: String?
@@ -50,7 +56,7 @@ public struct Banner<Actions: View>: View {
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: Spacing.s) {
         Text(message).font(.body).foregroundStyle(Palette.ink)
-          .fixedSize(horizontal: false, vertical: true)
+          .fixedSize(horizontal: false, vertical: growsToFit)
           .frame(maxWidth: .infinity, alignment: .leading)
           .layoutPriority(1)
         HStack(spacing: Spacing.s) {
