@@ -110,6 +110,12 @@ public enum EngineMessage {
       String(localized: "The main drive cannot be removed. To keep the apps somewhere else, change its storage in Settings.")
     case "drives.unknown":
       String(localized: "This drive is no longer set up on this Mac.")
+    case "drives.storage-taken":
+      String(localized: "This storage is already one of the drives on this Mac. Choose another storage, or keep using that drive.")
+    case "drives.unreachable":
+      String(localized: "This storage does not answer, so the drive was not added. Check its address and that this Mac is online, then try again.")
+    case "drives.icloud-not-main":
+      String(localized: "iCloud Drive can only be the main drive. Choose another storage for this drive.")
     case "drives.has-apps":
       String(localized: "This drive still holds apps. Move them to another drive first, or choose to keep or delete them.")
     case "move.name-format":
@@ -195,6 +201,16 @@ public enum EngineMessage {
       return String(localized: "\(app) is on its new drive, but its old copy could not be removed. Try again to remove it.")
     case "move.under-way":
       return String(localized: "\(app) is being moved to another drive. Try again once the move is done.")
+    case "move.not-under-way":
+      return String(localized: "The move of \(app) to another drive is no longer under way, so there is no copy to remove.")
+    case "move.already-switched":
+      return String(localized: "\(app) already opens from its new drive, so the copy there stays. Try again to finish the move and remove its old copy.")
+    case "move.copy-not-removed":
+      return String(localized: "The copy of \(app) on the other drive could not be removed. \(app) stays where it was and opens from there as before. Try again.")
+    case "link.not-a-link":
+      return String(localized: "The link to \(app) was not repaired: something else is already where it goes. Move that item to the Trash, then try again. \(app) still opens from Apps in Drive.")
+    case "link.failed":
+      return String(localized: "The link to \(app) could not be repaired: macOS did not allow a change in that folder. \(app) still opens from Apps in Drive.")
     case "check.no-installed-copy" where fields["signature"] == "unsigned":
       return String(localized: "\(app) on the drive is not signed, and no installed copy was found to compare it with. Choose an installed copy to compare every file.")
     case "check.no-installed-copy":
@@ -343,8 +359,11 @@ extension EngineMessage {
     case "check.changed-while-checking": [.checkAgain]
     case "check.copy-differs": [.chooseInstalledCopy, .moveToDriveAgain]
     case "lock.held", "lock.lost", "transfer.network-lost", "move.under-way", "drives.app-not-removed",
-      "move.copy-stopped", "move.copy-mismatch", "move.old-copy-left":
+      "move.copy-stopped", "move.copy-mismatch", "move.old-copy-left", "move.already-switched", "move.copy-not-removed":
       [.tryAgain]
+    case "link.not-a-link": [.showInFinder, .tryAgain]
+    case "link.failed": [.tryAgain, .showInFinder]
+    case "move.not-under-way": [.refreshList]
     case "drives.unknown", "rollback.gone": [.refreshList]
     case "lock.abandoned": [.removeLock]
     case "check.no-installed-copy", "check.copy-missing": [.chooseInstalledCopy]
@@ -364,6 +383,13 @@ extension EngineMessage {
 
   public static func retryRemovesLeftover(_ code: String?) -> Bool {
     code.map(leftoverCodes.contains) ?? false
+  }
+
+  public static func revealPath(for error: EngineError) -> String? {
+    switch error.code {
+    case "link.not-a-link", "link.failed": error.fields["path"]
+    default: nil
+    }
   }
 }
 
@@ -436,7 +462,7 @@ extension EngineMessage {
   public static func tone(for code: String?) -> ProblemTone {
     switch code {
     case "drive.busy", "drive.needs-stop", "drive.stopping", "move.under-way", "lock.abandoned", "check.no-installed-copy", "move.leftover", "move.not-listed-yet", "check.no-checksums", "eject.still-used",
-      "launch.launcher-missing", "legacy.migrate-blocked", "rollback.already", AppProblem.launcherNotSet, AppProblem.icloudPartial, AppProblem.linkFailed:
+      "launch.launcher-missing", "legacy.migrate-blocked", "rollback.already", "link.not-a-link", "move.not-under-way", AppProblem.launcherNotSet, AppProblem.icloudPartial, AppProblem.linkFailed:
       .attention
     default: .failure
     }

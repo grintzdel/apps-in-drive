@@ -1066,7 +1066,19 @@ final class DriveStore {
       stalledMoves[app.name] = nil
       notice = String(localized: "The copy of \(app.displayName) on \(stalled.progress.to) is removed. \(app.displayName) stays on \(stalled.progress.from).")
     } catch {
-      report(error, app: app)
+      switch DriveMove.afterCancel(failedWith: (error as? EngineError)?.code) {
+      case .forget:
+        stalledMoves[app.name] = nil
+        report(error, app: app)
+      case .finish:
+        let progress = stalled.progress
+        stalledMoves[app.name] = StalledMove(
+          target: stalled.target, progress: progress,
+          failure: DriveMove.failure(at: .switch, appName: progress.appName, from: progress.from, to: progress.to))
+        report(error, app: app) { self.relocate(app, to: stalled.target) }
+      case .keep:
+        report(error, app: app) { await self.dropMoveCopy(app) }
+      }
     }
     await refresh()
   }
@@ -1251,9 +1263,7 @@ final class DriveStore {
       let output = try await candidate.output(arguments)
       return CheckReport.parse(output) ?? CheckReport(kind: "error", detail: output)
     } catch {
-      let missing = (error as? EngineError)?.code == "setup.rclone-missing"
-        || (error as? EngineError)?.message.contains("rclone not found") == true
-      return CheckReport(kind: missing ? "norclone" : "error", detail: error.localizedDescription)
+      return CheckReport(failure: error)
     }
   }
 
@@ -1483,7 +1493,7 @@ final class DriveStore {
     let engineError = error as? EngineError
     let found = Problem(
       text: describe(error, app: app?.displayName), code: engineError?.code, app: app?.name,
-      details: engineError?.details, retry: retry)
+      details: engineError?.details, retry: retry, reveal: engineError.flatMap(EngineMessage.revealPath).map(Self.revealable))
     if let app { rowProblems[Self.rowID(drive: app.name)] = found } else { problem = found }
   }
 
@@ -1500,6 +1510,11 @@ final class DriveStore {
   }
 
   static func rowID(drive name: String) -> String { "drive:\(name)" }
+
+  private static func revealable(_ path: String) -> URL {
+    let url = URL(fileURLWithPath: path)
+    return (try? url.checkResourceIsReachable()) == true ? url : url.deletingLastPathComponent()
+  }
 
   static func rowID(installed url: URL) -> String { "mac:\(url.path)" }
 

@@ -198,6 +198,7 @@ public struct CheckReport: Equatable, Sendable {
   public var leftovers: [String]
   public var uploadBytesPerSecond: Double?
   public var downloadBytesPerSecond: Double?
+  public var takenBy: String?
 
   public init(
     kind: String, milliseconds: Int? = nil, appCount: Int? = nil, detail: String = "", leftovers: [String] = [],
@@ -213,6 +214,18 @@ public struct CheckReport: Equatable, Sendable {
   }
 
   static let kinds: Set = ["ok", "readonly", "keys", "nokeys", "nobucket", "unreachable", "offline", "error"]
+
+  public static func taken(by drive: String) -> CheckReport {
+    var report = CheckReport(kind: "taken", detail: "drives.storage-taken")
+    report.takenBy = drive
+    return report
+  }
+
+  public init(failure error: Error) {
+    let engineError = error as? EngineError
+    let missing = engineError?.code == "setup.rclone-missing" || engineError?.message.contains("rclone not found") == true
+    self.init(kind: missing ? "norclone" : "error", detail: engineError?.details ?? error.localizedDescription)
+  }
 
   public static func parse(_ output: String) -> CheckReport? {
     guard let line = output.split(separator: "\n").first else { return nil }
@@ -269,6 +282,7 @@ public enum SetupTest {
     case "noicloud": .icloudOn
     case "keys", "nokeys": .keys
     case "nobucket": place == .icloud ? .folder : .bucket
+    case "taken": .bucket
     case "readonly": .write
     default: .online
     }
@@ -308,6 +322,15 @@ public enum SetupTest {
       return String(
         localized: "Download \(download) · upload \(upload). Moving apps and first launches will be slow on this network.")
     }
+  }
+
+  public static func failureText(_ check: SetupCheck, report: CheckReport, draft: SetupDraft) -> String {
+    guard check == .bucket, report.kind == "taken", let drive = report.takenBy else {
+      return failureText(check, kind: report.kind, draft: draft)
+    }
+    return draft.place == .other && draft.usesRcloneRemote
+      ? String(localized: "The folder \(draft.bucketShown) is already the drive \(drive). Choose another folder, or keep using \(drive).")
+      : String(localized: "The bucket \(draft.bucketShown) is already the drive \(drive). Choose another bucket, or keep using \(drive).")
   }
 
   public static func failureText(_ check: SetupCheck, kind: String, draft: SetupDraft) -> String {

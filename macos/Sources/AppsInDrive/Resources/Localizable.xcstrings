@@ -51,6 +51,16 @@
         }
       }
     },
+    "%@ already opens from its new drive, so the copy there stays. Try again to finish the move and remove its old copy." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s’ouvre déjà depuis son nouveau disque : la copie qui s’y trouve est donc conservée. Réessayez pour terminer le transfert et supprimer son ancienne copie."
+          }
+        }
+      }
+    },
     "%@ and %@" : {
       "localizations" : {
         "en" : {
@@ -9223,6 +9233,22 @@
         }
       }
     },
+    "The bucket %@ is already the drive %@. Choose another bucket, or keep using %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The bucket %1$@ is already the drive %2$@. Choose another bucket, or keep using %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compartiment %1$@ est déjà le disque %2$@. Choisissez un autre compartiment, ou continuez d’utiliser %3$@."
+          }
+        }
+      }
+    },
     "The bucket or folder was not found. Create it, or correct its name." : {
       "localizations" : {
         "fr" : {
@@ -9547,6 +9573,22 @@
         }
       }
     },
+    "The copy of %@ on the other drive could not be removed. %@ stays where it was and opens from there as before. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The copy of %1$@ on the other drive could not be removed. %2$@ stays where it was and opens from there as before. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie de %1$@ sur l’autre disque n’a pas pu être supprimée. %2$@ reste où elle était et s’ouvre depuis là comme avant. Réessayez."
+          }
+        }
+      }
+    },
     "The copy of %@ on the other drive does not match. %@ stays where it was: try again." : {
       "localizations" : {
         "en" : {
@@ -9835,6 +9877,22 @@
         }
       }
     },
+    "The folder %@ is already the drive %@. Choose another folder, or keep using %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The folder %1$@ is already the drive %2$@. Choose another folder, or keep using %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier %1$@ est déjà le disque %2$@. Choisissez un autre dossier, ou continuez d’utiliser %3$@."
+          }
+        }
+      }
+    },
     "The full check of %@ passed, but its result could not be saved because the image changed during the check. Run the check again." : {
       "localizations" : {
         "fr" : {
@@ -10011,6 +10069,22 @@
         }
       }
     },
+    "The link to %@ could not be repaired: macOS did not allow a change in that folder. %@ still opens from Apps in Drive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The link to %1$@ could not be repaired: macOS did not allow a change in that folder. %2$@ still opens from Apps in Drive."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lien vers %1$@ n’a pas pu être réparé : macOS n’a pas autorisé de modification dans ce dossier. %2$@ s’ouvre toujours depuis Apps in Drive."
+          }
+        }
+      }
+    },
     "The link to %@ in %@ still leads to an old place. Repair it so other apps can find %@." : {
       "localizations" : {
         "en" : {
@@ -10033,6 +10107,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le lien vers %@ est réparé"
+          }
+        }
+      }
+    },
+    "The link to %@ was not repaired: something else is already where it goes. Move that item to the Trash, then try again. %@ still opens from Apps in Drive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The link to %1$@ was not repaired: something else is already where it goes. Move that item to the Trash, then try again. %2$@ still opens from Apps in Drive."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lien vers %1$@ n’a pas été réparé : un autre élément se trouve déjà à son emplacement. Placez cet élément dans la Corbeille, puis réessayez. %2$@ s’ouvre toujours depuis Apps in Drive."
           }
         }
       }
@@ -10073,6 +10163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le disque principal ne peut pas être retiré. Pour garder les apps ailleurs, changez son stockage dans les Réglages."
+          }
+        }
+      }
+    },
+    "The move of %@ to another drive is no longer under way, so there is no copy to remove." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le transfert de %@ vers un autre disque n’est plus en cours : il n’y a donc pas de copie à supprimer."
           }
         }
       }
@@ -10631,12 +10731,22 @@
         }
       }
     },
-    "This storage is already the drive %@." : {
+    "This storage does not answer, so the drive was not added. Check its address and that this Mac is online, then try again." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce stockage est déjà le disque %@."
+            "value" : "Ce stockage ne répond pas, le disque n’a donc pas été ajouté. Vérifiez son adresse et que ce Mac est en ligne, puis réessayez."
+          }
+        }
+      }
+    },
+    "This storage is already one of the drives on this Mac. Choose another storage, or keep using that drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce stockage est déjà l’un des disques de ce Mac. Choisissez un autre stockage, ou continuez d’utiliser ce disque."
           }
         }
       }
@@ -11553,6 +11663,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "https://….r2.cloudflarestorage.com/apps-in-drive"
+          }
+        }
+      }
+    },
+    "iCloud Drive can only be the main drive. Choose another storage for this drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive ne peut être que le disque principal. Choisissez un autre stockage pour ce disque."
           }
         }
       }

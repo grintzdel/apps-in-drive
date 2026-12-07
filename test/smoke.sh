@@ -696,7 +696,14 @@ check "keep-changes with nothing changed on this Mac succeeds" "$BIN" keep-chang
 check "keep-changes with nothing changed leaves the image as it was" test "$(bands_sum)" = "$before_keep"
 
 mkdir -p "$WORK/apps/Taken.app"
-check "link refuses to replace a real app" fails "$BIN" link hello-world "$WORK/apps/Taken.app"
+check "link refuses to replace a real app" \
+  fails_with "link.not-a-link name=hello-world path=$WORK/apps/Taken.app" "$BIN" link hello-world "$WORK/apps/Taken.app"
+mkdir -p "$WORK/locked-apps"
+ln -s "$WORK/old-place/Hello World.app" "$WORK/locked-apps/Hello.app"
+chmod a-w "$WORK/locked-apps"
+check "a link that cannot be written says so" \
+  fails_with "link.failed name=hello-world path=$WORK/locked-apps/Hello.app" "$BIN" link hello-world "$WORK/locked-apps/Hello.app"
+chmod u+w "$WORK/locked-apps"
 "$BIN" link hello-world "$WORK/apps/Hello World.app" >/dev/null
 check "link creates a symlink at the expected install path" test -L "$WORK/apps/Hello World.app"
 MNT=$("$BIN" mount hello-world)
@@ -801,7 +808,8 @@ check "pack refuses a name another Mac is packing" \
 rm -rf "$(stored_dir packing)"
 
 mkdir -p "$WORK/apps/Launcher.app"
-check "set refuses a launcher that does not exist" fails "$BIN" set hello-world launch "$WORK/nope.app"
+check "set refuses a launcher that does not exist" \
+  fails_with "launch.launcher-missing name=hello-world launcher=nope" "$BIN" set hello-world launch "$WORK/nope.app"
 "$BIN" set hello-world launch "$WORK/apps/Launcher.app" >/dev/null
 check "porcelain list shows the launcher" test "$(field 9)" = "$WORK/apps/Launcher.app"
 check "set leaves no write lock on the drive" fails test -e "$LOCK"
@@ -1662,7 +1670,9 @@ if [ "$BACKEND" = rclone ]; then
   check "pack refuses a name used on another drive" fails "$BIN" pack "$WORK/src3/Spare.app" --band-mb 1
   check "an unknown drive is refused" fails "$BIN" --drive nope list
   check "a drive name is lowercase letters, digits and dashes" fails "$BIN" --drive ../x use "$WORK/remote-c"
-  check "iCloud Drive can only be the main drive" fails "$BIN" --drive cloud use icloud
+  check "iCloud Drive can only be the main drive" fails_with "drives.icloud-not-main id=cloud" "$BIN" --drive cloud use icloud
+  check "a drive is not added on storage that does not answer" \
+    fails_with "drives.unreachable id=nowhere" "$BIN" --drive nowhere use "$WORK/missing-remote"
   check "the main drive cannot be removed" fails_with "drives.main" "$BIN" drives remove main
   check "a drive that holds apps cannot be removed" fails_with "drives.has-apps id=spare apps=spare" "$BIN" drives remove spare
   check "an unknown drive cannot be removed" fails_with "drives.unknown id=nope" "$BIN" drives remove nope
@@ -1692,19 +1702,25 @@ if [ "$BACKEND" = rclone ]; then
   check "an app moved back is on its first drive again" \
     sh -c 'test -f "$0/spare/apps-in-drive.conf" && ! test -e "$1/spare"' "$WORK/remote-b" "$WORK/remote"
   check "the app moved back opens from its first drive" lists_on --drive spare
-  check "cancel refuses an app with no move under way" fails "$BIN" move spare --cancel
+  check "cancel refuses an app with no move under way" fails_with "move.not-under-way name=spare" "$BIN" move spare --cancel
   chmod 555 "$WORK/remote"
   check "a move whose copy cannot be written stops" fails_with "move.copy-stopped name=spare to=main" "$BIN" move spare --to main
   chmod 755 "$WORK/remote"
   check "the stopped move is kept to resume or cancel" test -f "$APPS_IN_DRIVE_HOME/state/spare.move"
   mkdir -p "$WORK/remote/spare/image"
   echo partial >"$WORK/remote/spare/image/partial"
+  chmod 555 "$WORK/remote"
+  check "a cancel whose copy cannot be removed says so" \
+    fails_with "move.copy-not-removed name=spare to=main" "$BIN" move spare --cancel
+  chmod 755 "$WORK/remote"
+  check "a cancel that could not remove the copy keeps the move to try again" test -f "$APPS_IN_DRIVE_HOME/state/spare.move"
   check "cancel drops a move that did not finish" "$BIN" move spare --cancel
   check "cancel forgets the move" fails test -e "$APPS_IN_DRIVE_HOME/state/spare.move"
   check "cancel releases the write lock of the app" fails test -e "$WORK/remote-b/spare/write.lock"
   check "cancel leaves no copy on the other drive" fails test -e "$WORK/remote/spare"
   check "after a cancel the app stays on its drive" lists_on --drive spare
-  check "use refuses a drive on storage another drive already uses" fails "$BIN" --drive twin use "$WORK/remote-b/"
+  check "use refuses a drive on storage another drive already uses" \
+    fails_with "drives.storage-taken id=twin by=spare" "$BIN" --drive twin use "$WORK/remote-b/"
   mkdir -p "$APPS_IN_DRIVE_HOME/drives/twin" "$APPS_IN_DRIVE_HOME/drives/odd"
   printf 'provider=rclone\nremote=%s\n' "$WORK/remote-b" >"$APPS_IN_DRIVE_HOME/drives/twin/drive.conf"
   check "move refuses a drive on the same storage as the app's drive" \
@@ -1735,6 +1751,8 @@ if [ "$BACKEND" = rclone ]; then
   check "cancel removes the unfinished copy" fails test -e "$WORK/remote-b/hello-world"
   ditto "$WORK/remote-b/spare" "$WORK/remote/spare"
   printf 'from=spare\nto=main\nstep=remove\n' >"$APPS_IN_DRIVE_HOME/state/spare.move"
+  check "cancel refuses a move that already switched the app" \
+    fails_with "move.already-switched name=spare to=main" "$BIN" move spare --cancel
   check "a move stopped between the journal and the record finishes" "$BIN" move spare --to main
   check "the finished move left the app on the new drive only" \
     sh -c 'test -f "$0/spare/apps-in-drive.conf" && ! test -e "$1/spare"' "$WORK/remote" "$WORK/remote-b"

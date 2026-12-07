@@ -2496,7 +2496,7 @@ set_launcher() {
   local name=$1 value=$2
   if [ -n "$value" ]; then
     value=${value%/}
-    [ -d "$value" ] || die "$value not found"
+    [ -d "$value" ] || fail launch.launcher-missing name="$name" launcher="$(basename "$value" .app)" "$value not found"
   fi
   lock_begin "$name"
   local conf tmp
@@ -2516,10 +2516,11 @@ cmd_link() {
   [ -n "$path" ] || die "usage: apps-in-drive link <name> <path where the app is expected>"
   path=${path%/}
   if [ -e "$path" ] && [ ! -L "$path" ]; then
-    die "$path already exists and is not a link: move or delete the original first"
+    fail link.not-a-link name="$name" path="$path" "$path already exists and is not a link: move or delete the original first"
   fi
   mkdir -p "$APPS_IN_DRIVE_HOME/state"
-  ln -sfn "$(mount_point "$name")/$(conf_get "$name" app)" "$path"
+  ln -sfn "$(mount_point "$name")/$(conf_get "$name" app)" "$path" ||
+    fail link.failed name="$name" path="$path" "could not make the link at $path"
   printf '%s\n' "$path" >"$(link_record "$name")"
   info "$path now points to the image (launch with: apps-in-drive run $name)"
 }
@@ -2753,15 +2754,15 @@ cmd_use() {
       if uses_rclone; then info "drive: $APPS_IN_DRIVE_REMOTE (local cache max $APPS_IN_DRIVE_CACHE_MAX)"; else info "drive: iCloud Drive ($APPS_IN_DRIVE_ROOT)"; fi
       return 0
       ;;
-    icloud) [ "$DRIVE_ID" = main ] || die "iCloud Drive can only be the main drive" ;;
+    icloud) [ "$DRIVE_ID" = main ] || fail drives.icloud-not-main id="$DRIVE_ID" "iCloud Drive can only be the main drive" ;;
     /* | *:*)
       command -v rclone >/dev/null || fail setup.rclone-missing "rclone not found (brew install rclone)"
-      rclone lsf --max-depth 1 "$target" >/dev/null || die "$target unreachable (rclone config?)"
+      rclone lsf --max-depth 1 "$target" >/dev/null || fail drives.unreachable id="$DRIVE_ID" "$target unreachable (rclone config?)"
       ;;
     *) die "usage: apps-in-drive use <remote:path> | icloud" ;;
   esac
   if [ "$target" != icloud ] && user=$(storage_user "$(remote_storage "$target")"); then
-    die "$target is already the storage of the drive \"$user\""
+    fail drives.storage-taken id="$DRIVE_ID" by="$user" "$target is already the storage of the drive \"$user\""
   fi
   stop_idle_drive use
   if uses_rclone; then apply_pending_shrinks; fi
@@ -2886,11 +2887,12 @@ move_drop_copy() {
 
 move_cancel() {
   local name=$1 to
-  [ -f "$(move_journal "$name")" ] || die "no move of \"$name\" is under way"
+  [ -f "$(move_journal "$name")" ] || fail move.not-under-way name="$name" "no move of \"$name\" is under way"
   to=$(journal_get "$name" to)
   [ "$(journal_get "$name" step)" = copy ] && [ "$(drive_of "$name")" != "$to" ] ||
-    die "\"$name\" is already on \"$to\": apps-in-drive move $name --to $to removes its old copy"
-  (load_drive "$to"; move_drop_copy "$name") || die "could not remove the copy of \"$name\" on \"$to\": try again"
+    fail move.already-switched name="$name" to="$to" "\"$name\" is already on \"$to\": apps-in-drive move $name --to $to removes its old copy"
+  (load_drive "$to"; move_drop_copy "$name") ||
+    fail move.copy-not-removed name="$name" to="$to" "could not remove the copy of \"$name\" on \"$to\": try again"
   [ ! -f "$(lock_record "$name")" ] || lock_release "$name"
   rm -f "$(move_journal "$name")"
   info "The move of \"$name\" to \"$to\" is cancelled: it stays on \"$DRIVE_ID\""
