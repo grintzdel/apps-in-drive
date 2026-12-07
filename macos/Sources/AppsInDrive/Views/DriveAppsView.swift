@@ -195,6 +195,20 @@ struct DriveAppRow: View {
   }
 }
 
+struct RowControlsSpace: View {
+  var body: some View {
+    HStack(spacing: Spacing.m) {
+      Button {} label: { Label("Open", systemImage: "play.fill") }
+        .buttonStyle(.borderedProminent)
+      Menu {} label: { Image(systemName: "ellipsis.circle") }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+    }
+    .hidden()
+    .accessibilityHidden(true)
+  }
+}
+
 struct WaitingLine: View {
   let title: String
 
