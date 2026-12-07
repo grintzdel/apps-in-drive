@@ -79,7 +79,9 @@ struct LibraryView: View {
           .focused($listFocused)
           .contextMenu(forSelectionType: String.self) { ids in
             if let item = ids.first.flatMap({ id in shown.first { $0.id == id } }) {
-              AppMenuItems(sections: actions.sections(for: item), showsShortcuts: true) { actions.perform($0, on: item) }
+              AppMenuItems(
+                sections: actions.sections(for: item), showsShortcuts: true, cacheLimit: actions.cacheLimit(for: item)
+              ) { actions.perform($0, on: item) }
             }
           } primaryAction: { ids in
             guard let item = ids.first.flatMap({ id in shown.first { $0.id == id } }),
@@ -285,11 +287,7 @@ struct LibraryView: View {
       app: app, original: item.installed,
       activity: drive.activities[app.name], icon: drive.icon(for: app),
       menu: actions.sections(for: item),
-      cacheLimit: (drive.drive(of: app)?.provider ?? drive.summary?.kind).map { $0 != "icloud" } ?? false
-        ? CacheLimitChoice(
-          current: app.cacheLimitKB, isDisabled: app.keepsWholeApp || drive.activities[app.name] != nil,
-          set: { drive.setCacheLimit($0, for: app) })
-        : nil,
+      cacheLimit: actions.cacheLimit(for: item),
       drive: drive.hasSeveralDrives ? drive.drive(of: app) : nil,
       isUnreachable: drive.isUnreachable(app),
       pause: drive.transferPauses[app.name],

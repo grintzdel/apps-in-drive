@@ -43,7 +43,10 @@ public enum AppMenu {
     }
     let open = app.isMounted
     var checks: [AppMenuItem] = []
-    if app.hasFingerprint { checks.append(AppMenuItem(.check, String(localized: "Check the Image"), enabled: free && !open)) }
+    if app.hasFingerprint {
+      let check = open ? String(localized: "Check the Image (Quit \(app.displayName) First)") : String(localized: "Check the Image")
+      checks.append(AppMenuItem(.check, check, enabled: free && !open))
+    }
     let fullCheck = open ? String(localized: "Full Check… (Quit \(app.displayName) First)") : String(localized: "Full Check…")
     checks.append(AppMenuItem(.fullCheck, fullCheck, enabled: free && !open))
     checks.append(AppMenuItem(.update, String(localized: "Update…"), enabled: free))
@@ -148,10 +151,17 @@ public struct MenuBarTask: Equatable, Sendable {
       secondsLeft: LaunchActivity.secondsLeft(download: download, label: label))
   }
 
-  public static func working(key: String, label: String) -> MenuBarTask {
-    MenuBarTask(
-      key: key, title: label.hasSuffix("…") ? String(label.dropLast()) : label, subtitle: nil, fraction: nil,
-      secondsLeft: nil)
+  public static func working(key: String, label: String, download: DownloadProgress? = nil) -> MenuBarTask {
+    let fraction = download?.fraction
+    let subtitle = download.flatMap { download -> String? in
+      guard fraction != nil else { return nil }
+      let sizes = String(localized: "\(Bytes.text(download.doneBytes)) of \(Bytes.text(download.totalBytes))")
+      guard let seconds = download.secondsLeft else { return sizes }
+      return "\(sizes) · \(TimeLeft.text(seconds: seconds))"
+    }
+    return MenuBarTask(
+      key: key, title: label.hasSuffix("…") ? String(label.dropLast()) : label, subtitle: subtitle,
+      fraction: fraction, secondsLeft: fraction == nil ? nil : download?.secondsLeft)
   }
 }
 
