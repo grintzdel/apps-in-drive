@@ -13,7 +13,7 @@ import SwiftUI
       switch action {
       case .tryAgain, .removeAndMove, .removeAndMoveAgain, .checkNow, .checkAgain, .finishMigration, .resumeUpload:
         problem.retry != nil
-      case .removeCopied: problem.discard != nil
+      case .removeCopied, .removeTemporaryFiles: problem.discard != nil
       case .checkImage, .fullCheck, .chooseLauncher, .chooseInstalledCopy, .removeLock, .openDirectly:
         problem.app.flatMap { name in drive.apps.first { $0.name == name } } != nil
       case .moveToDriveAgain: installedCopy(of: problem) != nil
@@ -36,7 +36,7 @@ import SwiftUI
     switch action {
     case .tryAgain, .removeAndMove, .removeAndMoveAgain, .checkNow, .checkAgain, .finishMigration, .resumeUpload:
       if let retry = problem.retry { Task { await retry() } }
-    case .removeCopied:
+    case .removeCopied, .removeTemporaryFiles:
       if let discard = problem.discard { Task { await discard() } }
     case .moveToDriveAgain:
       if let (installed, copy) = installedCopy(of: problem) {

@@ -683,6 +683,66 @@
         }
       }
     },
+    "%@ is checked: all %lld parts of its image match." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is checked: %2$#@parts@."
+          },
+          "substitutions" : {
+            "parts" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "the %arg part of its image matches"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "all %arg parts of its image match"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est vérifiée : %2$#@parts@."
+          },
+          "substitutions" : {
+            "parts" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "la %arg partie de son image correspond"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "les %arg parties de son image correspondent"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ is checked: every part of its image on the drive matches." : {
       "localizations" : {
         "fr" : {
@@ -1687,6 +1747,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ se met à jour sur le disque"
+          }
+        }
+      }
+    },
+    "%@ was moved with an older version of Apps in Drive, so the quick check is not available. Run a full check once: it downloads the whole app (%@) and makes later checks quick." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ was moved with an older version of Apps in Drive, so the quick check is not available. Run a full check once: it downloads the whole app (%2$@) and makes later checks quick."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a été placée sur le disque avec une ancienne version d’Apps in Drive, la vérification rapide n’est donc pas disponible. Lancez une fois une vérification complète : elle télécharge toute l’app (%2$@) et rend les vérifications suivantes rapides."
           }
         }
       }
@@ -6017,6 +6093,22 @@
         }
       }
     },
+    "Moving %@ stopped at step 1 of 4: the app could not be copied into its image. %@ is unchanged on this Mac. %@ of temporary files are left." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moving %1$@ stopped at step 1 of 4: the app could not be copied into its image. %2$@ is unchanged on this Mac. %3$@ of temporary files are left."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 1 sur 4 : l’app n’a pas pu être copiée dans son image. %2$@ est inchangée sur ce Mac. Il reste %3$@ de fichiers temporaires."
+          }
+        }
+      }
+    },
     "Moving %@ stopped at step 2 of 4: the copy does not match the app. Nothing was uploaded. If %@ is open or updating, quit it, then try again." : {
       "localizations" : {
         "en" : {
@@ -7895,6 +7987,16 @@
         }
       }
     },
+    "Remove temporary files" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les fichiers temporaires"
+          }
+        }
+      }
+    },
     "Remove the copy on %@" : {
       "localizations" : {
         "fr" : {
@@ -8291,6 +8393,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrées dans le trousseau macOS une fois le test réussi, jamais dans un fichier."
+          }
+        }
+      }
+    },
+    "Saving the new version to the drive · %lld parts left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Saving the new version to the drive · %lld part left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Saving the new version to the drive · %lld parts left"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enregistrement de la nouvelle version sur le disque · %lld partie restante"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enregistrement de la nouvelle version sur le disque · %lld parties restantes"
+                }
+              }
+            }
           }
         }
       }
@@ -9949,6 +10091,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’image s’ouvre : cette étape ne peut pas s’arrêter."
+          }
+        }
+      }
+    },
+    "The image of %@ differs from the copy on this Mac in %lld files, probably because it updated itself after it was moved. Move the installed copy to the drive again to replace the image." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The image of %1$@ differs from the copy on this Mac in %2$#@files@, probably because it updated itself after it was moved. Move the installed copy to the drive again to replace the image."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’image de %1$@ diffère de la copie de ce Mac sur %2$#@files@, sans doute parce que l’app s’est mise à jour d’elle-même après son transfert. Placez à nouveau la copie installée sur le disque pour remplacer l’image."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fichier"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fichiers"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

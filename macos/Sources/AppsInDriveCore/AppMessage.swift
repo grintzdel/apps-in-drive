@@ -19,10 +19,10 @@ public enum AppMessage {
           "\(app) is on the drive and checked, but \(launcher), chosen to open it, was not found. Choose the app that opens it again.")
   }
 
-  public static func checked(app: String, full: Bool) -> String {
-    full
-      ? String(localized: "The full check of \(app) passed. Later checks will be quick.")
-      : String(localized: "\(app) is checked: every part of its image on the drive matches.")
+  public static func checked(app: String, full: Bool, parts: Int? = nil) -> String {
+    if full { return String(localized: "The full check of \(app) passed. Later checks will be quick.") }
+    guard let parts, parts > 0 else { return String(localized: "\(app) is checked: every part of its image on the drive matches.") }
+    return String(localized: "\(app) is checked: all \(parts) parts of its image match.")
   }
 
   public static func changesKept(app: String) -> String {
@@ -45,6 +45,30 @@ public enum AppMessage {
   public static func linkFailed(app: String, folder: String) -> String {
     String(
       localized: "\(app) is in the Trash, but no link to it could be left in \(folder). \(app) still opens from Apps in Drive.")
+  }
+}
+
+public enum CheckedImage {
+  public static func parts(in line: String) -> Int? {
+    StepLine.value("files", of: "@checked", in: line)
+  }
+}
+
+public enum UpdateSaving {
+  public static func text(line: String, arguments: [String]) -> String? {
+    guard arguments.contains("--update"), let left = StepLine.value("left", of: "@saving", in: line) else { return nil }
+    return String(localized: "Saving the new version to the drive · \(left) parts left")
+  }
+}
+
+enum StepLine {
+  static func value(_ field: String, of tag: String, in line: String) -> Int? {
+    guard line.hasPrefix("\(tag) ") else { return nil }
+    for pair in line.dropFirst(tag.count + 1).split(separator: " ") {
+      let parts = pair.split(separator: "=", maxSplits: 1)
+      if parts.count == 2, parts[0] == field { return Int(parts[1]) }
+    }
+    return nil
   }
 }
 
