@@ -29,6 +29,37 @@ import SwiftUI
     }
   }
 
+  func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+    let items = drive.menuBarMenu.dockItems
+    return items.isEmpty ? nil : dockMenu(items)
+  }
+
+  private func dockMenu(_ items: [DockMenuItem]) -> NSMenu {
+    let menu = NSMenu()
+    menu.autoenablesItems = false
+    for item in items {
+      let entry = NSMenuItem(title: item.title, action: #selector(openFromDock(_:)), keyEquivalent: "")
+      entry.target = self
+      entry.representedObject = item.appName
+      entry.subtitle = item.subtitle
+      entry.isEnabled = item.isEnabled
+      if let app = drive.apps.first(where: { $0.name == item.appName }), let icon = drive.icon(for: app) {
+        entry.image = MenuBarContent.small(icon)
+      }
+      if !item.submenu.isEmpty {
+        entry.action = nil
+        entry.submenu = dockMenu(item.submenu)
+      }
+      menu.addItem(entry)
+    }
+    return menu
+  }
+
+  @objc private func openFromDock(_ sender: NSMenuItem) {
+    guard let name = sender.representedObject as? String, let app = drive.apps.first(where: { $0.name == name }) else { return }
+    drive.launch(app)
+  }
+
   private func quitWhenDone() {
     quitsWhenDone = true
     drive.notice = String(localized: "Apps in Drive quits as soon as what it writes to the drive is done.")

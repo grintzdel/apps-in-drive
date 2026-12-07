@@ -16,6 +16,7 @@ struct MoveSheet: View {
   @State private var launcher: URL?
   @State private var target: String?
   @State private var leftover: Int64?
+  @State private var showsName = false
 
   var body: some View {
     ConfirmationSheet(
@@ -42,13 +43,17 @@ struct MoveSheet: View {
             }
           }
         }
-        TextField("Name on the drive", text: $name)
-        if let problem = InstalledApps.nameProblem(name, driveApps: driveApps) {
-          Label {
-            Text(problem).font(.callout).fixedSize(horizontal: false, vertical: true)
-          } icon: {
-            Image(systemName: "xmark.octagon.fill").foregroundStyle(Palette.error)
+        DisclosureGroup(isExpanded: nameShown) {
+          TextField("Name on the drive", text: $name)
+          if let problem = nameProblem {
+            Label {
+              Text(problem).font(.callout).fixedSize(horizontal: false, vertical: true)
+            } icon: {
+              Image(systemName: "xmark.octagon.fill").foregroundStyle(Palette.error)
+            }
           }
+        } label: {
+          LabeledContent("Name on the drive", value: name)
         }
         LabeledContent("Open with") {
           HStack {
@@ -79,6 +84,12 @@ struct MoveSheet: View {
       target = DriveMove.firstChoice(targets)
     }
     .onChange(of: name, initial: true) { leftover = leftoverBytes(name) }
+  }
+
+  private var nameProblem: String? { InstalledApps.nameProblem(name, driveApps: driveApps) }
+
+  private var nameShown: Binding<Bool> {
+    Binding(get: { MoveNameField.isOpen(chosen: showsName, problem: nameProblem) }, set: { showsName = $0 })
   }
 
   private var check: MoveSheetCheck {

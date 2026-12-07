@@ -438,3 +438,44 @@ func installedApp(_ name: String) -> InstalledApp {
     #expect(RowButton.for(mac)?.isEnabled(in: AppMenu.sections(for: mac, isBusy: false, moveBlocker: "Quit it")) == false)
   }
 }
+
+@Suite struct DockMenuTests {
+  let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+  func make(_ apps: [DriveApp], tasks: [MenuBarTask] = [], unreachable: Bool = false) -> MenuBarMenu {
+    MenuBarMenu.make(apps: apps, tasks: tasks, unseenFailure: nil, hasNoDrive: false, isUnreachable: unreachable)
+  }
+
+  @Test func theDockMenuListsTheAppsToOpenInTheOrderOfTheMenuBar() {
+    let menu = make([menuApp("Blender"), menuApp("GoLand", lastUsed: now), menuApp("League of Legends", mounted: true)])
+    #expect(menu.dockItems.map(\.title) == ["GoLand", "Blender"])
+    #expect(menu.dockItems.map(\.appName) == ["goland", "blender"])
+    #expect(menu.dockItems.allSatisfy { $0.isEnabled && $0.submenu.isEmpty })
+  }
+
+  @Test func aBusyAppIsDisabledInTheDockMenuAndSaysItsTask() {
+    let task = MenuBarTask(key: "steam", title: "Checking Steam on the drive", subtitle: nil, fraction: nil, secondsLeft: nil)
+    let item = make([menuApp("Steam")], tasks: [task]).dockItems.first
+    #expect(item?.isEnabled == false)
+    #expect(item?.subtitle == "Checking Steam on the drive")
+  }
+
+  @Test func whenTheDriveDoesNotAnswerTheDockOffersOnlyAppsKeptWhole() {
+    let items = make([menuApp("Final Cut Pro", keepsWhole: true), menuApp("GoLand")], unreachable: true).dockItems
+    #expect(items.map(\.title) == ["Final Cut Pro"])
+    #expect(items.first?.subtitle == "Kept on this Mac")
+  }
+
+  @Test func moreThanEightAppsEndWithAllAppsAsASubmenu() {
+    let items = make((1...10).map { menuApp("App \($0)") }).dockItems
+    #expect(items.count == 9)
+    #expect(items.last?.title == "All Apps")
+    #expect(items.last?.appName == nil)
+    #expect(items.last?.submenu.count == 10)
+  }
+
+  @Test func withNothingToOpenTheDockMenuIsEmpty() {
+    #expect(make([]).dockItems.isEmpty)
+    #expect(make([menuApp("League of Legends", mounted: true)]).dockItems.isEmpty)
+  }
+}

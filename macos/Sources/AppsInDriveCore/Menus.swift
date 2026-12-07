@@ -256,6 +256,28 @@ public struct MenuBarMenu: Equatable, Sendable {
   }
 }
 
+public struct DockMenuItem: Equatable, Sendable {
+  public let title: String
+  public let subtitle: String?
+  public let appName: String?
+  public let isEnabled: Bool
+  public let submenu: [DockMenuItem]
+}
+
+extension MenuBarMenu {
+  public var dockItems: [DockMenuItem] {
+    let item = { (app: DriveApp) -> DockMenuItem in
+      let task = busy[app.name]
+      let kept = state == .unreachable && app.keepsWholeApp ? String(localized: "Kept on this Mac") : nil
+      return DockMenuItem(title: app.displayName, subtitle: task ?? kept, appName: app.name, isEnabled: task == nil, submenu: [])
+    }
+    let all = allApps.isEmpty
+      ? []
+      : [DockMenuItem(title: String(localized: "All Apps"), subtitle: nil, appName: nil, isEnabled: true, submenu: allApps.map(item))]
+    return launch.map(item) + all
+  }
+}
+
 public enum Diagnostics {
   public static let logLines = 50
   private static let removed = "‹removed›"
