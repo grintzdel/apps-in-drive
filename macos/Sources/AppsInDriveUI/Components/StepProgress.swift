@@ -8,15 +8,11 @@ public struct StepProgress<Accessory: View>: View {
 
   let model: StepProgressModel
   let style: Style
-  let detail: String?
   let accessory: Accessory
 
-  public init(
-    _ model: StepProgressModel, style: Style = .compact, detail: String? = nil, @ViewBuilder accessory: () -> Accessory
-  ) {
+  public init(_ model: StepProgressModel, style: Style = .compact, @ViewBuilder accessory: () -> Accessory) {
     self.model = model
     self.style = style
-    self.detail = detail
     self.accessory = accessory()
   }
 
@@ -45,8 +41,6 @@ public struct StepProgress<Accessory: View>: View {
       }
       if let numbers = model.numbers {
         Text(numbers).font(.callout).foregroundStyle(RowInk(.inkMuted)).monospacedDigit()
-      } else if let detail {
-        Text(detail).font(.detailMono).foregroundStyle(RowInk(.inkMuted)).lineLimit(1).truncationMode(.middle)
       }
     }
     .onChange(of: model) { previous, model in
@@ -83,7 +77,7 @@ public struct StepProgress<Accessory: View>: View {
 }
 
 extension StepProgress where Accessory == EmptyView {
-  public init(_ model: StepProgressModel, style: Style = .compact, detail: String? = nil) {
-    self.init(model, style: style, detail: detail) { EmptyView() }
+  public init(_ model: StepProgressModel, style: Style = .compact) {
+    self.init(model, style: style) { EmptyView() }
   }
 }

@@ -144,13 +144,14 @@ public enum LaunchActivity {
     return isFirstLaunch(label) ? left + CheckTime.onThisMac(bytes: download.totalBytes) : left
   }
 
-  public static func step(_ label: String) -> String {
-    switch label {
+  public static func step(_ label: String?) -> String {
+    guard let label else { return String(localized: "Downloading what the app reads before it opens") }
+    return switch label {
     case "Prefetching what the app reads at launch", "Prefetching startup bands":
       String(localized: "Downloading what the app reads before it opens")
     case "Keeping the whole app on this Mac": String(localized: "Downloading the whole app to keep it on this Mac")
     case "Full download", "Reading the whole image": String(localized: "Downloading the whole app")
-    default: isFirstLaunch(label) ? String(localized: "Downloading the whole app") : label
+    default: isFirstLaunch(label) ? String(localized: "Downloading the whole app") : String(localized: "Downloading the app")
     }
   }
 

@@ -136,7 +136,11 @@ import Testing
     #expect(LaunchActivity.step("Full download") == "Downloading the whole app")
     #expect(LaunchActivity.step("Reading the whole image") == "Downloading the whole app")
     #expect(LaunchActivity.step("Keeping the whole app on this Mac") == "Downloading the whole app to keep it on this Mac")
-    #expect(LaunchActivity.step("Something new") == "Something new")
+  }
+
+  @Test func anEngineStepTheAppDoesNotKnowIsNeverShownInTheEngineWords() {
+    #expect(LaunchActivity.step("Prefetching 12 bands from r2:apps-in-drive") == "Downloading the app")
+    #expect(LaunchActivity.step(nil) == "Downloading what the app reads before it opens")
   }
 
   @Test func saysWhatAFirstLaunchLeftOnThisMac() {

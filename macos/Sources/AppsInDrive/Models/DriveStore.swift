@@ -22,7 +22,7 @@ struct Notice {
 
 enum Activity: Equatable {
   case opening(isOpen: Bool, download: DownloadProgress?, label: String?)
-  case moving(MoveProgress, appName: String, detail: String?)
+  case moving(MoveProgress, appName: String)
   case working(label: String, detail: String?, download: DownloadProgress? = nil)
   case relocating(DriveMoveProgress)
   case waiting(title: String, appName: String)
@@ -165,7 +165,7 @@ final class DriveStore {
   var runningWrites: [RunningWrite] {
     activities.compactMap { key, activity in
       switch activity {
-      case .moving(_, let appName, _): RunningWrite(appName: appName, kind: .move)
+      case .moving(_, let appName): RunningWrite(appName: appName, kind: .move)
       case .relocating(let progress): RunningWrite(appName: progress.appName, kind: .relocate)
       case .working:
         writeKinds[key].map { RunningWrite(appName: apps.first { $0.name == key }?.displayName ?? key, kind: $0) }
@@ -188,7 +188,7 @@ final class DriveStore {
     var names = Set<String>()
     for (key, activity) in activities {
       switch activity {
-      case .moving(_, let appName, _): names.insert(appName)
+      case .moving(_, let appName): names.insert(appName)
       case .waiting(_, let appName) where key.hasPrefix("move:"): names.insert(appName)
       default: break
       }
@@ -628,8 +628,6 @@ final class DriveStore {
           var result: FreedSpace?
           for try await line in taskLines(["evict", app.name], key: app.name) {
             if let reported = FreedSpace(line: line) { result = reported }
-            guard !line.hasPrefix("@") else { continue }
-            activities[app.name] = .working(label: label, detail: Self.readable(line))
           }
           let space = result ?? FreedSpace(kb: app.localKB, leftKB: 0)
           freedKB += space.kb
@@ -831,14 +829,14 @@ final class DriveStore {
     if retry == .checkingUpload { progress.read("@upload") }
     rowProblems[Self.rowID(installed: app.url)] = nil
     rowProblems[Self.rowID(drive: name)] = nil
-    start(key, .moving(progress, appName: app.name, detail: nil))
+    start(key, .moving(progress, appName: app.name))
     let watcher = Task.detached(priority: .utility) {
       while !Task.isCancelled {
         let bytes = InstalledApps.allocatedSize(of: image)
         await MainActor.run {
-          guard case .moving(var current, let appName, let detail) = self.activities[key] else { return }
+          guard case .moving(var current, let appName) = self.activities[key] else { return }
           current.copied(bytes: bytes, of: sizeBytes)
-          self.activities[key] = .moving(current, appName: appName, detail: detail)
+          self.activities[key] = .moving(current, appName: appName)
         }
         try? await Task.sleep(for: .seconds(1))
       }
@@ -851,17 +849,17 @@ final class DriveStore {
         let arguments = PackArguments.make(source: app.url.path, name: name, target: target, retry: retry)
         let context = ["source": app.url.path, "sizeBytes": "\(sizeBytes)", "launcher": launcher?.path ?? ""]
         for try await line in taskLines(arguments, key: key, context: context) {
-          if case .moving(let current, _, _) = activities[key] { progress = current }
+          if case .moving(let current, _) = activities[key] { progress = current }
           if notePause(line, key: key) {
             if line == "@resumed" {
               progress.restartEstimate()
-              activities[key] = .moving(progress, appName: app.name, detail: nil)
+              activities[key] = .moving(progress, appName: app.name)
             }
             continue
           }
           progress.read(line)
           speeds.remember(progress.transfer?.bytesPerSecond, .upload, drive: target)
-          activities[key] = .moving(progress, appName: app.name, detail: line.hasPrefix("@") ? nil : Self.readable(line))
+          activities[key] = .moving(progress, appName: app.name)
         }
         moved = true
         silentRetries.ended(key)
@@ -912,7 +910,7 @@ final class DriveStore {
             startedAt: startedAt[key] ?? Date())
           startedAt[key] = nil
         } else {
-          activities[key] = .moving(progress, appName: app.name, detail: nil)
+          activities[key] = .moving(progress, appName: app.name)
           await clean(key: key, app: app, sizeBytes: sizeBytes, name: name, launcher: launcher, target: target)
         }
       }
@@ -932,14 +930,14 @@ final class DriveStore {
   }
 
   func canPauseMove(_ key: String) -> Bool {
-    guard moveTasks[key] != nil, case .moving(let progress, _, _)? = activities[key] else { return false }
+    guard moveTasks[key] != nil, case .moving(let progress, _)? = activities[key] else { return false }
     let target = moveTargets[key] ?? DriveInfo.mainID
     let provider = drives.first { $0.id == target }?.provider ?? summary?.kind
     return MoveActivity.canPause(at: progress.step, isICloud: provider == "icloud")
   }
 
   func canStopMove(_ key: String) -> Bool {
-    guard moveTasks[key] != nil, case .moving(let progress, _, _)? = activities[key] else { return false }
+    guard moveTasks[key] != nil, case .moving(let progress, _)? = activities[key] else { return false }
     return MoveActivity.canStop(at: progress.step)
   }
 
@@ -962,7 +960,7 @@ final class DriveStore {
   func stopPausedMove(_ key: String) {
     guard let paused = pausedMoves.removeValue(forKey: key) else { return }
     startedAt[key] = paused.startedAt
-    activities[key] = .moving(paused.progress, appName: paused.app.name, detail: nil)
+    activities[key] = .moving(paused.progress, appName: paused.app.name)
     Task {
       await clean(
         key: key, app: paused.app, sizeBytes: paused.sizeBytes, name: paused.name, launcher: paused.launcher,
@@ -1326,7 +1324,7 @@ final class DriveStore {
     switch activities[key] {
     case .opening(false, _, let label)?: return (LaunchActivity.title(app: app, label: label), app)
     case .opening(true, _, _)?: return nil
-    case .moving(_, let appName, _)?: return (String(localized: "Moving \(appName) to the drive"), appName)
+    case .moving(_, let appName)?: return (String(localized: "Moving \(appName) to the drive"), appName)
     case .relocating(let progress)?: return (String(localized: "Moving \(progress.appName) to \(progress.to)"), progress.appName)
     case .working(let label, _, _)?: return (label.trimmingCharacters(in: CharacterSet(charactersIn: "…")), app)
     case .waiting?, nil: return nil
@@ -1362,8 +1360,7 @@ final class DriveStore {
           } else if !line.hasPrefix("@") {
             last = line
             if let fraction = download.fraction, fraction >= 1 { download = DownloadProgress() }
-            activities[key] = .working(
-              label: label, detail: Self.readable(line), download: download.fraction == nil ? nil : download)
+            activities[key] = .working(label: label, detail: nil, download: download.fraction == nil ? nil : download)
           }
         }
         if stopRequests[key] != nil { throw CancellationError() }

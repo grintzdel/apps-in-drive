@@ -19,7 +19,7 @@ struct RunningTask: Identifiable {
   var download: DownloadProgress? {
     switch activity {
     case .opening(_, let download, _): download
-    case .moving(let progress, _, _): progress.transfer
+    case .moving(let progress, _): progress.transfer
     case .relocating(let progress): progress.transfer
     case .working(_, _, let download): download
     case .waiting: nil
@@ -29,7 +29,7 @@ struct RunningTask: Identifiable {
   var secondsLeft: Int? {
     switch activity {
     case .opening(_, let download, let label): LaunchActivity.secondsLeft(download: download, label: label)
-    case .moving(let progress, _, _): progress.secondsLeft
+    case .moving(let progress, _): progress.secondsLeft
     case .relocating(let progress): progress.secondsLeft
     case .working(_, _, let download): download?.secondsLeft
     case .waiting: nil
@@ -39,7 +39,7 @@ struct RunningTask: Identifiable {
   var fraction: Double? {
     switch activity {
     case .opening(_, let download, _): download?.fraction
-    case .moving(let progress, _, _): progress.fraction
+    case .moving(let progress, _): progress.fraction
     case .relocating(let progress): progress.fraction
     case .working(_, _, let download): download?.fraction
     case .waiting: nil
@@ -56,7 +56,7 @@ struct RunningTask: Identifiable {
       }
       if case .opening(true, let download, _) = activity, !BackgroundDownload.isRunning(download) { return nil }
       let name: String
-      if case .moving(_, let appName, _) = activity {
+      if case .moving(_, let appName) = activity {
         name = appName
       } else {
         name = store.apps.first { $0.name == key }.map(\.displayName) ?? key
@@ -73,7 +73,7 @@ struct RunningTask: Identifiable {
     }
     let pausedMoves = store.pausedMoves.map { key, move in
       RunningTask(
-        id: key, appName: move.app.name, activity: .moving(move.progress, appName: move.app.name, detail: nil),
+        id: key, appName: move.app.name, activity: .moving(move.progress, appName: move.app.name),
         startedAt: move.startedAt, paused: true)
     }
     return (running + paused + pausedMoves).sorted { $0.startedAt < $1.startedAt }
@@ -302,10 +302,9 @@ struct RunningCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.s) {
       switch task.activity {
-      case .moving(let progress, let appName, let detail):
+      case .moving(let progress, let appName):
         StepProgress(
-          StepProgressModel(progress: progress, appName: appName, pause: task.pause, paused: task.paused), style: .expanded,
-          detail: detail
+          StepProgressModel(progress: progress, appName: appName, pause: task.pause, paused: task.paused), style: .expanded
         ) {
           controls(
             why: MoveActivity.whyItCannotStop, whyNoPause: MoveActivity.whyItCannotPause,
@@ -349,10 +348,8 @@ struct RunningCard: View {
         } else {
           ProgressView().progressViewStyle(.linear)
         }
-        if let detail, task.needsYou != nil {
+        if let detail {
           Text(detail).font(.callout).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
-        } else if let detail {
-          Text(detail).font(.detailMono).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle)
         }
       }
       if let pause = task.pause { PauseLine(pause: pause) }

@@ -95,7 +95,7 @@ struct DriveAppRow: View {
           DownloadLine(download: download, label: label, pause: pause)
         }
         if case .opening(true, let download?, _) = activity, BackgroundDownload.isRunning(download) {
-          DownloadLine(download: download, label: BackgroundDownload.title(app: app.displayName), pause: pause)
+          DownloadLine(download: download, label: nil, title: BackgroundDownload.title(app: app.displayName), pause: pause)
         }
         if let problem { problem }
       }
@@ -242,13 +242,13 @@ struct ActivityLine: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       if let download, download.fraction != nil {
-        DownloadLine(download: download, label: label, pause: pause)
+        DownloadLine(download: download, label: nil, title: label, pause: pause)
       } else {
         Text(label).font(.callout)
         ProgressView().progressViewStyle(.linear).accessibilityLabel(label)
       }
       if let detail {
-        Text(detail).font(.detailMono).foregroundStyle(RowInk(.inkMuted)).lineLimit(1).truncationMode(.middle)
+        Text(detail).font(.callout).foregroundStyle(RowInk(.inkMuted)).lineLimit(3)
       }
     }
   }
@@ -257,6 +257,7 @@ struct ActivityLine: View {
 struct DownloadLine: View {
   let download: DownloadProgress
   let label: String?
+  var title: String?
   var pause: TransferPause?
 
   private var numbers: String {
@@ -264,7 +265,7 @@ struct DownloadLine: View {
   }
 
   private var step: String {
-    label.map(LaunchActivity.step) ?? String(localized: "Downloading what the app reads before it opens")
+    title ?? LaunchActivity.step(label)
   }
 
   var body: some View {
