@@ -155,6 +155,7 @@ struct LibraryView: View {
         Button(stalled.failure.retryTitle) { drive.relocate(app, to: stalled.target) }
         Button("Show…") { nav.relocating = app }
       }
+      .environment(\.bannerGrowsToFit, false)
       .padding(.horizontal, Spacing.xl)
       .padding(.top, Spacing.m)
     }
@@ -174,6 +175,7 @@ struct LibraryView: View {
         Button("Try again") { Task { await drive.refresh() } }
         Button("Drive settings") { nav.show(.settings) }
       }
+      .environment(\.bannerGrowsToFit, false)
       .padding(.horizontal, Spacing.xl)
       .padding(.top, Spacing.m)
     }
