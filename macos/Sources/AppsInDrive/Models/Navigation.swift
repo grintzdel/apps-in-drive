@@ -103,6 +103,15 @@ struct AppActions {
       runsFromImage: item?.drive.map(runsFromImage) ?? false)
   }
 
+  func cacheLimit(for item: LibraryApp?) -> CacheLimitChoice? {
+    guard let item, let app = item.drive,
+      (drive.drive(of: app)?.provider ?? drive.summary?.kind).map({ $0 != "icloud" }) ?? false
+    else { return nil }
+    return CacheLimitChoice(
+      current: app.cacheLimitKB, isDisabled: app.keepsWholeApp || item.isBusy(drive.busyNames),
+      set: { drive.setCacheLimit($0, for: app) })
+  }
+
   private func runsFromImage(_ app: DriveApp) -> Bool {
     guard app.isMounted else { return false }
     let mountPoint = drive.home.appendingPathComponent("mnt/\(app.name)").resolvingSymlinksInPath().path

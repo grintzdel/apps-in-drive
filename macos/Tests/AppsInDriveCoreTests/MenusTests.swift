@@ -65,6 +65,7 @@ func installedApp(_ name: String) -> InstalledApp {
     #expect(item(sections, .freeUpSpace)?.title == "Free Up Space (Quit GoLand First)")
     #expect(item(sections, .freeUpSpace)?.isEnabled == false)
     #expect(item(sections, .fullCheck)?.title == "Full Check… (Quit GoLand First)")
+    #expect(item(sections, .check)?.title == "Check the Image (Quit GoLand First)")
     #expect(item(sections, .check)?.isEnabled == false)
   }
 
@@ -302,6 +303,17 @@ func installedApp(_ name: String) -> InstalledApp {
     let task = MenuBarTask.working(key: "goland", label: "Checking GoLand on the drive…")
     #expect(task.title == "Checking GoLand on the drive")
     #expect(task.subtitle == nil)
+  }
+
+  @Test func aFullCheckOrAnUpdateThatDownloadsGivesItsPercentToTheMenuBar() {
+    var download = DownloadProgress()
+    download.record(done: 100_000_000, total: 400_000_000)
+    let task = MenuBarTask.working(key: "goland", label: "Checking GoLand…", download: download)
+    #expect(task.fraction == 0.25)
+    #expect(task.subtitle?.hasPrefix("\(Bytes.text(100_000_000)) of \(Bytes.text(400_000_000))") == true)
+    let menu = MenuBarMenu.make(
+      apps: [menuApp("GoLand")], tasks: [task], unseenFailure: nil, hasNoDrive: false, isUnreachable: false)
+    #expect(menu.percent == 25)
   }
 }
 

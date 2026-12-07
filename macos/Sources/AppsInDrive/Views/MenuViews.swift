@@ -73,9 +73,9 @@ struct AppsInDriveCommands: Commands {
       AppCommandMenu(actions: AppActions(drive: drive, macApps: macApps, nav: nav))
     }
     CommandGroup(before: .sidebar) {
-      MainWindowButton(String(localized: "Library"), shortcut: KeyboardShortcut("1")) { nav.show(.library) }
-      MainWindowButton(String(localized: "Storage"), shortcut: KeyboardShortcut("2")) { nav.show(.storage) }
-      MainWindowButton(String(localized: "Settings"), shortcut: KeyboardShortcut("3")) { nav.show(.settings) }
+      PaneCommand(title: String(localized: "Library"), pane: .library, shortcut: KeyboardShortcut("1"), nav: nav)
+      PaneCommand(title: String(localized: "Storage"), pane: .storage, shortcut: KeyboardShortcut("2"), nav: nav)
+      PaneCommand(title: String(localized: "Settings"), pane: .settings, shortcut: KeyboardShortcut("3"), nav: nav)
       Divider()
       Button("Refresh") {
         Task {
@@ -121,6 +121,27 @@ struct MainWindowButton: View {
   }
 }
 
+struct PaneCommand: View {
+  let title: String
+  let pane: Pane
+  let shortcut: KeyboardShortcut
+  let nav: Navigation
+  @Environment(\.openWindow) private var openWindow
+
+  var body: some View {
+    Toggle(
+      title,
+      isOn: Binding(
+        get: { nav.pane == pane },
+        set: { _ in
+          openWindow(id: "main")
+          nav.show(pane)
+        })
+    )
+    .keyboardShortcut(shortcut)
+  }
+}
+
 struct MoveCommand: View {
   let actions: AppActions
   @Environment(\.openWindow) private var openWindow
@@ -142,13 +163,7 @@ struct AppCommandMenu: View {
   var body: some View {
     let item = actions.selected
     AppMenuItems(
-      sections: actions.sections(for: item), showsShortcuts: true,
-      cacheLimit: item?.drive.flatMap { app in
-        guard actions.drive.summary.map({ $0.kind != "icloud" }) ?? false else { return nil }
-        return CacheLimitChoice(
-          current: app.cacheLimitKB, isDisabled: app.keepsWholeApp || item?.isBusy(actions.drive.busyNames) == true,
-          set: { actions.drive.setCacheLimit($0, for: app) })
-      }
+      sections: actions.sections(for: item), showsShortcuts: true, cacheLimit: actions.cacheLimit(for: item)
     ) { action in
       guard let item else { return }
       openWindow(id: "main")
@@ -197,7 +212,7 @@ extension DriveStore {
       case .moving(let progress, let appName, _): MenuBarTask.moving(key: task.id, app: appName, progress: progress)
       case .opening(_, let download, let label):
         MenuBarTask.opening(key: task.id, app: task.appName, label: label, download: download)
-      case .working(let label, _, _): MenuBarTask.working(key: task.id, label: label)
+      case .working(let label, _, let download): MenuBarTask.working(key: task.id, label: label, download: download)
       case .relocating(let progress): MenuBarTask.relocating(key: task.id, progress: progress)
       case .waiting(let title, _): MenuBarTask.working(key: task.id, label: title)
       }

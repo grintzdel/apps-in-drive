@@ -3237,6 +3237,16 @@
         }
       }
     },
+    "Check the Image (Quit %@ First)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier l’image (quittez d’abord %@)"
+          }
+        }
+      }
+    },
     "Check the copy" : {
       "localizations" : {
         "fr" : {
