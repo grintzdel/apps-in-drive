@@ -355,7 +355,7 @@ struct MenuBarContent: View {
     }
   }
 
-  private static func small(_ image: NSImage) -> NSImage {
+  static func small(_ image: NSImage) -> NSImage {
     let copy = image.copy() as? NSImage ?? image
     copy.size = NSSize(width: 16, height: 16)
     return copy

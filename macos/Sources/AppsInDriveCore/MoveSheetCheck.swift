@@ -30,3 +30,7 @@ public enum MoveSheetCheck: Equatable, Sendable {
     }
   }
 }
+
+public enum MoveNameField {
+  public static func isOpen(chosen: Bool, problem: String?) -> Bool { chosen || problem != nil }
+}

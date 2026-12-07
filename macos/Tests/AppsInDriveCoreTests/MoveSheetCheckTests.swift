@@ -35,3 +35,17 @@ import Testing
         == .noSpace(neededBytes: 13 * gb, freeBytes: 9 * gb))
   }
 }
+
+@Suite struct MoveNameFieldTests {
+  @Test func theNameOnTheDriveStaysFoldedWhileTheNameMadeFromTheAppWorks() {
+    #expect(MoveNameField.isOpen(chosen: false, problem: nil) == false)
+  }
+
+  @Test func theNameOnTheDriveOpensWhenChosen() {
+    #expect(MoveNameField.isOpen(chosen: true, problem: nil))
+  }
+
+  @Test func aNameProblemKeepsTheNameOnTheDriveOpenSoItsReasonShows() {
+    #expect(MoveNameField.isOpen(chosen: false, problem: EngineMessage.nameTaken("goland")))
+  }
+}
