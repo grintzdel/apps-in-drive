@@ -1229,6 +1229,22 @@
         }
       }
     },
+    "%@ needs %@ free on this Mac while it is prepared, and %@ is free. Free up %@, then move it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ needs %2$@ free on this Mac while it is prepared, and %3$@ is free. Free up %4$@, then move it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a besoin de %2$@ disponibles sur ce Mac pendant sa préparation, et %3$@ sont disponibles. Libérez %4$@, puis transférez-la."
+          }
+        }
+      }
+    },
     "%@ needs attention" : {
       "localizations" : {
         "fr" : {
@@ -6917,6 +6933,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir les jetons d’API R2"
+          }
+        }
+      }
+    },
+    "Open Storage settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages Stockage"
           }
         }
       }
