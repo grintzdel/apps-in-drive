@@ -18,6 +18,7 @@ public struct SummaryStat: View {
       if let detail {
         // A wrapped detail with a fixed height grows as NavigationSplitView probes narrow widths and blanks the window.
         Text(detail).font(.callout).foregroundStyle(Palette.inkMuted).lineLimit(1).truncationMode(.middle).help(detail)
+          .frame(maxWidth: Size.summaryDetailMax, alignment: .leading)
       }
     }
   }

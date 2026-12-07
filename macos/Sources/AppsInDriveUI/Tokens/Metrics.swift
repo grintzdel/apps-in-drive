@@ -23,4 +23,5 @@ public enum Size {
   public static let iconAppSheet: CGFloat = 48
   public static let rowMinHeight: CGFloat = 64
   public static let sheetWidth: CGFloat = 520
+  public static let summaryDetailMax: CGFloat = 320
 }
