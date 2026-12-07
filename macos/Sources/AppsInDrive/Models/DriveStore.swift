@@ -1101,7 +1101,7 @@ final class DriveStore {
       await refresh()
       return true
     } catch {
-      self.error = describe(error, app: nil)
+      problem = Problem(text: describe(error, app: nil), details: details(error))
       await refresh()
       return false
     }
@@ -1455,7 +1455,9 @@ final class DriveStore {
       ?? error.localizedDescription
   }
 
-  private func details(_ error: Error) -> String? { (error as? EngineError)?.details }
+  private func details(_ error: Error) -> String? {
+    (error as? EngineError)?.details ?? (error as? KeychainError)?.details
+  }
 
   private func report(_ error: Error, app: DriveApp?, retry: (@MainActor () async -> Void)? = nil) {
     let engineError = error as? EngineError

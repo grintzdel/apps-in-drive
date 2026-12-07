@@ -32,7 +32,7 @@ struct MoveSheet: View {
         TextField("Name on the drive", text: $name)
         if let problem = InstalledApps.nameProblem(name, driveApps: driveApps) {
           Label {
-            Text(problem).font(.callout)
+            Text(problem).font(.callout).fixedSize(horizontal: false, vertical: true)
           } icon: {
             Image(systemName: "xmark.octagon.fill").foregroundStyle(Palette.error)
           }

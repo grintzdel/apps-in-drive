@@ -46,11 +46,12 @@ import Testing
   @Test func anInterruptedUploadSaysHowMuchIsOnTheDrive() {
     #expect(
       error("move.upload-interrupted name=goland uploaded=4200000000 total=9800000000").text(app: "GoLand")
-        == "Moving GoLand stopped at step 3 of 4: the upload was interrupted with \(Bytes.text(4_200_000_000)) of \(Bytes.text(9_800_000_000)) on the drive. GoLand is unchanged on this Mac. Try again to resume the upload, or remove what was copied.")
+        == "Moving GoLand stopped at step 3 of 4: the upload was interrupted with \(Bytes.text(4_200_000_000)) of \(Bytes.text(9_800_000_000)) on the drive. GoLand is unchanged on this Mac.")
   }
 
   @Test func anInterruptedUploadOffersToResumeOrRemoveWhatWasCopied() {
-    #expect(EngineMessage.actions(for: "move.upload-interrupted") == [.tryAgain, .removeCopied])
+    #expect(EngineMessage.actions(for: "move.upload-interrupted") == [.resumeUpload, .removeCopied])
+    #expect(ProblemAction.resumeUpload.title == "Resume the upload")
     #expect(ProblemAction.removeCopied.title == "Remove what was copied")
     #expect(MoveRetry.after("move.upload-interrupted") == .again)
   }

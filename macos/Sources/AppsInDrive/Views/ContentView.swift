@@ -274,7 +274,10 @@ struct ContentView: View {
           settings: drive.settings,
           hasKeys: drive.hasKeys,
           openApps: drive.apps.filter(\.isMounted).map(\.displayName),
-          onSave: { await drive.save($0, keys: $1) ? nil : drive.error ?? String(localized: "Could not save") },
+          onSave: {
+            await drive.save($0, keys: $1)
+              ? nil : (drive.problem?.text ?? String(localized: "Could not save"), drive.problem?.details)
+          },
           onCheck: { await drive.check(DriveInfo.mainID) },
           onImport: drive.importFromRclone,
           onDeleteRemote: drive.deleteRcloneRemote,

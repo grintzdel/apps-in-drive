@@ -27,7 +27,7 @@ import Testing
     let error = EngineError(stderr: ["@error move.upload-interrupted name=goland"], status: 1)
     #expect(
       error.text(app: "GoLand")
-        == "Moving GoLand stopped at step 3 of 4: the upload was interrupted. GoLand is unchanged on this Mac. Try again to resume the upload, or remove what was copied.")
+        == "Moving GoLand stopped at step 3 of 4: the upload was interrupted. GoLand is unchanged on this Mac.")
   }
 }
 
@@ -60,16 +60,15 @@ import Testing
 }
 
 @Suite struct KeychainMessageTests {
-  @Test func aLockedKeychainSaysToUnlockIt() {
+  @Test(arguments: [errSecInteractionNotAllowed, -25299])
+  func aRefusedSaveSaysToUnlockTheKeychainWithoutItsNumber(status: OSStatus) {
     #expect(
-      KeychainError(status: errSecInteractionNotAllowed).errorDescription
-        == "The keychain is locked, so the keys could not be saved. Unlock it (log in again, or open Keychain Access), then save again.")
+      KeychainError(status: status).errorDescription
+        == "macOS did not let Apps in Drive save the keys in your keychain, so nothing was changed. Unlock your login keychain, then save again.")
   }
 
-  @Test func anotherFailureGivesItsNumber() {
-    #expect(
-      KeychainError(status: -25299).errorDescription
-        == "The keys could not be saved in the keychain (error -25299). Open Keychain Access to check the login keychain, then save again.")
+  @Test func theNumberGoesToTheDetails() {
+    #expect(KeychainError(status: -25299).details.hasPrefix("keychain: could not save (-25299)"))
   }
 }
 

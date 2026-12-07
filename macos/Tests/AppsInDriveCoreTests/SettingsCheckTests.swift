@@ -17,7 +17,7 @@ import Testing
     ("nobucket", "The bucket or folder was not found. Create it, or correct its name."),
     ("unreachable", "The storage does not answer. The address may have a typo, or the network blocks it."),
     ("offline", "This Mac is not connected to the internet. Connect to a network, then test again."),
-    ("norclone", "rclone is not on this Mac. Install it with Homebrew (brew install rclone), then test again."),
+    ("norclone", "rclone is not on this Mac. Install it with Homebrew, then test again."),
   ])
   func aFailureSaysWhatToDo(kind: String, text: String) {
     let status = SettingsCheck.status(CheckReport(kind: kind, detail: "AccessDenied: 403"))
