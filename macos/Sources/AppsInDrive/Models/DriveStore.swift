@@ -773,12 +773,8 @@ final class DriveStore {
     }
     let image = home.appendingPathComponent("staging/\(name).sparsebundle")
     if retry != .checkingUpload {
-      let leftover = retry == .removingLeftover
-        ? InstalledApps.allocatedSize(of: image) + InstalledApps.allocatedSize(of: home.appendingPathComponent("staging/\(name)"))
-        : 0
-      let free = (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        .volumeAvailableCapacityForImportantUsage) ?? 0
-      guard free + leftover > sizeBytes + 1_000_000_000 else {
+      let leftover = retry == .removingLeftover ? stagedBytes(name: name) : 0
+      guard freeBytesHere + leftover > sizeBytes + MoveSheetCheck.marginBytes else {
         error = String(localized: "Not enough free space: \(Bytes.text(sizeBytes + 1_000_000_000)) is needed while the image is prepared.")
         return
       }
@@ -787,6 +783,23 @@ final class DriveStore {
       self.startMove(
         app, key: key, image: image, sizeBytes: sizeBytes, name: name, launcher: launcher, target: target, retry: retry)
     }
+  }
+
+  var freeBytesHere: Int64 {
+    (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+      .volumeAvailableCapacityForImportantUsage) ?? 0
+  }
+
+  func moveLeftoverBytes(name: String) -> Int64? {
+    guard !name.isEmpty,
+      FileManager.default.fileExists(atPath: home.appendingPathComponent("staging/\(name).sparsebundle").path)
+    else { return nil }
+    return stagedBytes(name: name)
+  }
+
+  private func stagedBytes(name: String) -> Int64 {
+    InstalledApps.allocatedSize(of: home.appendingPathComponent("staging/\(name).sparsebundle"))
+      + InstalledApps.allocatedSize(of: home.appendingPathComponent("staging/\(name)"))
   }
 
   func moveAgain(_ app: InstalledApp, replacing copy: DriveApp, sizeBytes: Int64) {

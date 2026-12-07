@@ -155,9 +155,11 @@ struct ContentView: View {
         driveApps: drive.apps,
         targets: drive.hasSeveralDrives
           ? DriveMove.packTargets(drives: drive.drives, unreachable: Set(drive.unreachable.keys)) : [],
+        freeBytes: drive.freeBytesHere,
+        leftoverBytes: drive.moveLeftoverBytes,
         onCancel: { nav.moving = nil },
-        onConfirm: { name, launcher, target in
-          drive.move(app, sizeBytes: macApps.sizes[app.url] ?? 0, name: name, launcher: launcher, to: target)
+        onConfirm: { name, launcher, target, retry in
+          drive.move(app, sizeBytes: macApps.sizes[app.url] ?? 0, name: name, launcher: launcher, to: target, retry: retry)
           nav.moving = nil
           nav.show(.library)
         })

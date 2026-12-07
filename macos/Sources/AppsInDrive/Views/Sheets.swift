@@ -8,17 +8,32 @@ struct MoveSheet: View {
   let sizeBytes: Int64?
   let driveApps: [DriveApp]
   var targets: [DriveMoveTarget] = []
+  let freeBytes: Int64
+  let leftoverBytes: (String) -> Int64?
   let onCancel: () -> Void
-  let onConfirm: (String, URL?, String) -> Void
+  let onConfirm: (String, URL?, String, MoveRetry) -> Void
   @State private var name = ""
   @State private var launcher: URL?
   @State private var target: String?
+  @State private var leftover: Int64?
 
   var body: some View {
     ConfirmationSheet(
       icon: NSWorkspace.shared.icon(forFile: app.url.path), title: String(localized: "Move \(app.name) to the drive"),
       subtitle: sizeBytes.map { String(localized: "\(Bytes.text($0)) to upload") } ?? String(localized: "Calculating size")
     ) {
+      if let message = check.message(app: app.name) {
+        switch check {
+        case .noSpace:
+          Banner(.failed, message: message) {
+            Button("Open Storage settings") {
+              NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.Storage")!)
+            }
+          }
+        default:
+          Banner(.attention, message: message)
+        }
+      }
       Form {
         if targets.count > 1 {
           Picker("Drive", selection: $target) {
@@ -52,17 +67,35 @@ struct MoveSheet: View {
     } footer: {
       Spacer()
       Button("Cancel", role: .cancel, action: onCancel).keyboardShortcut(.cancelAction)
-      Button("Move") { onConfirm(name, launcher, target ?? DriveInfo.mainID) }
-        .buttonStyle(.borderedProminent)
-        .keyboardShortcut(.defaultAction)
-        .disabled(
-          sizeBytes == nil || InstalledApps.nameProblem(name, driveApps: driveApps) != nil
-            || (targets.count > 1 && target == nil))
+      Button(isLeftover ? String(localized: "Remove and move") : String(localized: "Move")) {
+        onConfirm(name, launcher, target ?? DriveInfo.mainID, isLeftover ? .removingLeftover : .again)
+      }
+      .buttonStyle(.borderedProminent)
+      .keyboardShortcut(.defaultAction)
+      .disabled(
+        sizeBytes == nil || InstalledApps.nameProblem(name, driveApps: driveApps) != nil
+          || (targets.count > 1 && target == nil) || isNoSpace)
     }
     .onAppear {
       name = Slug.make(app.url.lastPathComponent)
       target = DriveMove.firstChoice(targets)
     }
+    .onChange(of: name, initial: true) { leftover = leftoverBytes(name) }
+  }
+
+  private var check: MoveSheetCheck {
+    guard let sizeBytes else { return .ready }
+    return MoveSheetCheck.make(sizeBytes: sizeBytes, freeBytes: freeBytes, leftoverBytes: leftover)
+  }
+
+  private var isLeftover: Bool {
+    if case .leftover = check { return true }
+    return false
+  }
+
+  private var isNoSpace: Bool {
+    if case .noSpace = check { return true }
+    return false
   }
 }
 
