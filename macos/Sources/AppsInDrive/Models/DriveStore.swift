@@ -597,10 +597,10 @@ final class DriveStore {
       : String(localized: "Full check of \(app.displayName) (reads the whole app)…")
     perform(app, label: label, done: String(localized: "\(app.displayName) is checked"), failed: String(localized: "Checking \(app.displayName) stopped"),
       arguments) { steps in
-      self.shownNotice = Notice(
-        text: AppMessage.checked(
-          app: app.displayName, full: !(app.hasFingerprint && !deep), parts: steps.compactMap(CheckedImage.parts(in:)).last),
-        checked: true)
+      let text = AppMessage.checked(
+        app: app.displayName, full: !(app.hasFingerprint && !deep), parts: steps.compactMap(CheckedImage.parts(in:)).last)
+      self.shownNotice = Notice(text: text, checked: true)
+      return text
     }
   }
 
@@ -697,7 +697,9 @@ final class DriveStore {
     perform(app, label: String(localized: "Rolling \(app.displayName) back to its previous version…"),
       done: String(localized: "\(app.displayName) is back to its previous version"), failed: String(localized: "Rolling \(app.displayName) back stopped"),
       ["rollback", app.name]) { _ in
-      self.notice = String(localized: "\(app.displayName) is back to its previous version. Rolling it back again returns to the version it replaced.")
+      let text = String(localized: "\(app.displayName) is back to its previous version. Rolling it back again returns to the version it replaced.")
+      self.notice = text
+      return text
     }
   }
 
@@ -705,27 +707,33 @@ final class DriveStore {
     perform(app, label: String(localized: "Putting the changes \(app.displayName) made on this Mac on the drive…"),
       done: String(localized: "The changes of \(app.displayName) are on the drive"),
       failed: String(localized: "Putting the changes of \(app.displayName) on the drive stopped"), ["keep-changes", app.name]) { _ in
-      self.notice = AppMessage.changesKept(app: app.displayName)
+      let text = AppMessage.changesKept(app: app.displayName)
+      self.notice = text
+      return text
     }
   }
 
   func unlock(_ app: DriveApp) {
     perform(app, label: String(localized: "Removing the write lock of \(app.displayName)…"), done: String(localized: "The write lock of \(app.displayName) is removed"),
       failed: String(localized: "Removing the write lock of \(app.displayName) stopped"), ["unlock", app.name]) { _ in
-      self.notice = String(localized: "The write lock on \(app.displayName) is removed. It can be updated from this Mac.")
+      let text = String(localized: "The write lock on \(app.displayName) is removed. It can be updated from this Mac.")
+      self.notice = text
+      return text
     }
   }
 
   func repairLink(_ app: DriveApp) {
     guard let link = app.link else { return }
     perform(app, label: String(localized: "Repairing the link to \(app.displayName)…"), done: String(localized: "The link to \(app.displayName) is repaired"),
-      failed: String(localized: "Repairing the link to \(app.displayName) stopped"), ["link", app.name, link]) { _ in }
+      failed: String(localized: "Repairing the link to \(app.displayName) stopped"), ["link", app.name, link])
   }
 
   func remove(_ app: DriveApp) {
     perform(app, label: String(localized: "Removing \(app.displayName) from the drive…"), done: String(localized: "\(app.displayName) is removed from the drive"),
       failed: String(localized: "Removing \(app.displayName) from the drive stopped"), ["remove", app.name]) { _ in
-      self.notice = String(localized: "\(app.displayName) is no longer on the drive, for every Mac.")
+      let text = String(localized: "\(app.displayName) is no longer on the drive, for every Mac.")
+      self.notice = text
+      return text
     }
   }
 
@@ -1117,11 +1125,6 @@ final class DriveStore {
     }
   }
 
-  private static func readable(_ line: String) -> String {
-    guard let range = line.range(of: "NOTICE:") else { return line }
-    return line[range.upperBound...].trimmingCharacters(in: .whitespaces)
-  }
-
   func save(_ newSettings: DriveSettings, keys: StorageKeys?) async -> Bool {
     list.driveChanged()
     do {
@@ -1345,7 +1348,7 @@ final class DriveStore {
 
   private func perform(
     _ app: DriveApp, label: String, done: String, failed: String, _ arguments: [String], quiet: Bool = false,
-    onSuccess: ((_ steps: [String]) -> Void)? = nil
+    onSuccess: ((_ steps: [String]) -> String?)? = nil
   ) {
     let key = app.name
     guard activities[key] == nil else { return }
@@ -1356,7 +1359,6 @@ final class DriveStore {
       self.perform(app, label: label, done: done, failed: failed, arguments, quiet: quiet, onSuccess: onSuccess)
     }
     workTasks[key] = Task {
-      var last: String?
       var steps: [String] = []
       var download = DownloadProgress()
       do {
@@ -1374,15 +1376,14 @@ final class DriveStore {
             speeds.remember(download.bytesPerSecond, .download, drive: app.drive)
             activities[key] = .working(label: label, detail: nil, download: download)
           } else if !line.hasPrefix("@") {
-            last = line
             if let fraction = download.fraction, fraction >= 1 { download = DownloadProgress() }
             activities[key] = .working(label: label, detail: nil, download: download.fraction == nil ? nil : download)
           }
         }
         if stopRequests[key] != nil { throw CancellationError() }
         silentRetries.ended(key)
-        onSuccess?(steps)
-        finish(key, app: app.displayName, appID: app.name, title: done, text: last.map(Self.readable) ?? "", outcome: .done,
+        let text = onSuccess.flatMap { $0(steps) } ?? ""
+        finish(key, app: app.displayName, appID: app.name, title: done, text: text, outcome: .done,
           quiet: quiet)
       } catch where stopRequests[key] == nil {
         if !retriesSilently(error, key: key, retry) {
