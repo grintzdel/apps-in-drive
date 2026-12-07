@@ -1990,6 +1990,15 @@ detach_when_unused() {
   done
 }
 
+detach_unless_held() {
+  local mnt=$1 force=${2:-} tries=0
+  until hdi detach -quiet ${force:+"$force"} "$mnt" 2>/dev/null; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 5 ] && [ -z "$(image_users "$mnt")" ] || return 1
+    sleep 1
+  done
+}
+
 still_used() {
   local users
   users=$(image_users "$2" | paste -sd, -)
@@ -2023,7 +2032,7 @@ cmd_eject() {
   if [ "$wait" = 1 ] && [ -z "$force" ]; then
     detach_when_unused "$mnt" || still_used "$name" "$mnt"
   else
-    hdi detach -quiet ${force:+"$force"} "$mnt" || still_used "$name" "$mnt"
+    detach_unless_held "$mnt" ${force:+"$force"} || still_used "$name" "$mnt"
   fi
   rmdir "$mnt" 2>/dev/null || true
   stop_launch_watch "$name"
