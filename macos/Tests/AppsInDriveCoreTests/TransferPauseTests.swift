@@ -25,6 +25,16 @@ import Testing
     #expect(TransferPause.change(in: "Transferred: 1 MiB / 2 MiB, 50%") == nil)
   }
 
+  @Test func aTransferTheDriveLeftSilentForADayWaitsInPaused() {
+    #expect(TransferPause.leavesTaskPaused(code: "transfer.network-lost"))
+  }
+
+  @Test func otherFailuresStayFailures() {
+    #expect(!TransferPause.leavesTaskPaused(code: "drive.unreachable"))
+    #expect(!TransferPause.leavesTaskPaused(code: "move.upload-interrupted"))
+    #expect(!TransferPause.leavesTaskPaused(code: nil))
+  }
+
   @Test func saysWhatItWaitsFor() {
     #expect(TransferPause.offline.text.contains("network"))
     #expect(TransferPause.unreachable.text.contains("drive"))

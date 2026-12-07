@@ -31,6 +31,8 @@ public enum TransferPause: String, Equatable, Sendable {
 
   public static let notifyAfterSeconds = 120
 
+  public static func leavesTaskPaused(code: String?) -> Bool { code == "transfer.network-lost" }
+
   public func notification(task: String) -> (title: String, body: String) {
     let body =
       switch self {

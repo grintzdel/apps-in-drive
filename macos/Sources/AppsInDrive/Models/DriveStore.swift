@@ -483,6 +483,10 @@ final class DriveStore {
         }
         if opened && !started { ready() }
         silentRetries.ended(app.name)
+      } catch let error as EngineError
+        where stopRequests[app.name] == nil && !opened && TransferPause.leavesTaskPaused(code: error.code)
+      {
+        stopRequests[app.name] = true
       } catch where stopRequests[app.name] == nil {
         let retry: (@MainActor () async -> Void)? =
           opened ? nil : { self.launch(app, launcherIsOpen: launcherIsOpen, direct: direct) }
@@ -494,6 +498,7 @@ final class DriveStore {
         }
       } catch {}
       if let pause = stopRequests.removeValue(forKey: app.name) {
+        transferPauses[app.name] = nil
         if pause {
           pausedLaunches[app.name] = PausedLaunch(
             app: app, download: download.totalBytes > 0 ? download : nil, label: label,
@@ -848,6 +853,8 @@ final class DriveStore {
         moved = true
         silentRetries.ended(key)
         notListedChecks.ended(key)
+      } catch let error as EngineError where stopRequests[key] == nil && TransferPause.leavesTaskPaused(code: error.code) {
+        stopRequests[key] = true
       } catch where stopRequests[key] == nil {
         let engineError = error as? EngineError
         let code = engineError?.code

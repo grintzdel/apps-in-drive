@@ -99,7 +99,7 @@ LOCK_STALE="${APPS_IN_DRIVE_LOCK_STALE:-900}"
 SESSION_GRACE=5
 LAUNCH_QUIET="${APPS_IN_DRIVE_LAUNCH_QUIET:-10}"
 LAUNCH_MAX="${APPS_IN_DRIVE_LAUNCH_MAX:-120}"
-OFFLINE_WAIT="${APPS_IN_DRIVE_OFFLINE_WAIT:-3600}"
+OFFLINE_WAIT="${APPS_IN_DRIVE_OFFLINE_WAIT:-86400}"
 RETRY_EVERY="${APPS_IN_DRIVE_RETRY_EVERY:-10}"
 BUSY_WAIT="${APPS_IN_DRIVE_BUSY_WAIT:-120}"
 LIST_WAIT="${APPS_IN_DRIVE_LIST_WAIT:-90}"
@@ -3084,6 +3084,10 @@ list_drive_top() {
   rclone lsf --dirs-only --max-depth 1 --contimeout 5s --timeout 10s --low-level-retries 1 --retries 1 "$APPS_IN_DRIVE_REMOTE"
 }
 
+wait_words() {
+  if [ "$1" -ge 7200 ]; then echo "$((($1 + 1799) / 3600)) h"; else echo "$((($1 + 59) / 60)) min"; fi
+}
+
 pause_while_drive_silent() {
   local start=$SECONDS
   if ! uses_rclone || list_drive_top >/dev/null 2>&1; then return 1; fi
@@ -3091,7 +3095,7 @@ pause_while_drive_silent() {
   if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then printf '@paused reason=%s\n' "$(network_state)" >&2; fi
   until list_drive_top >/dev/null 2>&1; do
     [ $((SECONDS - start)) -lt "$OFFLINE_WAIT" ] ||
-      fail transfer.network-lost "the drive did not answer for $(((OFFLINE_WAIT + 59) / 60)) min: $1, run the command again once it answers"
+      fail transfer.network-lost "the drive did not answer for $(wait_words "$OFFLINE_WAIT"): $1, run the command again once it answers"
     sleep "$RETRY_EVERY"
   done
   info "$(drive_label) answers again: resuming…"
