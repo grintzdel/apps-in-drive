@@ -15,6 +15,7 @@ struct DriveAppRow: View {
   var pause: TransferPause?
   let spoken: AccessibilityFocusState<String?>.Binding
   let rowID: String
+  var problem: AnyView?
   let onAction: (AppAction) -> Void
 
   private var checkAction: AppAction { app.hasFingerprint ? .check : .fullCheck }
@@ -96,6 +97,7 @@ struct DriveAppRow: View {
         if case .opening(true, let download?, _) = activity, BackgroundDownload.isRunning(download) {
           DownloadLine(download: download, label: BackgroundDownload.title(app: app.displayName), pause: pause)
         }
+        if let problem { problem }
       }
       Spacer()
       switch openState {

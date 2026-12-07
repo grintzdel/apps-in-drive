@@ -231,18 +231,16 @@ struct LibraryView: View {
   }
 
   private func row(_ item: LibraryApp) -> some View {
-    VStack(alignment: .leading, spacing: 0) {
-      rowContent(item)
-      let key = problemKey(item)
-      if let problem = drive.rowProblems[key] {
-        ProblemBanner(
-          problem: problem, actions: ProblemActions(drive: drive, macApps: macApps, nav: nav),
-          onClose: { drive.dismissProblem(key) }
-        )
-        .padding(.leading, Size.iconAppRow + Spacing.m)
-        .padding(.bottom, Spacing.s)
-      }
-    }
+    rowContent(item, problem: problemBanner(item))
+  }
+
+  private func problemBanner(_ item: LibraryApp) -> AnyView? {
+    let key = problemKey(item)
+    guard let problem = drive.rowProblems[key] else { return nil }
+    return AnyView(
+      ProblemBanner(
+        problem: problem, actions: ProblemActions(drive: drive, macApps: macApps, nav: nav),
+        onClose: { drive.dismissProblem(key) }))
   }
 
   private func problemKey(_ item: LibraryApp) -> String {
@@ -250,7 +248,7 @@ struct LibraryView: View {
     return DriveStore.rowID(installed: installed.url)
   }
 
-  @ViewBuilder private func rowContent(_ item: LibraryApp) -> some View {
+  @ViewBuilder private func rowContent(_ item: LibraryApp, problem: AnyView?) -> some View {
     if let (progress, detail) = moving[item.name], item.place == .moving {
       HStack(alignment: .top, spacing: Spacing.m) {
         AppIcon(image: item.installed.map { NSWorkspace.shared.icon(forFile: $0.url.path) })
@@ -267,16 +265,16 @@ struct LibraryView: View {
       }
       .padding(.vertical, Spacing.s)
     } else if let copy = item.drive {
-      driveRow(item, copy)
+      driveRow(item, copy, problem: problem)
     } else if let app = item.installed {
       MacAppRow(
         app: app, size: macApps.sizes[app.url], why: actions.moveBlocker(app),
-        menu: actions.sections(for: item), spoken: $spokenRow, rowID: item.id,
+        menu: actions.sections(for: item), spoken: $spokenRow, rowID: item.id, problem: problem,
         onAction: { actions.perform($0, on: item) })
     }
   }
 
-  private func driveRow(_ item: LibraryApp, _ app: DriveApp) -> some View {
+  private func driveRow(_ item: LibraryApp, _ app: DriveApp, problem: AnyView?) -> some View {
     DriveAppRow(
       app: app, original: item.installed,
       activity: drive.activities[app.name], icon: drive.icon(for: app),
@@ -289,7 +287,7 @@ struct LibraryView: View {
       drive: drive.hasSeveralDrives ? drive.drive(of: app) : nil,
       isUnreachable: drive.isUnreachable(app),
       pause: drive.transferPauses[app.name],
-      spoken: $spokenRow, rowID: item.id,
+      spoken: $spokenRow, rowID: item.id, problem: problem,
       onAction: { actions.perform($0, on: item) })
   }
 
@@ -358,6 +356,7 @@ struct MacAppRow: View {
   let menu: [[AppMenuItem]]
   let spoken: AccessibilityFocusState<String?>.Binding
   let rowID: String
+  var problem: AnyView?
   let onAction: (AppAction) -> Void
 
   private var sizeLine: String {
@@ -367,27 +366,30 @@ struct MacAppRow: View {
   var body: some View {
     HStack(alignment: .top, spacing: Spacing.m) {
       AppIcon(image: NSWorkspace.shared.icon(forFile: app.url.path))
-      VStack(alignment: .leading, spacing: Spacing.xs) {
-        AppTitleLine(name: app.name, version: app.version) { StatusBadge(.onMac) }
-        Text(sizeLine)
-          .font(.callout).foregroundStyle(RowInk(.inkMuted)).monospacedDigit()
-        if let why {
-          Label {
-            Text(why)
-          } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(RowInk(.inkMuted))
+      VStack(alignment: .leading, spacing: Spacing.s) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+          AppTitleLine(name: app.name, version: app.version) { StatusBadge(.onMac) }
+          Text(sizeLine)
+            .font(.callout).foregroundStyle(RowInk(.inkMuted)).monospacedDigit()
+          if let why {
+            Label {
+              Text(why)
+            } icon: {
+              Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(RowInk(.inkMuted))
+            }
+            .font(.callout).foregroundStyle(RowInk(.inkMuted))
           }
-          .font(.callout).foregroundStyle(RowInk(.inkMuted))
         }
-      }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(AppRowModel.label(name: app.name, version: app.version ?? ""))
-      .accessibilityValue(AppRowModel.value(attention: nil, words: [AppStatus.onMac.word], lines: [sizeLine, why ?? ""]))
-      .accessibilityFocused(spoken, equals: rowID)
-      .accessibilityActions {
-        ForEach(menu.joined().filter(\.isEnabled), id: \.action) { item in
-          Button(item.title) { onAction(item.action) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(AppRowModel.label(name: app.name, version: app.version ?? ""))
+        .accessibilityValue(AppRowModel.value(attention: nil, words: [AppStatus.onMac.word], lines: [sizeLine, why ?? ""]))
+        .accessibilityFocused(spoken, equals: rowID)
+        .accessibilityActions {
+          ForEach(menu.joined().filter(\.isEnabled), id: \.action) { item in
+            Button(item.title) { onAction(item.action) }
+          }
         }
+        if let problem { problem }
       }
       Spacer()
       Button { onAction(.moveToDrive) } label: { Label("Move to the drive…", systemImage: "arrow.up.to.line") }
