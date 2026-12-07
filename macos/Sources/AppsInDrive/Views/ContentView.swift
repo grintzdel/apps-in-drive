@@ -7,6 +7,7 @@ struct ContentView: View {
   let drive: DriveStore
   let macApps: MacAppsStore
   @Bindable var nav: Navigation
+  @State private var dismissedKeptWarning: String?
 
   var body: some View {
     Group {
@@ -29,6 +30,12 @@ struct ContentView: View {
         nav.pane = .settings
       }
     }
+  }
+
+  private var keptWarning: String? {
+    guard let summary = drive.summary, summary.kind != "icloud" else { return nil }
+    let keptKB = drive.apps.filter(\.keepsWholeApp).reduce(0) { $0 + $1.driveKB }
+    return Storage.keptDoNotFit(keptBytes: keptKB * 1024, limitBytes: CacheSize.bytes(summary.cacheMax))
   }
 
   private func leaveSetup(_ notice: String?) {
@@ -119,6 +126,14 @@ struct ContentView: View {
                 AppActions(drive: drive, macApps: macApps, nav: nav).perform(.uninstall, on: item)
               }
             }
+          }
+          .environment(\.bannerGrowsToFit, false)
+          .padding(.horizontal, Spacing.xl)
+          .padding(.top, Spacing.m)
+        }
+        if let warning = keptWarning, warning != dismissedKeptWarning {
+          Banner(.attention, message: warning, onClose: { dismissedKeptWarning = warning }) {
+            Button("Change the limit…") { nav.show(.storage) }
           }
           .environment(\.bannerGrowsToFit, false)
           .padding(.horizontal, Spacing.xl)

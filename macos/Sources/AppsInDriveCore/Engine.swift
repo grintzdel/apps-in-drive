@@ -34,6 +34,7 @@ public enum EngineEnvironment {
 
 public struct EngineError: LocalizedError, Sendable {
   public static let unexpected = "engine.unexpected"
+  public static let macFull = "space.mac-full"
 
   public let message: String
   public let code: String?
@@ -62,8 +63,9 @@ public struct EngineError: LocalizedError, Sendable {
     let said = stderr.last { !$0.hasPrefix("@") }.map {
       $0.hasPrefix(prefix) ? String($0.dropFirst(prefix.count)) : $0
     }
+    let code = chosen?.first == Self.unexpected && fields["cause"] == "mac-full" ? Self.macFull : chosen?.first
     self.init(
-      message: said ?? "failed (code \(status))", code: chosen?.first, fields: fields,
+      message: said ?? "failed (code \(status))", code: code, fields: fields,
       output: stderr.filter { !$0.hasPrefix("@") })
   }
 

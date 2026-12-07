@@ -64,6 +64,14 @@ public enum Storage {
     limitBytes > 0 && Double(usedBytes) >= Double(limitBytes) * 0.9
   }
 
+  public static func keptDoNotFit(keptBytes: Int64, limitBytes: Int64) -> String? {
+    guard limitBytes > 0, keptBytes > limitBytes else { return nil }
+    return String(
+      localized:
+        "The apps kept whole on this Mac need \(Bytes.text(keptBytes)), more than the \(Bytes.text(limitBytes)) limit, so parts of them will be removed. Raise the limit, or keep fewer apps whole."
+    )
+  }
+
   public static func lastUsedText(
     of app: DriveApp, now: Date, calendar: Calendar = .current, locale: Locale = .current
   ) -> String {

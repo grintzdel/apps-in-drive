@@ -67,6 +67,18 @@ import Testing
     #expect(Storage.lastUsedText(of: app("Blender", localKB: 0, daysAgo: nil), now: now) == "Not on this Mac yet")
   }
 
+  @Test func appsKeptWholeThatNeedMoreThanTheLimitGetAWindowWarning() {
+    #expect(
+      Storage.keptDoNotFit(keptBytes: 24 << 30, limitBytes: 20 << 30)
+        == "The apps kept whole on this Mac need \(Bytes.text(24 << 30)), more than the \(Bytes.text(20 << 30)) limit, so parts of them will be removed. Raise the limit, or keep fewer apps whole.")
+  }
+
+  @Test func appsKeptWholeThatFitTheLimitGetNoWarning() {
+    #expect(Storage.keptDoNotFit(keptBytes: 20 << 30, limitBytes: 20 << 30) == nil)
+    #expect(Storage.keptDoNotFit(keptBytes: 0, limitBytes: 20 << 30) == nil)
+    #expect(Storage.keptDoNotFit(keptBytes: 5 << 30, limitBytes: 0) == nil)
+  }
+
   @Test func theLimitChoiceIsWholeAppALimitOrNone() {
     #expect(StorageLimit(app("A", localKB: 0, daysAgo: nil, whole: true, limitKB: gb)) == .wholeApp)
     #expect(StorageLimit(app("A", localKB: 0, daysAgo: nil, limitKB: 2 * gb)) == .atMost(2 * gb))

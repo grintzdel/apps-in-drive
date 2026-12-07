@@ -26,9 +26,7 @@ struct MoveSheet: View {
         switch check {
         case .noSpace:
           Banner(.failed, message: message) {
-            Button("Open Storage settings") {
-              NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.Storage")!)
-            }
+            Button(ProblemAction.openStorageSettings.title) { NSWorkspace.shared.open(ProblemAction.storageSettings) }
           }
         default:
           Banner(.attention, message: message)

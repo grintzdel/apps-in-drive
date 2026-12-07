@@ -13,6 +13,13 @@ import Testing
         == "This Mac is almost out of space, so the task stopped. Free up space on this Mac, then try again.")
   }
 
+  @Test func aFullMacIsItsOwnProblemThatOpensStorageSettings() {
+    let error = unexpected(" cause=mac-full")
+    #expect(error.code == "space.mac-full")
+    #expect(EngineMessage.actions(for: error.code) == [.openStorageSettings, .tryAgain])
+    #expect(ProblemAction.openStorageSettings.title == "Open Storage settings")
+  }
+
   @Test func aLostNetworkSaysToConnect() {
     #expect(
       unexpected(" cause=offline").text(app: "GoLand")
