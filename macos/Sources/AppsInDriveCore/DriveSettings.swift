@@ -81,6 +81,13 @@ public struct DriveSettings: Equatable, Sendable {
 }
 
 public enum R2Address {
+  public static var notRecognized: String {
+    String(
+      localized:
+        "This is not an R2 address. Paste the S3 API address from the bucket settings in Cloudflare (it ends in r2.cloudflarestorage.com), or your Account ID."
+    )
+  }
+
   public static func parse(_ input: String) -> (endpoint: String, bucket: String?)? {
     let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
     if text.range(of: #"^[0-9a-f]{32}$"#, options: .regularExpression) != nil {

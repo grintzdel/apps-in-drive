@@ -94,12 +94,15 @@ public struct KeychainError: LocalizedError, Sendable {
   public init(status: OSStatus) { self.status = status }
 
   public var errorDescription: String? {
-    status == errSecInteractionNotAllowed
-      ? String(
-        localized:
-          "The keychain is locked, so the keys could not be saved. Unlock it (log in again, or open Keychain Access), then save again.")
-      : String(
-        localized:
-          "The keys could not be saved in the keychain (error \(String(status))). Open Keychain Access to check the login keychain, then save again.")
+    String(
+      localized:
+        "macOS did not let Apps in Drive save the keys in your keychain, so nothing was changed. Unlock your login keychain, then save again."
+    )
+  }
+
+  public var details: String {
+    let line = "keychain: could not save (\(status))"
+    guard let reason = SecCopyErrorMessageString(status, nil) as String? else { return line }
+    return "\(line): \(reason)"
   }
 }

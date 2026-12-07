@@ -11,16 +11,6 @@
         }
       }
     },
-    "\"%@\" is already used on the drive" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » est déjà utilisé sur le disque"
-          }
-        }
-      }
-    },
     "%@ GB" : {
       "localizations" : {
         "fr" : {
@@ -2469,16 +2459,6 @@
         }
       }
     },
-    "Address not recognized: paste the S3 address shown by Cloudflare or the Account ID." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adresse non reconnue : collez l’adresse S3 affichée par Cloudflare ou l’Account ID."
-          }
-        }
-      }
-    },
     "After each session, the parts it did not read leave this Mac." : {
       "localizations" : {
         "fr" : {
@@ -2887,12 +2867,12 @@
         }
       }
     },
-    "Apps in Drive needs rclone, a free tool that talks to the drive, and it is not on this Mac. Install it with Homebrew (brew install rclone), then try again." : {
+    "Apps in Drive needs rclone, a free tool that talks to the drive, and it is not on this Mac. Install it with Homebrew, then try again." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps in Drive a besoin de rclone, un outil gratuit qui dialogue avec le disque, et il n’est pas sur ce Mac. Installez-le avec Homebrew (brew install rclone), puis réessayez."
+            "value" : "Apps in Drive a besoin de rclone, un outil gratuit qui dialogue avec le disque, et il n’est pas sur ce Mac. Installez-le avec Homebrew, puis réessayez."
           }
         }
       }
@@ -6013,34 +5993,34 @@
         }
       }
     },
-    "Moving %@ stopped at step 3 of 4: the upload was interrupted with %@ of %@ on the drive. %@ is unchanged on this Mac. Try again to resume the upload, or remove what was copied." : {
+    "Moving %@ stopped at step 3 of 4: the upload was interrupted with %@ of %@ on the drive. %@ is unchanged on this Mac." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Moving %1$@ stopped at step 3 of 4: the upload was interrupted with %2$@ of %3$@ on the drive. %4$@ is unchanged on this Mac. Try again to resume the upload, or remove what was copied."
+            "value" : "Moving %1$@ stopped at step 3 of 4: the upload was interrupted with %2$@ of %3$@ on the drive. %4$@ is unchanged on this Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu, %2$@ sur %3$@ sont déjà sur le disque. %4$@ est inchangée sur ce Mac. Réessayez pour reprendre l’envoi, ou supprimez ce qui a été copié."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu, %2$@ sur %3$@ sont déjà sur le disque. Rien n’a changé pour %4$@ sur ce Mac."
           }
         }
       }
     },
-    "Moving %@ stopped at step 3 of 4: the upload was interrupted. %@ is unchanged on this Mac. Try again to resume the upload, or remove what was copied." : {
+    "Moving %@ stopped at step 3 of 4: the upload was interrupted. %@ is unchanged on this Mac." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Moving %1$@ stopped at step 3 of 4: the upload was interrupted. %2$@ is unchanged on this Mac. Try again to resume the upload, or remove what was copied."
+            "value" : "Moving %1$@ stopped at step 3 of 4: the upload was interrupted. %2$@ is unchanged on this Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu. %2$@ est inchangée sur ce Mac. Réessayez pour reprendre l’envoi, ou supprimez ce qui a été copié."
+            "value" : "Le transfert de %1$@ s’est arrêté à l’étape 3 sur 4 : l’envoi a été interrompu. Rien n’a changé pour %2$@ sur ce Mac."
           }
         }
       }
@@ -8099,6 +8079,16 @@
         }
       }
     },
+    "Resume the upload" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre l’envoi"
+          }
+        }
+      }
+    },
     "Roll %@ back to its previous version?" : {
       "localizations" : {
         "fr" : {
@@ -8205,6 +8195,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stockage S3 (Backblaze B2, Wasabi, Scaleway, AWS…)"
+          }
+        }
+      }
+    },
+    "Save again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer à nouveau"
           }
         }
       }
@@ -9915,16 +9915,6 @@
         }
       }
     },
-    "The keychain is locked, so the keys could not be saved. Unlock it (log in again, or open Keychain Access), then save again." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le trousseau est verrouillé, les clés n’ont donc pas pu être enregistrées. Déverrouillez-le (reconnectez-vous, ou ouvrez Trousseaux d’accès), puis enregistrez à nouveau."
-          }
-        }
-      }
-    },
     "The keys are accepted" : {
       "localizations" : {
         "fr" : {
@@ -9961,16 +9951,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les clés peuvent lire le stockage mais pas y écrire. Transférer des apps et enregistrer des mises à jour demandent l’écriture : créez un jeton avec la permission Object Read & Write et saisissez ses clés."
-          }
-        }
-      }
-    },
-    "The keys could not be saved in the keychain (error %@). Open Keychain Access to check the login keychain, then save again." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les clés n’ont pas pu être enregistrées dans le trousseau (erreur %@). Ouvrez Trousseaux d’accès pour vérifier le trousseau de session, puis enregistrez à nouveau."
           }
         }
       }
@@ -10585,6 +10565,16 @@
         }
       }
     },
+    "This is not an R2 address. Paste the S3 API address from the bucket settings in Cloudflare (it ends in r2.cloudflarestorage.com), or your Account ID." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n’est pas une adresse R2. Collez l’adresse de l’API S3 indiquée dans les réglages du bucket sur Cloudflare (elle se termine par r2.cloudflarestorage.com), ou votre Account ID."
+          }
+        }
+      }
+    },
     "This is not an app. Choose an app in Applications." : {
       "localizations" : {
         "fr" : {
@@ -10865,16 +10855,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser iCloud Drive"
-          }
-        }
-      }
-    },
-    "Use lowercase letters, digits and dashes" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utilisez des minuscules, des chiffres et des tirets"
           }
         }
       }
@@ -11737,6 +11717,16 @@
         }
       }
     },
+    "macOS did not let Apps in Drive save the keys in your keychain, so nothing was changed. Unlock your login keychain, then save again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n’a pas laissé Apps in Drive enregistrer les clés dans votre trousseau, rien n’a donc été modifié. Déverrouillez votre trousseau de session, puis enregistrez à nouveau."
+          }
+        }
+      }
+    },
     "macOS reads every part of an app the first time it opens on a Mac, so all of it downloads before it opens. Later launches download only what the app reads." : {
       "localizations" : {
         "fr" : {
@@ -11907,12 +11897,12 @@
         }
       }
     },
-    "rclone is not on this Mac. Install it with Homebrew (brew install rclone), then test again." : {
+    "rclone is not on this Mac. Install it with Homebrew, then test again." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "rclone n’est pas sur ce Mac. Installez-le avec Homebrew (brew install rclone), puis testez à nouveau."
+            "value" : "rclone n’est pas sur ce Mac. Installez-le avec Homebrew, puis testez à nouveau."
           }
         }
       }

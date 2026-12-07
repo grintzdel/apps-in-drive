@@ -1,3 +1,4 @@
+import AppKit
 import AppsInDriveCore
 import AppsInDriveUI
 import SwiftUI
@@ -10,7 +11,7 @@ struct SettingsView: View {
   let settings: DriveSettings
   let hasKeys: Bool
   let openApps: [String]
-  let onSave: (DriveSettings, StorageKeys?) async -> String?
+  let onSave: (DriveSettings, StorageKeys?) async -> (text: String, detail: String?)?
   let onCheck: () async -> CheckReport
   let onImport: (String) async -> RcloneImportOutcome
   let onDeleteRemote: (String) async -> Bool
@@ -23,6 +24,8 @@ struct SettingsView: View {
   @State private var status: (tone: StatusTone, text: String)?
   @State private var statusDetail: String?
   @State private var statusLink: DashboardLink?
+  @State private var saveFailed = false
+  @State private var copiesInstallCommand = false
   @State private var working = false
   @State private var importedRemote: String?
   @State private var remoteLeft = false
@@ -57,7 +60,7 @@ struct SettingsView: View {
 
       Section {
         HStack {
-          Button(working ? "Checking…" : "Save and test") { Task { await saveAndCheck() } }
+          Button(working ? "Checking…" : saveFailed ? "Save again" : "Save and test") { Task { await saveAndCheck() } }
             .buttonStyle(.borderedProminent)
             .disabled(working || !isComplete || saveBlocker != nil)
             .help(saveBlocker ?? "")
@@ -67,6 +70,13 @@ struct SettingsView: View {
           if let statusLink, status?.tone == .failed {
             Link(statusLink.title, destination: statusLink.url).font(.callout)
           }
+          if copiesInstallCommand, status?.tone == .failed {
+            Button(ProblemAction.copyInstallCommand.title, systemImage: "doc.on.doc") {
+              NSPasteboard.general.clearContents()
+              NSPasteboard.general.setString(ProblemAction.installCommand, forType: .string)
+            }
+            .font(.callout)
+          }
         }
         if let saveBlocker {
           Label(saveBlocker, systemImage: "exclamationmark.triangle.fill")
@@ -74,7 +84,11 @@ struct SettingsView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         if let statusDetail {
-          Text(statusDetail).font(.detailMono).foregroundStyle(Palette.inkMuted).textSelection(.enabled)
+          DisclosureGroup("Details") {
+            Text(statusDetail).font(.detailMono).foregroundStyle(Palette.inkMuted).textSelection(.enabled)
+              .frame(maxWidth: .infinity, alignment: .leading)
+          }
+          .font(.callout)
         }
         if let importedRemote, status?.tone == .ok {
           HStack {
@@ -114,12 +128,11 @@ struct SettingsView: View {
       TextField("Bucket", text: $draft.bucket, prompt: Text("apps-in-drive"))
       if !r2Address.isEmpty && R2Address.parse(r2Address) == nil {
         Label {
-          Text("Address not recognized: paste the S3 address shown by Cloudflare or the Account ID.")
-            .foregroundStyle(Palette.ink)
+          Text(R2Address.notRecognized).foregroundStyle(Palette.ink)
+            .fixedSize(horizontal: false, vertical: true)
         } icon: {
           Image(systemName: "xmark.octagon.fill").foregroundStyle(Palette.error)
         }
-        .font(.callout)
       }
       Button("Import from rclone (\"r2\" remote)") { Task { await importRemote("r2") } }
     }
@@ -181,10 +194,15 @@ struct SettingsView: View {
     .fixedSize(horizontal: false, vertical: true)
   }
 
-  private func show(_ tone: StatusTone, _ text: String, detail: String? = nil, link: DashboardLink? = nil) {
+  private func show(
+    _ tone: StatusTone, _ text: String, detail: String? = nil, link: DashboardLink? = nil, saveFailed: Bool = false,
+    copiesInstallCommand: Bool = false
+  ) {
     status = (tone, text)
     statusDetail = detail
     statusLink = link
+    self.saveFailed = saveFailed
+    self.copiesInstallCommand = copiesInstallCommand
   }
 
   private var footer: String {
@@ -255,7 +273,7 @@ struct SettingsView: View {
     }
     let keys = accessKey.isEmpty || secret.isEmpty ? nil : StorageKeys(accessKeyID: accessKey, secretAccessKey: secret)
     if let failure = await onSave(toSave, keys) {
-      show(.failed, failure)
+      show(.failed, failure.text, detail: failure.detail, saveFailed: true)
       return
     }
     accessKey = ""
@@ -264,7 +282,8 @@ struct SettingsView: View {
     let checked = SettingsCheck.status(report)
     show(
       checked.ok ? .ok : .failed, checked.text, detail: checked.detail,
-      link: SettingsCheck.dashboardLink(kind: report.kind, provider: toSave.provider))
+      link: SettingsCheck.dashboardLink(kind: report.kind, provider: toSave.provider),
+      copiesInstallCommand: report.kind == "norclone")
   }
 }
 

@@ -42,9 +42,9 @@ public enum InstalledApps {
   public static func nameProblem(_ name: String, driveApps: [DriveApp]) -> String? {
     if name.isEmpty { return String(localized: "Give it a name for the drive") }
     if name.range(of: #"^[a-z0-9]+(-[a-z0-9]+)*$"#, options: .regularExpression) == nil {
-      return String(localized: "Use lowercase letters, digits and dashes")
+      return EngineMessage.nameFormat
     }
-    if driveApps.contains(where: { $0.name == name }) { return String(localized: "\"\(name)\" is already used on the drive") }
+    if driveApps.contains(where: { $0.name == name }) { return EngineMessage.nameTaken(name) }
     return nil
   }
 

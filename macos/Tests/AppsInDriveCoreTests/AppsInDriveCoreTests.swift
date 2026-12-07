@@ -488,8 +488,12 @@ import Testing
   }
 
   @Test func refusesANameAlreadyUsedOnTheDrive() {
-    #expect(InstalledApps.nameProblem("big-game", driveApps: [copy]) == "\"big-game\" is already used on the drive")
-    #expect(InstalledApps.nameProblem("Big Game", driveApps: []) == "Use lowercase letters, digits and dashes")
+    #expect(
+      InstalledApps.nameProblem("big-game", driveApps: [copy])
+        == "Another app on the drive is already called “big-game”. Choose another name, like big-game-2.")
+    #expect(
+      InstalledApps.nameProblem("Big Game", driveApps: [])
+        == "Use only lowercase letters, digits and dashes, like league-of-legends.")
     #expect(InstalledApps.nameProblem("", driveApps: []) == "Give it a name for the drive")
     #expect(InstalledApps.nameProblem("big-game-2", driveApps: [copy]) == nil)
   }

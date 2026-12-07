@@ -91,7 +91,7 @@ public enum EngineMessage {
   private static func aboutTheDrive(_ code: String, _ fields: [String: String]) -> String? {
     switch code {
     case "setup.rclone-missing":
-      String(localized: "Apps in Drive needs rclone, a free tool that talks to the drive, and it is not on this Mac. Install it with Homebrew (brew install rclone), then try again.")
+      String(localized: "Apps in Drive needs rclone, a free tool that talks to the drive, and it is not on this Mac. Install it with Homebrew, then try again.")
     case "setup.no-drive":
       String(localized: "No drive is set up yet. Set one up in Apps in Drive first.")
     case "drive.unreachable":
@@ -113,11 +113,9 @@ public enum EngineMessage {
     case "drives.has-apps":
       String(localized: "This drive still holds apps. Move them to another drive first, or choose to keep or delete them.")
     case "move.name-format":
-      String(localized: "Use only lowercase letters, digits and dashes, like league-of-legends.")
+      nameFormat
     case "move.name-taken":
-      fields["name"].map {
-        String(localized: "Another app on the drive is already called “\($0)”. Choose another name, like \($0)-2.")
-      }
+      fields["name"].map(nameTaken)
     case "check.not-an-app":
       String(localized: "This is not an app. Choose an app in Applications.")
     case "update.writes-exist":
@@ -167,9 +165,9 @@ public enum EngineMessage {
       return String(localized: "Moving \(app) stopped at step 2 of 4: the copy fails the macOS signature check, so it might not open. Nothing was uploaded. \(app) is unchanged on this Mac.")
     case "move.upload-interrupted":
       guard let uploaded = fields["uploaded"].flatMap(Int64.init), let total = fields["total"].flatMap(Int64.init), total > 0 else {
-        return String(localized: "Moving \(app) stopped at step 3 of 4: the upload was interrupted. \(app) is unchanged on this Mac. Try again to resume the upload, or remove what was copied.")
+        return String(localized: "Moving \(app) stopped at step 3 of 4: the upload was interrupted. \(app) is unchanged on this Mac.")
       }
-      return String(localized: "Moving \(app) stopped at step 3 of 4: the upload was interrupted with \(Bytes.text(uploaded)) of \(Bytes.text(total)) on the drive. \(app) is unchanged on this Mac. Try again to resume the upload, or remove what was copied.")
+      return String(localized: "Moving \(app) stopped at step 3 of 4: the upload was interrupted with \(Bytes.text(uploaded)) of \(Bytes.text(total)) on the drive. \(app) is unchanged on this Mac.")
     case "move.not-listed-yet":
       return notListedYet(app: app, checksAgain: false)
     case "move.verify-failed":
@@ -267,6 +265,14 @@ public enum EngineMessage {
 }
 
 extension EngineMessage {
+  public static var nameFormat: String {
+    String(localized: "Use only lowercase letters, digits and dashes, like league-of-legends.")
+  }
+
+  public static func nameTaken(_ name: String) -> String {
+    String(localized: "Another app on the drive is already called “\(name)”. Choose another name, like \(name)-2.")
+  }
+
   public static func notListedYet(app: String, checksAgain: Bool) -> String {
     checksAgain
       ? String(localized: "\(app) is uploaded, but the drive does not list it yet. This can take a minute: Apps in Drive checks again in a few seconds.")
@@ -277,7 +283,7 @@ extension EngineMessage {
 public enum ProblemAction: Hashable, Sendable {
   case tryAgain, driveSettings, checkImage, fullCheck, refreshList, copyInstallCommand, removeAndMove, chooseLauncher
   case showInFinder, chooseInstalledCopy, removeLock, copyDetails
-  case openDirectly, removeAndMoveAgain, removeCopied, checkNow, checkAgain, moveToDriveAgain, finishMigration
+  case openDirectly, removeAndMoveAgain, removeCopied, checkNow, checkAgain, moveToDriveAgain, finishMigration, resumeUpload
 
   public static let installCommand = "brew install rclone"
 
@@ -302,6 +308,7 @@ public enum ProblemAction: Hashable, Sendable {
     case .checkAgain: String(localized: "Check again")
     case .moveToDriveAgain: String(localized: "Move to drive again")
     case .finishMigration: String(localized: "Finish")
+    case .resumeUpload: String(localized: "Resume the upload")
     }
   }
 }
@@ -330,7 +337,7 @@ extension EngineMessage {
     case "launch.app-missing", "check.no-checksums", "update.check-failed", "rollback.check-failed", "update.restore-failed": [.fullCheck]
     case "launch.launcher-missing": [.chooseLauncher, .openDirectly]
     case "move.verify-failed": [.removeAndMoveAgain]
-    case "move.upload-interrupted": [.tryAgain, .removeCopied]
+    case "move.upload-interrupted": [.resumeUpload, .removeCopied]
     case "move.not-listed-yet": [.checkNow]
     case "check.failed": [.checkAgain, .moveToDriveAgain]
     case "check.changed-while-checking": [.checkAgain]

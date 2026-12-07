@@ -165,7 +165,7 @@ public enum SettingsCheck {
       text = String(localized: "The storage does not answer. The address may have a typo, or the network blocks it.")
     case "offline": text = String(localized: "This Mac is not connected to the internet. Connect to a network, then test again.")
     case "norclone":
-      text = String(localized: "rclone is not on this Mac. Install it with Homebrew (brew install rclone), then test again.")
+      text = String(localized: "rclone is not on this Mac. Install it with Homebrew, then test again.")
     default: text = String(localized: "The test stopped before the end. Try again in a moment.")
     }
     return SettingsCheckStatus(ok: false, text: text, detail: detail)
