@@ -129,7 +129,7 @@ struct AppDetailView: View {
         case .opening(false, let download?, let label)?:
           DownloadLine(download: download, label: label, pause: drive.transferPauses[app.name]).frame(maxWidth: 420)
         case .opening(true, let download?, _)? where BackgroundDownload.isRunning(download):
-          DownloadLine(download: download, label: BackgroundDownload.title(app: app.displayName)).frame(maxWidth: 420)
+          DownloadLine(download: download, label: nil, title: BackgroundDownload.title(app: app.displayName)).frame(maxWidth: 420)
         default: EmptyView()
         }
         if let pause = drive.transferPauses[app.name] { PauseLine(pause: pause).frame(maxWidth: 420, alignment: .leading) }

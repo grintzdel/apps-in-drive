@@ -18,16 +18,16 @@ struct LibraryView: View {
 
   private var actions: AppActions { AppActions(drive: drive, macApps: macApps, nav: nav) }
 
-  private var moving: [String: (MoveProgress, String?)] {
-    var found: [String: (MoveProgress, String?)] = [:]
-    for case .moving(let progress, let appName, let detail) in drive.activities.values { found[appName] = (progress, detail) }
+  private var moving: [String: MoveProgress] {
+    var found: [String: MoveProgress] = [:]
+    for case .moving(let progress, let appName) in drive.activities.values { found[appName] = progress }
     return found
   }
 
   private var busy: Set<String> { drive.busyNames }
 
   private func movePause(_ appName: String) -> TransferPause? {
-    for case (let key, .moving(_, let name, _)) in drive.activities where name == appName {
+    for case (let key, .moving(_, let name)) in drive.activities where name == appName {
       return drive.transferPauses[key]
     }
     return nil
@@ -253,11 +253,11 @@ struct LibraryView: View {
   }
 
   @ViewBuilder private func rowContent(_ item: LibraryApp, problem: AnyView?) -> some View {
-    if let (progress, detail) = moving[item.name], item.place == .moving {
+    if let progress = moving[item.name], item.place == .moving {
       HStack(alignment: .top, spacing: Spacing.m) {
         AppIcon(image: item.installed.map { NSWorkspace.shared.icon(forFile: $0.url.path) })
         VStack(alignment: .leading, spacing: Spacing.s) {
-          StepProgress(StepProgressModel(progress: progress, appName: item.name, pause: movePause(item.name)), detail: detail)
+          StepProgress(StepProgressModel(progress: progress, appName: item.name, pause: movePause(item.name)))
           if let pause = movePause(item.name) { PauseLine(pause: pause) }
         }
         Spacer()

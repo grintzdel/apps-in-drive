@@ -4113,6 +4113,16 @@
         }
       }
     },
+    "Downloading the app" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement de l’app"
+          }
+        }
+      }
+    },
     "Downloading the whole app" : {
       "localizations" : {
         "fr" : {
