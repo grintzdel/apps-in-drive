@@ -847,6 +847,15 @@ wait "$holder" 2>/dev/null || true
 check "eject --wait ends once that app quits" wait "$ejecting"
 check "eject --wait unmounts the image" fails test -d "$MNT/Hello World.app"
 
+mkdir -p "$WORK/busybin"
+printf '#!/bin/sh\nif [ "$1" = detach ] && [ ! -e "%s/busy-once" ]; then : >"%s/busy-once"; echo "hdiutil: couldn'"'"'t unmount - Resource busy" >&2; exit 16; fi\nexec /usr/bin/hdiutil "$@"\n' \
+  "$WORK" "$WORK" >"$WORK/busybin/hdiutil"
+chmod +x "$WORK/busybin/hdiutil"
+MNT=$("$BIN" mount hello-world)
+check "eject goes through when the volume is busy for a moment with no app holding it" \
+  env PATH="$WORK/busybin:$PATH" "$BIN" eject hello-world
+check "that eject unmounts the image" fails test -d "$MNT/Hello World.app"
+
 MNT=$("$BIN" mount hello-world)
 sleep 60 <"$MNT/Hello World.app/Contents/Resources/blob.bin" &
 holder=$!
