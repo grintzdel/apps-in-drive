@@ -402,6 +402,17 @@ if [ "$BACKEND" = rclone ]; then
   check "porcelain list measures the image from the drive itself, not from the Mac's cached view of it" \
     test "$(field 4)" = $((DRIVE_KB + 2048))
   rm -f "$(stored_bands)/from-other-mac" "$APPS_IN_DRIVE_HOME/state/hello-world.drive-kb"
+  check "the drive keeps its folder listings for hours instead of reading them again every 30 s" \
+    sh -c 'ps -o command= -p "$(pgrep -f "rclone nfsmount .*$0")" | grep -qE -- "--dir-cache-time [0-9]{4,}h"' "$APPS_IN_DRIVE_ROOT"
+  ls "$APPS_IN_DRIVE_ROOT" >/dev/null
+  mkdir "$(stored_dir from-other-mac)"
+  check "list sees an app folder another Mac added to the drive" \
+    sh -c '"$0" list >/dev/null && test -d "$1/from-other-mac"' "$BIN" "$APPS_IN_DRIVE_ROOT"
+  rmdir "$(stored_dir from-other-mac)"
+  check "list sees that another Mac removed an app folder" \
+    sh -c '"$0" list >/dev/null && ! test -e "$1/from-other-mac"' "$BIN" "$APPS_IN_DRIVE_ROOT"
+  ls "$APPS_IN_DRIVE_ROOT/hello-world" >/dev/null
+  : >"$(stored_dir hello-world)/from-other-mac"
 fi
 check "verify accepts an intact image" "$BIN" verify hello-world
 check "a passing check says how many parts of the image it checked" \
@@ -421,6 +432,8 @@ APP="$MNT/Hello World.app"
 check "mount prints the mount point" test -d "$APP"
 if [ "$BACKEND" = rclone ]; then
   check "the first mount downloads the whole image for the macOS check" test "$(cached_kb)" -gt 19000
+  check "opening an app reads its folder on the drive again" test -e "$APPS_IN_DRIVE_ROOT/hello-world/from-other-mac"
+  rm "$(stored_dir hello-world)/from-other-mac"
 fi
 check "the signature survives the round trip" codesign --verify --deep --strict "$APP"
 check "symlinks survive" test -L "$APP/Contents/Resources/lib/current"

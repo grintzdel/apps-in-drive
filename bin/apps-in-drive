@@ -854,10 +854,11 @@ start_drive() {
   rm -f "$sock"
   logged=$(stat -f %z "$DRIVE_DIR/rclone.log" 2>/dev/null || echo 0)
   # On macOS --daemon-wait is a fixed sleep, not a maximum (5 s by default): the loop below polls the mount instead.
+  # Listing the bands of a big app again blocks every read for seconds, so listings stay until the engine refreshes them.
   rclone nfsmount "$APPS_IN_DRIVE_REMOTE" "$APPS_IN_DRIVE_ROOT" \
     --vfs-cache-mode full --cache-dir "$CACHE_DIR" \
     --vfs-cache-max-size "$APPS_IN_DRIVE_CACHE_MAX" --vfs-cache-max-age 8760h \
-    --dir-cache-time 30s --use-server-modtime --vfs-fast-fingerprint --transfers 16 -o locallocks \
+    --dir-cache-time 8760h --use-server-modtime --vfs-fast-fingerprint --transfers 16 -o locallocks \
     --rc --rc-addr "unix://$sock" --rc-no-auth \
     --daemon --daemon-wait 0 --log-file "$DRIVE_DIR/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
     drive_unreachable "$logged" "could not mount the drive"
@@ -888,7 +889,7 @@ cmd_migrate() {
 force_nfs_listing_refresh() {
   local dir=${1:-$APPS_IN_DRIVE_ROOT} sock rel=
   sock=$(drive_socket)
-  [ "$dir" = "$APPS_IN_DRIVE_ROOT" ] || rel="dir=${dir#"$APPS_IN_DRIVE_ROOT"/}"
+  [ "$dir" = "$APPS_IN_DRIVE_ROOT" ] || rel="dir=${dir#"$APPS_IN_DRIVE_ROOT"/} recursive=true"
   if [ -S "$sock" ]; then rclone rc --unix-socket "$sock" vfs/refresh $rel >/dev/null 2>&1 || true; fi
   mkdir "$dir/.apps-in-drive-refresh" 2>/dev/null && rmdir "$dir/.apps-in-drive-refresh" 2>/dev/null || true
 }
@@ -1918,6 +1919,7 @@ cmd_mount() {
     lock_release "$name"
     fail update.backup-failed name="$name" "could not keep a copy of the current version of \"$name\" before the update ($(drive_label) unreachable or full?): nothing was changed"
   fi
+  if uses_rclone; then force_nfs_listing_refresh "$(app_dir "$name")"; fi
   mkdir -p "$mnt" "$(dirname "$shadow")" "$APPS_IN_DRIVE_HOME/state"
   rm -f "$(stats_file "$name")" "$(deferred_file "$name")"
   band_kbs "$name" >"$(stats_bands "$name")"
@@ -2743,8 +2745,11 @@ cmd_stats() {
     done
 }
 
+refresh_app_folders() { if uses_rclone && is_mounted "$APPS_IN_DRIVE_ROOT"; then force_nfs_listing_refresh; fi; }
+
 cmd_list() {
   [ -d "$APPS_IN_DRIVE_ROOT" ] || { info "no app on the drive ($(drive_label))"; return 0; }
+  refresh_app_folders
   local conf name found=0
   for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
@@ -3314,6 +3319,7 @@ sized_kb() {
 list_porcelain() {
   local conf name mnt shadow_kb drive_kb link link_state checked sums lock lock_state failed shrink
   load_host_id
+  refresh_app_folders
   for conf in "$APPS_IN_DRIVE_ROOT"/*/apps-in-drive.conf; do
     [ -f "$conf" ] || continue
     name=$(basename "$(dirname "$conf")")
