@@ -56,7 +56,9 @@ public enum CheckedImage {
 
 public enum UpdateSaving {
   public static func text(line: String, arguments: [String]) -> String? {
-    guard arguments.contains("--update"), let left = StepLine.value("left", of: "@saving", in: line) else { return nil }
+    guard let left = StepLine.value("left", of: "@saving", in: line) else { return nil }
+    if arguments.first == "keep-changes" { return String(localized: "Sending the changes to the drive · \(left) parts left") }
+    guard arguments.contains("--update") else { return nil }
     return String(localized: "Saving the new version to the drive · \(left) parts left")
   }
 }

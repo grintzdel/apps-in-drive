@@ -1425,7 +1425,7 @@ shrink_now() {
 
 pending_uploads() {
   uses_rclone || return 0
-  { grep -rLE '"Dirty": *false' "$(cache_meta_dir "$1")" 2>/dev/null || true; } | count_lines
+  { grep -rLE --exclude=.DS_Store '"Dirty": *false' "$(cache_meta_dir "$1")" 2>/dev/null || true; } | count_lines
 }
 
 wait_uploads() {
@@ -1611,7 +1611,7 @@ lock_note() {
 lock_keeper() {
   local name=$1 mnt lock
   mnt=$(mount_point "$name")
-  while sleep "$LOCK_REFRESH" && is_mounted "$mnt"; do
+  while sleep "$LOCK_REFRESH" && { is_mounted "$mnt" || [ -e "$(keeper_record "$name").hold" ]; }; do
     lock=$(lock_read "$name") || continue
     lock_mine "$lock" || return 0
     lock_put "$name" "$(printf '%s\n' "$lock" | sed "s/^refreshed=.*/refreshed=$(utc_now)/")" || true
@@ -2230,13 +2230,140 @@ detach_both() {
   hdi detach -quiet "$2" 2>/dev/null || hdi detach -quiet -force "$2" 2>/dev/null || true
 }
 
+# macOS does not document the shadow format: its map was read from shadows written at known offsets, and anything else falls back to copying whole files.
+SHADOW_TOOL=$(cat <<'PERL'
+use strict;
+use warnings;
+
+my ($mode, @arg) = @ARGV;
+my $SECTOR = 512;
+my $CHUNK = 1 << 20;
+
+sub runs {
+  my ($shadow, $sectors) = @_;
+  open(my $f, '<:raw', $shadow) or exit 1;
+  my $header;
+  (read($f, $header, 0x200) // 0) == 0x200 or exit 2;
+  my ($magic, $version, $size) = unpack('a4 N N', $header);
+  exit 2 unless $magic eq 'shdw' && $version == 4 && $size == $SECTOR;
+  exit 2 unless unpack('N', substr($header, 0x10, 4)) == $sectors && unpack('N', substr($header, 0xa8, 4)) == $sectors;
+  my $words = int(($sectors + 31) / 32);
+  my $end = int((0x200 + int(($sectors + 7) / 8) + 4095) / 4096) * 4096;
+  exit 2 unless unpack('N', substr($header, 0xb0, 4)) == $end && 0x200 + $words * 4 <= $end;
+  my $map;
+  (read($f, $map, $words * 4) // 0) == $words * 4 or exit 2;
+  my ($from, $to) = (-1, -1);
+  my $zero = "\0" x 4096;
+  for (my $at = 0; $at < length($map); $at += 4096) {
+    my $block = substr($map, $at, 4096);
+    next if $block eq substr($zero, 0, length($block));
+    for (my $w = 0; $w < length($block); $w += 4) {
+      my $word = substr($block, $w, 4);
+      next if $word eq "\0\0\0\0";
+      my $bits = unpack('B32', scalar reverse $word);
+      my $base = ($at + $w) / 4 * 32;
+      my $i = -1;
+      while (($i = index($bits, '1', $i + 1)) >= 0) {
+        my $s = $base + $i;
+        last if $s >= $sectors;
+        if ($from >= 0 && $s <= $to + 256) { $to = $s; next; }
+        print "$from\t", $to - $from + 1, "\n" if $from >= 0;
+        ($from, $to) = ($s, $s);
+      }
+    }
+  }
+  print "$from\t", $to - $from + 1, "\n" if $from >= 0;
+}
+
+sub progress {
+  my ($state, $add) = @_;
+  $state->{done} += $add;
+  return unless $state->{steps};
+  my $now = $state->{total} > 0 ? int($state->{done} * 1000 / $state->{total}) : 0;
+  return if defined $state->{last} && $now == $state->{last};
+  $state->{last} = $now;
+  printf STDERR "\@progress done=%d total=%d\n", $state->{done}, $state->{total};
+}
+
+sub transfer {
+  my ($direction, $device, $list, $blocks, $steps) = @_;
+  open(my $runs, '<', $list) or exit 1;
+  my @runs = map { chomp; [split /\t/] } <$runs>;
+  my $total = 0;
+  $total += $_->[1] * $SECTOR for @runs;
+  my $state = { done => 0, total => $total, steps => $steps };
+  progress($state, 0);
+  open(my $dev, $direction eq 'copy' ? '<:raw' : '+<:raw', $device) or exit 1;
+  open(my $data, $direction eq 'copy' ? '>:raw' : '<:raw', $blocks) or exit 1;
+  for my $run (@runs) {
+    my ($start, $count) = @$run;
+    sysseek($dev, $start * $SECTOR, 0) // exit 1;
+    my $left = $count * $SECTOR;
+    while ($left > 0) {
+      my $n = $left < $CHUNK ? $left : $CHUNK;
+      my $buffer;
+      my ($from, $into) = $direction eq 'copy' ? ($dev, $data) : ($data, $dev);
+      (sysread($from, $buffer, $n) // -1) == $n or exit 1;
+      (syswrite($into, $buffer) // -1) == $n or exit 1;
+      $left -= $n;
+      progress($state, $n);
+    }
+  }
+  close($data) or exit 1;
+  close($dev) or exit 1;
+}
+
+sub same_outside {
+  my ($here, $base, $list) = @_;
+  open(my $runs, '<', $list) or exit 1;
+  open(my $a, '<:raw', $here) or exit 1;
+  open(my $b, '<:raw', $base) or exit 1;
+  my $checked = 0;
+  while (my $line = <$runs>) {
+    my ($start) = split /\t/, $line;
+    next if $start == 0;
+    my ($x, $y);
+    sysseek($a, ($start - 1) * $SECTOR, 0) // exit 1;
+    sysseek($b, ($start - 1) * $SECTOR, 0) // exit 1;
+    (sysread($a, $x, $SECTOR) // -1) == $SECTOR or exit 1;
+    (sysread($b, $y, $SECTOR) // -1) == $SECTOR or exit 1;
+    exit 3 if $x ne $y;
+    last if ++$checked >= 64;
+  }
+}
+
+if ($mode eq 'runs') { runs(@arg) }
+elsif ($mode eq 'copy' || $mode eq 'write') { transfer($mode, @arg) }
+elsif ($mode eq 'check') { same_outside(@arg) }
+else { exit 64 }
+PERL
+)
+shadow_tool() { perl -e "$SHADOW_TOOL" "$@"; }
+whole_disk() { awk '$2 == "GUID_partition_scheme" { print $1; exit }'; }
+raw_device() { printf '%s\n' "${1/\/dev\/disk//dev/rdisk}"; }
+
+changed_blocks() {
+  local name=$1 work=$2 here=$3 base=$4 size
+  [ -z "${APPS_IN_DRIVE_KEEP_BY_FILE:-}" ] && [ -n "$here" ] && [ -n "$base" ] || return 1
+  size=$(/usr/libexec/PlistBuddy -c 'Print :size' "$(image_dir "$name")/Info.plist" 2>/dev/null) || return 1
+  shadow_tool runs "$(shadow_file "$name")" "$((size / 512))" >"$work/runs" && [ -s "$work/runs" ] &&
+    shadow_tool check "$(raw_device "$here")" "$(raw_device "$base")" "$work/runs"
+}
+
+copy_listed() {
+  local from=$1 to=$2 list=$3 sizes=$4
+  (cd "$from" && tr '\n' '\0' <"$list" |
+    xargs -0 -n 1 sh -c 'mkdir -p "$0/$(dirname "$1")" && cp -a "$1" "$0/$1" && printf "%s\n" "$1"' "$to" |
+    if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then progress_lines "$sizes" progress; else cat >/dev/null; fi)
+}
+
 stage_changes() {
-  local name=$1 work=$2 here="$2/here" base="$2/base" kb free
+  local name=$1 work=$2 here="$2/here" base="$2/base" kb free here_disk base_disk
   mkdir -p "$here" "$base" "$work/staged"
   info "Comparing the app on this Mac with its image on the drive…"
-  hdi attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$here" -shadow "$(shadow_file "$name")" \
-    "$(image_dir "$name")" >/dev/null || return 1
-  if ! hdi attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$base" "$(image_dir "$name")" >/dev/null; then
+  here_disk=$(hdi attach -readonly -nobrowse -noautoopen -mountpoint "$here" -shadow "$(shadow_file "$name")" \
+    "$(image_dir "$name")" | whole_disk) || return 1
+  if ! base_disk=$(hdi attach -readonly -nobrowse -noautoopen -mountpoint "$base" "$(image_dir "$name")" | whole_disk); then
     detach_both "$here" "$base"
     return 1
   fi
@@ -2246,6 +2373,25 @@ stage_changes() {
     return 1
   fi
   compare_changes "$work"
+  if { [ -s "$work/files" ] || [ -s "$work/removed" ] || [ -s "$work/dirs" ]; } &&
+    changed_blocks "$name" "$work" "$here_disk" "$base_disk"; then
+    kb=$(awk -F'\t' '{ s += $2 } END { printf "%d\n", s / 2 }' "$work/runs")
+    free=$(df -k "$work" | awk 'NR == 2 { print $4 }')
+    if [ "$kb" -ge "${free:-0}" ]; then
+      detach_both "$here" "$base"
+      STAGE_PROBLEM="the changes take $(human_kb "$kb") and only $(human_kb "${free:-0}") is free on this Mac to set them aside"
+      return 1
+    fi
+    info "Setting aside the parts of the app changed on this Mac ($(human_kb "$kb"))…"
+    if ! shadow_tool copy "$(raw_device "$here_disk")" "$work/runs" "$work/blocks" "${APPS_IN_DRIVE_STEPS:-}"; then
+      detach_both "$here" "$base"
+      return 1
+    fi
+    detach_both "$here" "$base"
+    trap - INT TERM
+    return 0
+  fi
+  rm -f "$work/runs"
   kb=$(awk -F'\t' 'FNR == NR { want[$1] = 1; next } $1 in want { s += $3 } END { printf "%d\n", s / 1024 }' \
     "$work/files" "$work/here.list")
   free=$(df -k "$work" | awk 'NR == 2 { print $4 }')
@@ -2256,8 +2402,9 @@ stage_changes() {
   fi
   if [ -s "$work/files" ]; then
     info "Setting aside the $(count_lines <"$work/files") files changed on this Mac ($(human_kb "$kb"))…"
-    if ! (cd "$here" && tr '\n' '\0' <"$work/files" |
-      xargs -0 -n 1 sh -c 'mkdir -p "$0/$(dirname "$1")" && cp -a "$1" "$0/$1"' "$work/staged"); then
+    awk -F'\t' 'FNR == NR { want[$1] = 1; next } $1 in want { print $3 "\t" $1 }' "$work/files" "$work/here.list" \
+      >"$work/sizes"
+    if ! copy_listed "$here" "$work/staged" "$work/files" "$work/sizes"; then
       detach_both "$here" "$base"
       return 1
     fi
@@ -2270,9 +2417,39 @@ apply_changes() {
   local mnt=$1 work=$2
   (cd "$mnt" && cat "$work/removed" "$work/files" | LC_ALL=C sort -ru | tr '\n' '\0' | xargs -0 rm -rf --) || return 1
   cut -f2 "$work/dirs" | (cd "$mnt" && tr '\n' '\0' | xargs -0 mkdir -p) || return 1
-  (cd "$work/staged" && tr '\n' '\0' <"$work/files" | xargs -0 -n 1 sh -c 'cp -a "$1" "$0/$1"' "$mnt") || return 1
+  copy_listed "$work/staged" "$mnt" "$work/files" "$work/sizes" || return 1
   (cd "$mnt" && LC_ALL=C sort -t "$(printf '\t')" -k2,2r "$work/dirs" |
     while IFS="$(printf '\t')" read -r perm path; do chmod "${perm#"${perm%????}"}" "$path" || exit 1; done)
+}
+
+write_blocks() {
+  local name=$1 work=$2 out disk rc=0
+  lock_acquire "$name"
+  if ! follow_image_version "$name" || ! keep_current_version "$name"; then
+    lock_release "$name"
+    return 1
+  fi
+  if uses_rclone; then force_nfs_listing_refresh "$(app_dir "$name")"; fi
+  out=$(hdi attach -nomount -nobrowse -noautoopen "$(image_dir "$name")") || out=""
+  disk=$(printf '%s\n' "$out" | whole_disk)
+  if [ -z "$disk" ]; then
+    disk=$(printf '%s\n' "$out" | awk 'NR == 1 { print $1 }')
+    [ -z "$disk" ] || hdi detach -quiet -force "$disk" 2>/dev/null || true
+    finish_update "$name"
+    lock_release "$name"
+    return 1
+  fi
+  : >"$(keeper_record "$name").hold"
+  start_lock_keeper "$name"
+  info "Putting the changes made on this Mac into the image on the drive…"
+  shadow_tool write "$(raw_device "$disk")" "$work/runs" "$work/blocks" "${APPS_IN_DRIVE_STEPS:-}" || rc=2
+  hdi detach -quiet "$disk" 2>/dev/null || hdi detach -quiet -force "$disk" 2>/dev/null || rc=2
+  rm -f "$(keeper_record "$name").hold"
+  wait_uploads "$name"
+  finish_update "$name"
+  lock_release "$name"
+  [ "$rc" = 0 ] || return "$rc"
+  check_image "$name" || fail update.check-failed name="$name" "the modified image does not match its checksums"
 }
 
 cmd_keep_changes() {
@@ -2303,6 +2480,20 @@ cmd_keep_changes() {
     return 0
   fi
   mv "$(shadow_file "$name")" "$work/shadow"
+  if [ -s "$work/runs" ]; then
+    local rc=0
+    write_blocks "$name" "$work" || rc=$?
+    if [ "$rc" = 1 ]; then
+      mv "$work/shadow" "$(shadow_file "$name")"
+      rm -rf -- "$work"
+      fail changes.failed name="$name" "could not open \"$name\" for writing: its changes stay on this Mac"
+    fi
+    [ "$rc" = 0 ] ||
+      fail changes.partial name="$name" "the changes of \"$name\" were only partly written to the drive: they are still in $work, and apps-in-drive rollback $name puts back the version before"
+    rm -rf -- "$work"
+    info "The changes made on this Mac to $name are on the drive, for every Mac"
+    return 0
+  fi
   if ! mnt=$(cmd_mount "$name" --writable); then
     mv "$work/shadow" "$(shadow_file "$name")"
     rm -rf -- "$work"

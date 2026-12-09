@@ -8477,6 +8477,46 @@
         }
       }
     },
+    "Sending the changes to the drive · %lld parts left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sending the changes to the drive · %lld part left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sending the changes to the drive · %lld parts left"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Envoi des modifications sur le drive · %lld partie restante"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Envoi des modifications sur le drive · %lld parties restantes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Set Up Cloudflare R2" : {
       "localizations" : {
         "fr" : {

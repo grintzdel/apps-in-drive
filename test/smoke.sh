@@ -458,8 +458,12 @@ if [ "$BACKEND" = rclone ]; then
   "$BIN" list >/dev/null
   check "the drive is mounted before a write to it" sh -c 'mount | grep -qF " on $0 ("' "$APPS_IN_DRIVE_ROOT"
   head -c 2000000 /dev/urandom >"$APPS_IN_DRIVE_ROOT/hello-world/saving-test"
-  APPS_IN_DRIVE_STEPS=1 "$BIN" evict hello-world >/dev/null 2>"$WORK/saving.log" || true
+  meta=$(find "$APPS_IN_DRIVE_HOME/cache/vfsMeta" -type d -name hello-world | head -n 1)
+  check "the cache keeps what it knows about the app's files" test -n "$meta"
+  printf finder >"$meta/.DS_Store"
+  APPS_IN_DRIVE_STEPS=1 perl -e 'alarm shift; exec @ARGV' 120 "$BIN" evict hello-world >/dev/null 2>"$WORK/saving.log" || true
   check "saving changes to the drive says how many parts are left" grep -qE '^@saving left=[1-9][0-9]*$' "$WORK/saving.log"
+  check "a file the Finder leaves in the cache is not taken for a change still going to the drive" fails test -e "$meta"
   rm -f "$WORK/remote/hello-world/saving-test"
 fi
 MNT=$("$BIN" mount hello-world)
@@ -702,13 +706,23 @@ rm "$MNT/$RES/patched"
 mkdir "$MNT/$RES/empty dir"
 ln -s blob.bin "$MNT/$RES/new link"
 chmod 600 "$MNT/$RES/lib/v1/data"
+printf 'patched-in-place' | dd of="$MNT/$RES/blob.bin" bs=1 seek=12000000 conv=notrunc 2>/dev/null
+cp "$SRC/Contents/Resources/blob.bin" "$WORK/blob.expected"
+printf 'patched-in-place' | dd of="$WORK/blob.expected" bs=1 seek=12000000 conv=notrunc 2>/dev/null
 check "keep-changes refuses while the app is mounted" fails "$BIN" keep-changes hello-world
 check "keep-changes of an app in use has its code" fails_with "app.in-use name=hello-world" "$BIN" keep-changes hello-world
 "$BIN" eject hello-world >/dev/null
 before_keep=$(bands_sum)
 check "status says the local writes can go to the drive" \
   sh -c '"$0" status hello-world | grep -qF "apps-in-drive keep-changes hello-world"' "$BIN"
-check "keep-changes puts the changes made on this Mac into the image on the drive" "$BIN" keep-changes hello-world
+check "keep-changes puts the changes made on this Mac into the image on the drive" \
+  sh -c 'APPS_IN_DRIVE_STEPS=1 "$0" keep-changes hello-world 2>"$1"' "$BIN" "$WORK/keep.log"
+check "keep-changes reports how far it is in setting the changes aside and writing them to the drive" \
+  test "$(awk -F'[ =]' '/^@progress / && $5 > 0 && $3 == $5' "$WORK/keep.log" | wc -l)" -eq 2
+check "keep-changes starts each of those from zero" \
+  test "$(grep -cE '^@progress done=0 total=[1-9][0-9]*$' "$WORK/keep.log")" -eq 2
+check "keep-changes sets aside what changed inside a file patched in place, not the whole file" \
+  test "$(awk -F'[ =]' '/^@progress / { print $5; exit }' "$WORK/keep.log")" -lt 10000000
 check "keep-changes drops the local writes once they are on the drive" \
   fails test -e "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
 check "keep-changes writes into the drive image" test "$(bands_sum)" != "$before_keep"
@@ -723,7 +737,14 @@ check "a file the app removed on this Mac is gone from the image" fails test -e 
 check "an empty folder the app made on this Mac is in the image" test -d "$MNT/$RES/empty dir"
 check "a symlink the app made on this Mac stays a symlink" test "$(readlink "$MNT/$RES/new link")" = blob.bin
 check "a permission the app changed on this Mac is in the image" test "$(stat -f %Lp "$MNT/$RES/lib/v1/data")" = 600
-check "the files the app did not touch are unchanged" cmp -s "$SRC/Contents/Resources/blob.bin" "$MNT/$RES/blob.bin"
+check "a file the app patched in place on this Mac is in the image as patched" cmp -s "$WORK/blob.expected" "$MNT/$RES/blob.bin"
+check "the files the app did not touch are unchanged" cmp -s "$SRC/Contents/MacOS/hello" "$MNT/Hello World.app/Contents/MacOS/hello"
+echo by-file >"$MNT/$RES/added-file-by-file"
+"$BIN" eject hello-world >/dev/null
+check "keep-changes can still put the changes on the drive file by file" \
+  env APPS_IN_DRIVE_KEEP_BY_FILE=1 "$BIN" keep-changes hello-world
+MNT=$("$BIN" mount hello-world)
+check "a file put on the drive file by file is in the image" grep -qx by-file "$MNT/$RES/added-file-by-file"
 "$BIN" eject hello-world >/dev/null
 before_keep=$(bands_sum)
 check "keep-changes with nothing changed on this Mac succeeds" "$BIN" keep-changes hello-world
@@ -1058,7 +1079,7 @@ fi
 
 BLOB="Hello World.app/Contents/Resources/blob.bin"
 HERE_FILE="Hello World.app/Contents/Resources/written-here"
-cp "$SRC/Contents/Resources/blob.bin" "$WORK/expected.bin"
+cp "$WORK/blob.expected" "$WORK/expected.bin"
 update_elsewhere() {
   local mnt
   head -c 3000000 /dev/urandom >"$WORK/patch"
