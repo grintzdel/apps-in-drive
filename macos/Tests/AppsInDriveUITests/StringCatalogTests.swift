@@ -146,9 +146,9 @@ private func text(_ key: String, _ language: String, in output: URL, _ arguments
     #expect(text("Free up %lld apps…", "en", in: output, 1) == "Free up 1 app…")
     #expect(text("Free up %lld apps…", "fr", in: output, 1) == "Libérer 1 app…")
     #expect(text("Quit while %lld tasks write to the drive?", "en", in: output, 1) == "Quit while 1 task writes to the drive?")
-    #expect(text("Quit while %lld tasks write to the drive?", "fr", in: output, 1) == "Quitter pendant que 1 tâche écrit sur le disque\u{00A0}?")
+    #expect(text("Quit while %lld tasks write to the drive?", "fr", in: output, 1) == "Quitter pendant que 1 tâche écrit sur le drive\u{00A0}?")
     let saving = "Saving the new version to the drive · %lld parts left"
     #expect(text(saving, "en", in: output, 1) == "Saving the new version to the drive · 1 part left")
-    #expect(text(saving, "fr", in: output, 1) == "Enregistrement de la nouvelle version sur le disque · 1 partie restante")
+    #expect(text(saving, "fr", in: output, 1) == "Enregistrement de la nouvelle version sur le drive · 1 partie restante")
   }
 }
