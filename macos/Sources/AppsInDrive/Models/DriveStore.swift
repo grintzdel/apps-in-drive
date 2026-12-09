@@ -697,7 +697,7 @@ final class DriveStore {
     perform(app, label: String(localized: "Rolling \(app.displayName) back to its previous version…"),
       done: String(localized: "\(app.displayName) is back to its previous version"), failed: String(localized: "Rolling \(app.displayName) back stopped"),
       ["rollback", app.name]) { _ in
-      let text = String(localized: "\(app.displayName) is back to its previous version. Rolling it back again returns to the version it replaced.")
+      let text = String(localized: "\(app.displayName) is back to its previous version. The version it replaced is deleted from the drive.")
       self.notice = text
       return text
     }
