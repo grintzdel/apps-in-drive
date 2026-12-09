@@ -177,6 +177,7 @@ apps-in-drive — run macOS apps stored on a drive (iCloud Drive or an rclone re
                 [--keep-apps | --delete-apps]               for a drive with apps: forget them here too, or delete them
                                                             from the drive
   apps-in-drive run <name> --update                         update session: writes into the image on the drive
+  apps-in-drive compact <name>                              gives the free space inside the image back to the drive
   apps-in-drive rollback <name>                             goes back to the version kept before the last update (run again to undo)
   apps-in-drive remove <name>                               deletes the app from the drive, for every Mac, and its cache here
   apps-in-drive keep-changes <name>                         puts what the app changed on this Mac (a launcher update) on the drive
@@ -523,6 +524,35 @@ finish_update() {
     fi
   fi
   rm -f "$work"-*
+}
+
+compact_image() {
+  info "Giving the free space inside the image of $1 back to the drive…"
+  hdi compact -batteryallowed "$(image_dir "$1")" >/dev/null || info "warning: the free space inside the image of $1 could not be given back to the drive"
+}
+
+cmd_compact() {
+  local name=${1:-} before
+  require_packed "$name"
+  ! is_mounted "$(mount_point "$name")" ||
+    fail app.in-use name="$name" "\"$name\" is mounted on this Mac: quit it and eject it first (apps-in-drive eject $name)"
+  [ ! -s "$(shadow_file "$name")" ] ||
+    fail changes.pending name="$name" "\"$name\" has changes made on this Mac that are not on the drive: apps-in-drive keep-changes $name first"
+  [ -z "$(store_cat "$(previous_store "$name")/image.md5")" ] ||
+    fail compact.previous-kept name="$name" "a previous version of \"$name\" is kept on the drive and compacting would leave it unusable"
+  lock_acquire "$name"
+  if ! follow_image_version "$name"; then
+    lock_release "$name"
+    needs_stop "$name" compact "$FOLLOW_REFUSAL"
+  fi
+  if uses_rclone; then force_nfs_listing_refresh "$(app_dir "$name")"; fi
+  before=$(du -sk "$(image_dir "$name")/bands" | cut -f1)
+  compact_image "$name"
+  wait_uploads "$name"
+  write_sums "$name"
+  lock_release "$name"
+  check_image "$name" || fail check.failed name="$name" bad="$CHECK_BAD" "$CHECK_BAD image file(s) missing or different on the drive after compacting"
+  info "$(human_kb "$((before - $(du -sk "$(image_dir "$name")/bands" | cut -f1)))") given back to the drive"
 }
 
 drop_previous() {
@@ -2062,6 +2092,7 @@ cmd_eject() {
   stop_launch_watch "$name"
   end_session_stats "$name"
   record_session "$name"
+  if [ "$session" = writable ]; then compact_image "$name"; fi
   wait_uploads "$name"
   if [ "$session" = writable ]; then
     finish_update "$name"
@@ -2456,11 +2487,12 @@ write_blocks() {
     return 1
   fi
   : >"$(keeper_record "$name").hold"
-  start_lock_keeper "$name"
+  (start_lock_keeper "$name")
   info "Putting the changes made on this Mac into the image on the drive…"
   shadow_tool write "$(raw_device "$disk")" "$work/runs" "$work/blocks" "${APPS_IN_DRIVE_STEPS:-}" || rc=2
   hdi detach -quiet "$disk" 2>/dev/null || hdi detach -quiet -force "$disk" 2>/dev/null || rc=2
   rm -f "$(keeper_record "$name").hold"
+  [ "$rc" != 0 ] || compact_image "$name"
   wait_uploads "$name"
   finish_update "$name"
   lock_release "$name"
@@ -3583,7 +3615,7 @@ main() {
   [ $# -gt 0 ] && shift
   DRIVE_TASK=$cmd
   case $cmd in
-    mount | eject | run | evict | link | prefetch | status | stats | set | verify | unlock | rollback | keep-changes | move | remove)
+    mount | eject | run | evict | link | prefetch | status | stats | set | verify | unlock | rollback | keep-changes | compact | move | remove)
       if valid_drive_id "${1:-}"; then
         DRIVE_TASK="$cmd $1"
         [ -n "$drive" ] || drive=$(drive_of "$1")
@@ -3604,7 +3636,7 @@ main() {
     fail drives.unknown id="$drive" "no drive named \"$drive\" (apps-in-drive drives)"
   load_drive "$drive"
   case $cmd in
-    mount | run | evict | prefetch | set | verify | rollback | keep-changes | remove)
+    mount | run | evict | prefetch | set | verify | rollback | keep-changes | compact | remove)
       if valid_drive_id "${1:-}" && move_under_way "$1"; then
         fail move.under-way name="$1" to="$(journal_get "$1" to)" "\"$1\" is being moved to the drive \"$(journal_get "$1" to)\": try again once the move is done"
       fi
@@ -3632,7 +3664,7 @@ main() {
     migrate) cmd_migrate; return 0 ;;
     stats) cmd_stats "$@"; return 0 ;;
     stop-background) cmd_stop_background "$@"; return 0 ;;
-    pack | clean | mount | eject | run | evict | link | prefetch | status | list | set | verify | unlock | rollback | keep-changes | move | remove)
+    pack | clean | mount | eject | run | evict | link | prefetch | status | list | set | verify | unlock | rollback | keep-changes | compact | move | remove)
       ensure_drive
       migrate_app_settings
       ;;
@@ -3654,6 +3686,7 @@ main() {
     rollback) cmd_rollback "$@" ;;
     remove) cmd_remove "$@" ;;
     keep-changes) cmd_keep_changes "$@" ;;
+    compact) cmd_compact "$@" ;;
     move) cmd_move "$@" ;;
     list) if [ "${1:-}" = --porcelain ]; then list_porcelain; else cmd_list; fi ;;
   esac
