@@ -1715,6 +1715,16 @@
         }
       }
     },
+    "%@ still has its previous version on the drive. Roll it back or update it again before giving its free space back to the drive." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a encore sa version précédente sur le drive. Revenez-y ou mettez-le à jour de nouveau avant de rendre son espace libre au drive."
+          }
+        }
+      }
+    },
     "%@ still uses the files of %@. Quit it to finish." : {
       "localizations" : {
         "en" : {

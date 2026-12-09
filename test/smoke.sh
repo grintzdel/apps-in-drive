@@ -752,6 +752,36 @@ before_keep=$(bands_sum)
 check "keep-changes with nothing changed on this Mac succeeds" "$BIN" keep-changes hello-world
 check "keep-changes with nothing changed leaves the image as it was" test "$(bands_sum)" = "$before_keep"
 
+bands_size() { find "$(stored_bands)" -type f ! -name '._*' -exec stat -f %z {} + | awk '{ s += $1 } END { print s + 0 }'; }
+export APPS_IN_DRIVE_KEEP_PREVIOUS=
+MNT=$("$BIN" mount hello-world --writable --discard-shadow)
+head -c 30000000 /dev/urandom >"$MNT/$RES/temporary-big"
+"$BIN" eject hello-world >/dev/null
+MNT=$("$BIN" mount hello-world --writable --discard-shadow)
+rm "$MNT/$RES/temporary-big"
+"$BIN" eject hello-world >/dev/null
+compacted=$(bands_size)
+hdiutil compact "$APPS_IN_DRIVE_ROOT/hello-world/image" >/dev/null 2>&1 || true
+check "an update session leaves no free space inside the image for a compaction to give back" test "$(bands_size)" = "$compacted"
+check "the image matches its checksums after giving space back" "$BIN" verify hello-world
+check "compact gives the free space inside an image back to the drive" "$BIN" compact hello-world
+check "compact leaves the image matching its checksums" "$BIN" verify hello-world
+check "compact leaves no version before it on the drive" fails test -e "$(stored_dir hello-world)/previous"
+check "compact leaves no write lock on the drive" fails test -e "$(stored_dir hello-world)/write.lock"
+MNT=$("$BIN" mount hello-world)
+echo pending >"$MNT/$RES/pending-change"
+"$BIN" eject hello-world >/dev/null
+check "compact waits until the changes made on this Mac are on the drive" \
+  fails_with "changes.pending name=hello-world" "$BIN" compact hello-world
+"$BIN" keep-changes hello-world >/dev/null 2>&1
+export APPS_IN_DRIVE_KEEP_PREVIOUS=1
+MNT=$("$BIN" mount hello-world --writable --discard-shadow)
+echo kept >"$MNT/$RES/kept-version"
+"$BIN" eject hello-world >/dev/null
+check "compact refuses while a previous version is kept, which it would leave unusable" \
+  fails_with "compact.previous-kept name=hello-world" "$BIN" compact hello-world
+check "the usage names the compact command" sh -c '"$0" help | grep -qF "compact <name>"' "$BIN"
+
 mkdir -p "$WORK/apps/Taken.app"
 check "link refuses to replace a real app" \
   fails_with "link.not-a-link name=hello-world path=$WORK/apps/Taken.app" "$BIN" link hello-world "$WORK/apps/Taken.app"

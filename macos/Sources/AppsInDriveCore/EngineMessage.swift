@@ -281,6 +281,8 @@ public enum EngineMessage {
       return String(localized: "The changes of \(app) could not be put on the drive. They stay on this Mac.")
     case "changes.partial":
       return String(localized: "The changes of \(app) were only partly put on the drive. Roll it back to return to the version before, then try again.")
+    case "compact.previous-kept":
+      return String(localized: "\(app) still has its previous version on the drive. Roll it back or update it again before giving its free space back to the drive.")
     case "changes.pending":
       return String(localized: "\(app) has changes made on this Mac that are not on the drive. Put them on the drive or roll them back first.")
     default:
