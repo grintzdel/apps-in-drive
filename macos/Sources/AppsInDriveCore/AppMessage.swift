@@ -28,7 +28,7 @@ public enum AppMessage {
   public static func changesKept(app: String) -> String {
     String(
       localized:
-        "The changes \(app) made on this Mac are on the drive, for every Mac. Roll back returns to the version before.")
+        "The changes \(app) made on this Mac are on the drive, for every Mac.")
   }
 
   public static func trashFailed(app: String) -> String {
@@ -84,7 +84,7 @@ public enum UpdateConfirmation {
       ?? String(localized: "\(app) opens so it can update itself.")
     let writes = String(
       localized:
-        "What it writes goes into its image on \(drive). Quit it once the update is done. The version on the drive now is kept, so Roll back returns to it."
+        "What it writes goes into its image on \(drive). Quit it once the update is done. The version on the drive now is deleted once the update checks out."
     )
     let dropped = changesKB > 0
       ? String(

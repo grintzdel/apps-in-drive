@@ -522,12 +522,12 @@ struct AppDetailView: View {
           ),
           changes.map { String(localized: "The \($0) of changes made on this Mac stay here.") })
     case .keepChanges:
-      return String(localized: "Every Mac gets the \(changes ?? "") of files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it. Other Macs download the app again at their next launch.")
+      return String(localized: "Every Mac gets the \(changes ?? "") of files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is deleted once the update checks out. Other Macs download the app again at their next launch.")
     case .update:
       return UpdateConfirmation.message(
         app: app.displayName, launcher: app.launcher.map(appName), drive: driveLabel, changesKB: app.shadowKB)
     case .rollback:
-      return String(localized: "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped, and the parts kept here leave the cache.")
+      return String(localized: "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces is deleted from the drive. Changes \(app.displayName) made on this Mac since are dropped, and the parts kept here leave the cache.")
     case .remove:
       return sentences(
         String(localized: "For every Mac that uses \(driveLabel). This cannot be undone."),

@@ -431,12 +431,12 @@
         }
       }
     },
-    "%@ has no previous version on the drive. One is kept each time an update changes the app." : {
+    "%@ has no previous version on the drive. The version before an update is deleted once the update checks out." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ n’a pas de version précédente sur le disque. Une version est conservée chaque fois qu’une mise à jour modifie l’app."
+            "value" : "%@ n’a pas de version précédente sur le disque. La version d’avant une mise à jour est supprimée une fois la mise à jour vérifiée."
           }
         }
       }
@@ -653,12 +653,12 @@
         }
       }
     },
-    "%@ is back to its previous version. Rolling it back again returns to the version it replaced." : {
+    "%@ is back to its previous version. The version it replaced is deleted from the drive." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est revenue à sa version précédente. Y revenir une nouvelle fois ramène à la version qu’elle a remplacée."
+            "value" : "%@ est revenue à sa version précédente. La version qu’elle a remplacée est supprimée du drive."
           }
         }
       }
@@ -4479,7 +4479,7 @@
         }
       }
     },
-    "Every Mac gets the %@ of files %@ added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it. Other Macs download the app again at their next launch." : {
+    "Every Mac gets the %@ of files %@ added, changed or removed here, such as an update its launcher installed. The version on the drive now is deleted once the update checks out. Other Macs download the app again at their next launch." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4490,17 +4490,17 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque Mac reçoit les %1$@ de fichiers que %2$@ a ajoutés, modifiés ou supprimés ici, comme une mise à jour installée par son lanceur. La version actuellement sur le disque est conservée, donc Revenir à la version précédente y ramène. Les autres Mac téléchargent à nouveau l’app à leur prochain lancement."
+            "value" : "Chaque Mac reçoit les %1$@ de fichiers que %2$@ a ajoutés, modifiés ou supprimés ici, comme une mise à jour installée par son lanceur. La version actuellement sur le drive est supprimée une fois la mise à jour vérifiée. Les autres Mac téléchargent à nouveau l’app à leur prochain lancement."
           }
         }
       }
     },
-    "Every Mac gets the files %@ added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it." : {
+    "Every Mac gets the files %@ added, changed or removed here, such as an update its launcher installed. The version on the drive now is deleted once the update checks out." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque Mac reçoit les fichiers que %@ a ajoutés, modifiés ou supprimés ici, comme une mise à jour installée par son lanceur. La version actuellement sur le disque est conservée, donc Revenir à la version précédente y ramène."
+            "value" : "Chaque Mac reçoit les fichiers que %@ a ajoutés, modifiés ou supprimés ici, comme une mise à jour installée par son lanceur. La version actuellement sur le drive est supprimée une fois la mise à jour vérifiée."
           }
         }
       }
@@ -8503,13 +8503,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Envoi des modifications sur le disque · %lld partie restante"
+                  "value" : "Envoi des modifications sur le drive · %lld partie restante"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Envoi des modifications sur le disque · %lld parties restantes"
+                  "value" : "Envoi des modifications sur le drive · %lld parties restantes"
                 }
               }
             }
@@ -9517,12 +9517,12 @@
         }
       }
     },
-    "The changes %@ made on this Mac are on the drive, for every Mac. Roll back returns to the version before." : {
+    "The changes %@ made on this Mac are on the drive, for every Mac." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les modifications faites par %@ sur ce Mac sont sur le disque, pour chaque Mac. Revenir en arrière ramène à la version d’avant."
+            "value" : "Les modifications faites par %@ sur ce Mac sont sur le disque, pour chaque Mac."
           }
         }
       }
@@ -10221,22 +10221,22 @@
         }
       }
     },
-    "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes %@ made on this Mac since are dropped, and the parts kept here leave the cache." : {
+    "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces is deleted from the drive. Changes %@ made on this Mac since are dropped, and the parts kept here leave the cache." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’image sur le disque revient, sur tous les Mac, à la version qu’elle avait avant la dernière mise à jour ou le dernier retour en arrière. La version qu’elle remplace reste sur le disque, donc revenir en arrière à nouveau y ramène. Les modifications faites depuis par %@ sur ce Mac sont abandonnées, et les données conservées ici quittent le cache."
+            "value" : "L’image sur le disque revient, sur tous les Mac, à la version qu’elle avait avant la dernière mise à jour ou le dernier retour en arrière. La version qu’elle remplace est supprimée du drive. Les modifications faites depuis par %@ sur ce Mac sont abandonnées, et les données conservées ici quittent le cache."
           }
         }
       }
     },
-    "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes %@ made on this Mac since are dropped." : {
+    "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces is deleted from the drive. Changes %@ made on this Mac since are dropped." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’image sur le disque revient, sur tous les Mac, à la version qu’elle avait avant la dernière mise à jour ou le dernier retour en arrière. La version qu’elle remplace reste sur le disque, donc revenir en arrière à nouveau y ramène. Les modifications faites depuis par %@ sur ce Mac sont abandonnées."
+            "value" : "L’image sur le disque revient, sur tous les Mac, à la version qu’elle avait avant la dernière mise à jour ou le dernier retour en arrière. La version qu’elle remplace est supprimée du drive. Les modifications faites depuis par %@ sur ce Mac sont abandonnées."
           }
         }
       }
@@ -11447,12 +11447,12 @@
         }
       }
     },
-    "What it writes goes into its image on %@. Quit it once the update is done. The version on the drive now is kept, so Roll back returns to it." : {
+    "What it writes goes into its image on %@. Quit it once the update is done. The version on the drive now is deleted once the update checks out." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce qu’elle écrit va dans son image sur %@. Quittez-la une fois la mise à jour terminée. La version actuellement sur le disque est conservée, donc Revenir à la version précédente y ramène."
+            "value" : "Ce qu’elle écrit va dans son image sur %@. Quittez-la une fois la mise à jour terminée. La version actuellement sur le drive est supprimée une fois la mise à jour vérifiée."
           }
         }
       }

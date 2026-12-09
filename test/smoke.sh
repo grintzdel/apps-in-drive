@@ -7,7 +7,7 @@ BACKEND=${1:-folder}
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/apps-in-drive-test.XXXXXX")
 WORK=$(cd "$WORK" && pwd -P)
 export APPS_IN_DRIVE_HOME="$WORK/home"
-export LC_ALL=C LANG= APPS_IN_DRIVE_LOCK_SETTLE=0
+export LC_ALL=C LANG= APPS_IN_DRIVE_LOCK_SETTLE=0 APPS_IN_DRIVE_KEEP_PREVIOUS=1
 case $BACKEND in
   folder) export APPS_IN_DRIVE_ROOT="$WORK/cloud" APPS_IN_DRIVE_REMOTE="" ;;
   rclone)
@@ -716,7 +716,7 @@ before_keep=$(bands_sum)
 check "status says the local writes can go to the drive" \
   sh -c '"$0" status hello-world | grep -qF "apps-in-drive keep-changes hello-world"' "$BIN"
 check "keep-changes puts the changes made on this Mac into the image on the drive" \
-  sh -c 'APPS_IN_DRIVE_STEPS=1 "$0" keep-changes hello-world 2>"$1"' "$BIN" "$WORK/keep.log"
+  sh -c 'APPS_IN_DRIVE_KEEP_PREVIOUS= APPS_IN_DRIVE_STEPS=1 "$0" keep-changes hello-world 2>"$1"' "$BIN" "$WORK/keep.log"
 check "keep-changes reports how far it is in setting the changes aside and writing them to the drive" \
   test "$(awk -F'[ =]' '/^@progress / && $5 > 0 && $3 == $5' "$WORK/keep.log" | wc -l)" -eq 2
 check "keep-changes starts each of those from zero" \
@@ -728,7 +728,8 @@ check "keep-changes drops the local writes once they are on the drive" \
 check "keep-changes writes into the drive image" test "$(bands_sum)" != "$before_keep"
 check "keep-changes leaves nothing behind in the staging folder" fails test -e "$APPS_IN_DRIVE_HOME/staging/hello-world.changes"
 check "keep-changes keeps the fingerprint in step with the image" "$BIN" verify hello-world
-check "keep-changes keeps the version before it on the drive" test -n "$(field 20)"
+check "once the image checks out, keep-changes deletes the version before it from the drive" test -z "$(field 20)"
+check "nothing of the version before keep-changes is left on the drive" fails test -e "$(stored_dir hello-world)/previous"
 MNT=$("$BIN" mount hello-world)
 check "a file the app added on this Mac is in the image" grep -qx patched-by-the-launcher "$MNT/$RES/added-by-launcher"
 check "the extended attributes of a file the app added are kept" \
@@ -742,7 +743,8 @@ check "the files the app did not touch are unchanged" cmp -s "$SRC/Contents/MacO
 echo by-file >"$MNT/$RES/added-file-by-file"
 "$BIN" eject hello-world >/dev/null
 check "keep-changes can still put the changes on the drive file by file" \
-  env APPS_IN_DRIVE_KEEP_BY_FILE=1 "$BIN" keep-changes hello-world
+  env APPS_IN_DRIVE_KEEP_BY_FILE=1 APPS_IN_DRIVE_KEEP_PREVIOUS= "$BIN" keep-changes hello-world
+check "keep-changes file by file deletes the version before it too" fails test -e "$(stored_dir hello-world)/previous"
 MNT=$("$BIN" mount hello-world)
 check "a file put on the drive file by file is in the image" grep -qx by-file "$MNT/$RES/added-file-by-file"
 "$BIN" eject hello-world >/dev/null
@@ -1290,6 +1292,13 @@ check "the refusal says the previous version is incomplete" \
 check "a refused incomplete rollback leaves the image as it was" test "$(cat "$SUMS")" = "$v2_sums"
 check "a refused incomplete rollback leaves no write lock" fails test -e "$LOCK"
 check "the usage names the rollback command" sh -c '"$0" help | grep -qF "rollback <name>"' "$BIN"
+update_here
+APPS_IN_DRIVE_KEEP_PREVIOUS= "$BIN" rollback hello-world >/dev/null 2>&1
+check "after a rollback the version it replaced leaves the drive" fails test -e "$PREVIOUS"
+APPS_IN_DRIVE_KEEP_PREVIOUS= update_here
+check "once an update checks out, the version before it leaves the drive" fails test -e "$PREVIOUS"
+check "after an update that checked out there is nothing to roll back to" \
+  fails_with "rollback.none name=hello-world" "$BIN" rollback hello-world
 
 SESSIONS="$APPS_IN_DRIVE_HOME/state/tally.sessions"
 session() { sed -n "$1p" "$SESSIONS" | cut -f"$2"; }

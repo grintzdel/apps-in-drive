@@ -29,7 +29,7 @@ import Testing
   @Test func keptChangesSayEveryMacGetsThem() {
     #expect(
       AppMessage.changesKept(app: "League of Legends")
-        == "The changes League of Legends made on this Mac are on the drive, for every Mac. Roll back returns to the version before.")
+        == "The changes League of Legends made on this Mac are on the drive, for every Mac.")
   }
 
   @Test func anUninstallThatFailedSaysWhatIsLeft() {
@@ -50,7 +50,7 @@ import Testing
   @Test func saysWhatOpensWhereItIsWrittenAndWhatIsDropped() {
     #expect(
       UpdateConfirmation.message(app: "GoLand", launcher: nil, drive: "Cloudflare R2", changesKB: 0)
-        == "GoLand opens so it can update itself. What it writes goes into its image on Cloudflare R2. Quit it once the update is done. The version on the drive now is kept, so Roll back returns to it.")
+        == "GoLand opens so it can update itself. What it writes goes into its image on Cloudflare R2. Quit it once the update is done. The version on the drive now is deleted once the update checks out.")
     let withChanges = UpdateConfirmation.message(
       app: "League of Legends", launcher: "Riot Client", drive: "Cloudflare R2", changesKB: 2_300_000)
     #expect(withChanges.hasPrefix("League of Legends opens with Riot Client so it can update itself."))
