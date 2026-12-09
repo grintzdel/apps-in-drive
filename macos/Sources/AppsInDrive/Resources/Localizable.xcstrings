@@ -8503,13 +8503,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Envoi des modifications sur le disque · %lld partie restante"
+                  "value" : "Envoi des modifications sur le drive · %lld partie restante"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Envoi des modifications sur le disque · %lld parties restantes"
+                  "value" : "Envoi des modifications sur le drive · %lld parties restantes"
                 }
               }
             }
