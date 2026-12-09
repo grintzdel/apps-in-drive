@@ -226,7 +226,7 @@ struct ContentView: View {
             drive: drive.driveName(of: app) ?? drive.settings.provider.label, changesKB: app.shadowKB))
       case .rollback(let app):
         Text(
-          "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces stays on the drive, so rolling back again returns to it. Changes \(app.displayName) made on this Mac since are dropped."
+          "The image on the drive goes back, on every Mac, to the version it had before the last update or rollback. The version it replaces is deleted from the drive. Changes \(app.displayName) made on this Mac since are dropped."
         )
       case .unlock(let app):
         Text(UnlockConfirmation.message(app: app.displayName, holder: app.writeLock?.holder))
@@ -236,7 +236,7 @@ struct ContentView: View {
             app: copy.displayName, drive: drive.driveName(of: copy) ?? drive.settings.provider.label))
       case .keepChanges(let app):
         Text(
-          "Every Mac gets the files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is kept, so Roll back returns to it."
+          "Every Mac gets the files \(app.displayName) added, changed or removed here, such as an update its launcher installed. The version on the drive now is deleted once the update checks out."
         )
       }
     }

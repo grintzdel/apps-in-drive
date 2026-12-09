@@ -96,6 +96,7 @@ APPS_IN_DRIVE_OPEN="${APPS_IN_DRIVE_OPEN:-open}"
 LOCK_SETTLE="${APPS_IN_DRIVE_LOCK_SETTLE:-2}"
 LOCK_REFRESH="${APPS_IN_DRIVE_LOCK_REFRESH:-60}"
 LOCK_STALE="${APPS_IN_DRIVE_LOCK_STALE:-900}"
+KEEP_PREVIOUS="${APPS_IN_DRIVE_KEEP_PREVIOUS:-}"
 SESSION_GRACE=5
 LAUNCH_QUIET="${APPS_IN_DRIVE_LAUNCH_QUIET:-10}"
 LAUNCH_MAX="${APPS_IN_DRIVE_LAUNCH_MAX:-120}"
@@ -516,12 +517,21 @@ finish_update() {
   else
     put_sums "$name" "$work-new"
     if keep_previous "$name" "$copy" "$work"; then
-      info "The version of $name before this update stays on the drive: apps-in-drive rollback $name goes back to it"
+      [ -z "$KEEP_PREVIOUS" ] || info "The version of $name before this update stays on the drive: apps-in-drive rollback $name goes back to it"
     else
       info "warning: the version of $name before this update could not be kept on the drive, so it cannot be rolled back"
     fi
   fi
   rm -f "$work"-*
+}
+
+drop_previous() {
+  [ -z "$KEEP_PREVIOUS" ] || return 0
+  [ -n "$(store_cat "$(previous_store "$1")/image.md5")" ] || return 0
+  store_purge "$(previous_store "$1")"
+  rm -f "$APPS_IN_DRIVE_HOME/state/$1.previous-kb"
+  if uses_rclone; then force_nfs_listing_refresh "$(app_dir "$1")"; fi
+  info "The version of $1 before it is deleted from the drive"
 }
 
 keep_previous() {
@@ -602,7 +612,7 @@ cmd_rollback() {
   if uses_rclone; then require_rclone; fi
   previous=$(previous_store "$name")
   [ -n "$(store_cat "$previous/image.md5")" ] ||
-    fail rollback.none name="$name" "\"$name\" has no previous version on the drive: one is kept by each update session that changes the app"
+    fail rollback.none name="$name" "\"$name\" has no previous version on the drive: the version before an update is deleted once the update checks out"
   lock_acquire "$name"
   work=$(version_work "$name" rollback)
   store_cat "$previous/image.md5" >"$work-to"
@@ -651,7 +661,12 @@ cmd_rollback() {
   rm -f "$work"-*
   lock_release "$name"
   check_image "$name" || fail rollback.check-failed name="$name" "the image of \"$name\" does not match its checksums after the rollback: apps-in-drive verify $name"
-  info "$name is back to its previous version. The version it replaced stays on the drive: apps-in-drive rollback $name goes back to it"
+  drop_previous "$name"
+  if [ -n "$KEEP_PREVIOUS" ]; then
+    info "$name is back to its previous version. The version it replaced stays on the drive: apps-in-drive rollback $name goes back to it"
+  else
+    info "$name is back to its previous version"
+  fi
 }
 
 link_record() { printf '%s/state/%s.link' "$APPS_IN_DRIVE_HOME" "$1"; }
@@ -2051,7 +2066,8 @@ cmd_eject() {
   if [ "$session" = writable ]; then
     finish_update "$name"
     lock_release "$name"
-    check_image "$name" || fail update.check-failed name="$name" "the modified image does not match its checksums"
+    check_image "$name" || fail update.check-failed name="$name" "the modified image does not match its checksums: apps-in-drive rollback $name goes back to the version before"
+    drop_previous "$name"
   fi
   if [ "$evict" = 1 ]; then
     cmd_evict "$name"
@@ -2449,7 +2465,8 @@ write_blocks() {
   finish_update "$name"
   lock_release "$name"
   [ "$rc" = 0 ] || return "$rc"
-  check_image "$name" || fail update.check-failed name="$name" "the modified image does not match its checksums"
+  check_image "$name" || fail update.check-failed name="$name" "the modified image does not match its checksums: apps-in-drive rollback $name goes back to the version before"
+  drop_previous "$name"
 }
 
 cmd_keep_changes() {

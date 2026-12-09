@@ -242,7 +242,7 @@ public enum EngineMessage {
     case "app.in-use":
       return String(localized: "\(app) is open on this Mac. Quit it, then try again.")
     case "rollback.none":
-      return String(localized: "\(app) has no previous version on the drive. One is kept each time an update changes the app.")
+      return String(localized: "\(app) has no previous version on the drive. The version before an update is deleted once the update checks out.")
     case "rollback.gone":
       return String(localized: "The previous version of \(app) was removed from the drive meanwhile, maybe from another Mac. Nothing was changed.")
     case "rollback.already":
