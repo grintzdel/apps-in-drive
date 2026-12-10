@@ -80,8 +80,10 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 - **Plain folder, not a `.sparsebundle` package**: iCloud uploads a package in one piece. In a plain folder, each band
   is an independent file that is uploaded, removed from the Mac and downloaded again on its own.
 - **Shadow file**: the app can write into its own folder (caches, updates) without modifying the image on the drive.
-- **rclone drives** are mounted with `rclone nfsmount` in `~/Library/Application Support/apps-in-drive/drive`, with a
-  bounded local cache (20 GB by default, set in the settings or with `APPS_IN_DRIVE_CACHE_MAX`).
+- **rclone drives** are served by `rclone serve nfs` and mounted in `~/Library/Application Support/apps-in-drive/drive`,
+  with a bounded local cache (20 GB by default, set in the settings or with `APPS_IN_DRIVE_CACHE_MAX`). The server
+  answers one request at a time per connection, so downloads go through extra read-only mounts of the same server
+  (`lanes/1` to `lanes/16`): a slow band no longer holds up the others, nor the reads of the app in use.
 
 ### Launches
 

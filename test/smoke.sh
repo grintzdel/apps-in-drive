@@ -44,6 +44,8 @@ cleanup() {
   done
   [ "$BACKEND" = rclone ] && umount "$WORK/other-mac/drive" 2>/dev/null || true
   [ "$BACKEND" = rclone ] && umount "$APPS_IN_DRIVE_ROOT" 2>/dev/null || true
+  for m in "$WORK"/*/lanes/* "$WORK"/*/drives/*/lanes/*; do umount -f "$m" 2>/dev/null || true; done
+  pkill -f "rclone serve nfs .*--cache-dir $WORK/" 2>/dev/null || true
   for m in "$APPS_IN_DRIVE_HOME"/drives/*/drive; do umount "$m" 2>/dev/null || true; done
   [ "$BACKEND" = s3 ] && umount "$APPS_IN_DRIVE_ROOT" 2>/dev/null || true
   [ -n "${S3_PID:-}" ] && kill "$S3_PID" 2>/dev/null || true
@@ -118,6 +120,8 @@ cached_outside_startup() {
   comm -23 <(find "$APPS_IN_DRIVE_HOME/cache/vfs" -path "*/$1/image/bands/*" -type f 2>/dev/null | sed 's#.*/##' | sort) \
     <(sort "$(stored_dir "$1")/startup-bands" 2>/dev/null) | wc -l | tr -d ' '
 }
+lane_mounts() { mount | grep -cF " on $APPS_IN_DRIVE_HOME/lanes/" || true; }
+drive_servers() { pgrep -f "rclone serve nfs .*--cache-dir $APPS_IN_DRIVE_HOME/cache" | wc -l | tr -d ' '; }
 startup_count() { wc -l <"$(stored_dir "$1")/startup-bands" 2>/dev/null | tr -d ' ' || echo 0; }
 cache_report() {
   printf 'cached %s of %s bands: %s\n' "$(cached_bands "$1")" "$total_bands" "$(cached_names "$1" | tr '\n' ' ')"
@@ -403,7 +407,7 @@ if [ "$BACKEND" = rclone ]; then
     test "$(field 4)" = $((DRIVE_KB + 2048))
   rm -f "$(stored_bands)/from-other-mac" "$APPS_IN_DRIVE_HOME/state/hello-world.drive-kb"
   check "the drive keeps its folder listings for hours instead of reading them again every 30 s" \
-    sh -c 'ps -o command= -p "$(pgrep -f "rclone nfsmount .*$0")" | grep -qE -- "--dir-cache-time [0-9]{4,}h"' "$APPS_IN_DRIVE_ROOT"
+    sh -c 'ps -o command= -p "$(pgrep -f "rclone serve nfs .*--cache-dir $0/cache")" | grep -qE -- "--dir-cache-time [0-9]{4,}h"' "$APPS_IN_DRIVE_HOME"
   ls "$APPS_IN_DRIVE_ROOT" >/dev/null
   mkdir "$(stored_dir from-other-mac)"
   check "list sees an app folder another Mac added to the drive" \
@@ -432,6 +436,10 @@ APP="$MNT/Hello World.app"
 check "mount prints the mount point" test -d "$APP"
 if [ "$BACKEND" = rclone ]; then
   check "the first mount downloads the whole image for the macOS check" test "$(cached_kb)" -gt 19000
+  check "downloads go over connections of their own, so the app's reads never queue behind them" \
+    test "$(lane_mounts)" -ge 2
+  umount "$APPS_IN_DRIVE_HOME/lanes/1"
+  check "the drive keeps working when one of those connections goes away" ls "$APPS_IN_DRIVE_ROOT/hello-world/image"
   check "opening an app reads its folder on the drive again" test -e "$APPS_IN_DRIVE_ROOT/hello-world/from-other-mac"
   rm "$(stored_dir hello-world)/from-other-mac"
 fi
@@ -560,6 +568,8 @@ if [ "$BACKEND" = rclone ]; then
   cat "$APPS_IN_DRIVE_ROOT/hello-world/image/bands/$band" >/dev/null
   "$BIN" stop >/dev/null
   check "a block read just before the drive stops keeps its downloaded ranges" saved_record "$band"
+  check "stopping the drive leaves none of its download connections mounted" test "$(lane_mounts)" = 0
+  check "stopping the drive stops its server" test "$(drive_servers)" = 0
   startup_before=$(wc -l <"$(stored_dir hello-world)/startup-bands" | tr -d ' ')
   "$BIN" evict hello-world >/dev/null 2>&1
   "$BIN" prefetch hello-world >/dev/null 2>&1
@@ -826,6 +836,11 @@ lock_value() { sed -n "s/^$1=//p" "$LOCK"; }
 utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 foreign_lock() { printf 'host_id=0000-far\nhost=Faraway Mac\npid=1\nsince=%s\nrefreshed=%s\n' "$2" "$2" >"$1"; }
 eventually() { local i; for i in $(seq 1 30); do "$@" && return 0; sleep 0.5; done; return 1; }
+eventually_or_show() {
+  local log=$1
+  shift
+  eventually "$@" || { cat "$log"; return 1; }
+}
 refreshed_since() { [ "$(lock_value refreshed)" != "$1" ]; }
 
 check "this Mac has local writes before another Mac takes the lock" test -e "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
@@ -1663,7 +1678,7 @@ if [ "$BACKEND" = rclone ]; then
   mkdir -p "$NOMOUNT"
   cat >"$NOMOUNT/rclone" <<EOF
 #!/bin/bash
-if [ "\$1" = nfsmount ]; then
+if [ "\$1" = serve ]; then
   while [ \$# -gt 0 ]; do [ "\$1" != --log-file ] || log=\$2; shift; done
   echo "2026/12/06 10:00:00 ERROR : dial tcp: lookup bucket.example: no such host" >>"\$log"
   exit 1
@@ -1982,7 +1997,7 @@ EOF
   paused_then_resumed() { test "$(background_events)" = "@paused @resumed "; }
   background_run 2
   check "the background download pauses while the drive does not answer and resumes once it does" \
-    eventually paused_then_resumed
+    eventually_or_show "$WORK/staged.log" paused_then_resumed
   check "the pause says why" grep -qE '^@paused reason=(offline|unreachable)$' "$WORK/staged.log"
   check "the resumed background download gets the rest of the startup list" until_cached staged $(later_list)
   check "run --wait reports the resumed background download until it is done" eventually \
@@ -1990,7 +2005,7 @@ EOF
   check "a session whose background download paused ends normally" staged_end
   LOST_AFTER=2 background_run forever
   check "a background download the drive never lets resume stops with network-lost" \
-    eventually grep -qx '@background-error transfer.network-lost' "$WORK/staged.log"
+    eventually_or_show "$WORK/staged.log" grep -qx '@background-error transfer.network-lost' "$WORK/staged.log"
   check "the stopped background download paused first" test "$(background_events)" = "@paused @background-error "
   check "the stopped background download does not end the session" kill -0 "$staged"
   rm -f "$DOWN"
