@@ -890,7 +890,7 @@ drive_unreachable() {
 }
 
 start_drive() {
-  local waited=0 sock logged
+  local waited=0 sock logged port server
   stop_drive || fail drive.stopping "the drive is still stopping: try again in a moment"
   apply_pending_shrinks
   mkdir -p "$APPS_IN_DRIVE_ROOT" "$CACHE_DIR" "$DRIVE_DIR/state" "$APPS_IN_DRIVE_HOME/state"
@@ -898,21 +898,79 @@ start_drive() {
   sock=$(drive_socket)
   rm -f "$sock"
   logged=$(stat -f %z "$DRIVE_DIR/rclone.log" 2>/dev/null || echo 0)
-  # On macOS --daemon-wait is a fixed sleep, not a maximum (5 s by default): the loop below polls the mount instead.
+  rm -f "$(drive_port_file)"
   # Listing the bands of a big app again blocks every read for seconds, so listings stay until the engine refreshes them.
-  rclone nfsmount "$APPS_IN_DRIVE_REMOTE" "$APPS_IN_DRIVE_ROOT" \
+  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' rclone serve nfs "$APPS_IN_DRIVE_REMOTE" --addr 127.0.0.1:0 \
     --vfs-cache-mode full --cache-dir "$CACHE_DIR" \
     --vfs-cache-max-size "$APPS_IN_DRIVE_CACHE_MAX" --vfs-cache-max-age 8760h \
-    --dir-cache-time 8760h --use-server-modtime --vfs-fast-fingerprint --transfers 16 -o locallocks \
+    --dir-cache-time 8760h --use-server-modtime --vfs-fast-fingerprint --transfers 16 \
     --rc --rc-addr "unix://$sock" --rc-no-auth \
-    --daemon --daemon-wait 0 --log-file "$DRIVE_DIR/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 ||
-    drive_unreachable "$logged" "could not mount the drive"
-  waited=0
-  until is_mounted "$APPS_IN_DRIVE_ROOT"; do
+    --log-file "$DRIVE_DIR/rclone.log" --log-level NOTICE </dev/null >/dev/null 2>&1 &
+  server=$!
+  until port=$(tail -c +$((logged + 1)) "$DRIVE_DIR/rclone.log" 2>/dev/null |
+    sed -n 's/.*NFS Server running at 127\.0\.0\.1:\([0-9][0-9]*\).*/\1/p' | tail -n 1) && [ -n "$port" ]; do
+    kill -0 "$server" 2>/dev/null || drive_unreachable "$logged" "could not mount the drive"
     [ "$waited" -lt 300 ] || drive_unreachable "$logged" "the drive did not mount"
     sleep 0.1
     waited=$((waited + 1))
   done
+  if ! nfs_mount "$port" "$APPS_IN_DRIVE_ROOT"; then
+    kill "$server" 2>/dev/null || true
+    drive_unreachable "$logged" "the drive did not mount"
+  fi
+  printf '%s\n' "$port" >"$(drive_port_file)"
+}
+
+drive_port_file() { printf '%s/state/drive.port' "$DRIVE_DIR"; }
+lanes_dir() { printf '%s/lanes' "$DRIVE_DIR"; }
+nfs_mount() { mount -t nfs -o "tcp,port=$1,mountport=$1,locallocks${3:+,$3}" localhost:/ "$2" 2>/dev/null; }
+
+# rclone's NFS server answers one request at a time per connection: downloads go over connections of their own
+# so a slow band never holds up the others, nor the reads of the app in use.
+open_lanes() {
+  local port i lane pids=""
+  LANE_COUNT=0
+  uses_rclone && port=$(cat "$(drive_port_file)" 2>/dev/null) && [ -n "$port" ] || return 0
+  for i in $(seq 1 "$APPS_IN_DRIVE_PARALLEL"); do
+    lane="$(lanes_dir)/$i"
+    is_mounted "$lane" && continue
+    mkdir -p "$lane" || return 0
+    nfs_mount "$port" "$lane" nobrowse,rdonly &
+    pids="$pids $!"
+  done
+  for i in $pids; do wait "$i" || true; done
+  for i in $(seq 1 "$APPS_IN_DRIVE_PARALLEL"); do
+    is_mounted "$(lanes_dir)/$i" || break
+    LANE_COUNT=$i
+  done
+}
+
+close_lanes() {
+  local lane
+  for lane in "$(lanes_dir)"/*; do
+    is_mounted "$lane" || continue
+    umount "$lane" 2>/dev/null || umount -f "$lane" 2>/dev/null || true
+  done
+}
+
+BAND_READER='
+  stop=$1
+  shift
+  [ -n "$stop" ] && [ -e "$stop" ] && exit 0
+  lane=
+  [ "$LANE_COUNT" -gt 0 ] && lane=$LANE_DIR/$(($$ % LANE_COUNT + 1))
+  s=0
+  for b; do
+    p=$b
+    if [ -n "$lane" ]; then case $b in "$LANE_ROOT"/*) p=$lane/${b#"$LANE_ROOT"/} ;; esac; fi
+    if cat -- "$p" >/dev/null 2>&1 || cat -- "$b" >/dev/null 2>&1; then printf "%s\n" "$b"; else s=1; fi
+  done
+  exit "$s"'
+
+read_bands() {
+  open_lanes
+  tr '\n' '\0' | LANE_COUNT=$LANE_COUNT LANE_DIR=$(lanes_dir) LANE_ROOT=$APPS_IN_DRIVE_ROOT \
+    xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" bash -c "$BAND_READER" bash "${1:-}"
 }
 
 migrate_app_settings() {
@@ -962,19 +1020,16 @@ stop_drive() {
     wait_saved_records
     umount "$APPS_IN_DRIVE_ROOT" 2>/dev/null || return 1
   fi
+  close_lanes
   local waited=0
-  while rclone_running && [ "$waited" -lt 200 ]; do
-    sleep 0.1
-    waited=$((waited + 1))
-  done
-  if rclone_running && ! is_mounted "$APPS_IN_DRIVE_ROOT"; then
+  if rclone_running; then
     rclone_pids | xargs kill 2>/dev/null || true
-    waited=0
-    while rclone_running && [ "$waited" -lt 50 ]; do
+    while rclone_running && [ "$waited" -lt 200 ]; do
       sleep 0.1
       waited=$((waited + 1))
     done
   fi
+  rm -f "$(drive_port_file)"
   ! rclone_running
 }
 
@@ -1069,7 +1124,7 @@ hydrate_list() {
   if [ -n "${APPS_IN_DRIVE_STEPS:-}" ]; then
     printf '%s\n' "$todo" | hydrate_with_progress || return
   else
-    printf '%s\n' "$todo" | tr '\n' '\0' | xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" cat >/dev/null || return
+    printf '%s\n' "$todo" | read_bands >/dev/null || return
   fi
   info "  done in $((SECONDS - start)) s"
 }
@@ -1080,9 +1135,7 @@ hydrate_with_progress() {
   sizes="$list.sizes"
   cat >"$list"
   band_sizes <"$list" >"$sizes"
-  tr '\n' '\0' <"$list" |
-    xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" sh -c 'cat -- "$@" >/dev/null && printf "%s\n" "$@"' sh |
-    progress_lines "$sizes" progress || rc=$?
+  read_bands <"$list" | progress_lines "$sizes" progress || rc=$?
   rm -f "$list" "$sizes"
   return "$rc"
 }
@@ -1180,12 +1233,7 @@ download_deferred() {
   stop=$(watch_stop "$name")
   progress=$(watch_progress "$name")
   [ ! -e "$stop" ] || return 0
-  { grep -vxF -f "$progress.done" "$(deferred_file "$name")" || true; } | tr '\n' '\0' |
-    xargs -0 -n 4 -P "$APPS_IN_DRIVE_PARALLEL" sh -c '
-      [ -e "$0" ] && exit 0
-      s=0
-      for b; do if cat -- "$b" >/dev/null 2>&1; then printf "%s\n" "$b"; else s=1; fi; done
-      exit "$s"' "$stop" |
+  { grep -vxF -f "$progress.done" "$(deferred_file "$name")" || true; } | read_bands "$stop" |
     tee -a "$progress.done" | progress_lines "$progress.sizes" background "$progress" "$progress.done"
 }
 
