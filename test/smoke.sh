@@ -836,6 +836,11 @@ lock_value() { sed -n "s/^$1=//p" "$LOCK"; }
 utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 foreign_lock() { printf 'host_id=0000-far\nhost=Faraway Mac\npid=1\nsince=%s\nrefreshed=%s\n' "$2" "$2" >"$1"; }
 eventually() { local i; for i in $(seq 1 30); do "$@" && return 0; sleep 0.5; done; return 1; }
+eventually_or_show() {
+  local log=$1
+  shift
+  eventually "$@" || { cat "$log"; return 1; }
+}
 refreshed_since() { [ "$(lock_value refreshed)" != "$1" ]; }
 
 check "this Mac has local writes before another Mac takes the lock" test -e "$APPS_IN_DRIVE_HOME/shadows/hello-world.shadow"
@@ -1992,7 +1997,7 @@ EOF
   paused_then_resumed() { test "$(background_events)" = "@paused @resumed "; }
   background_run 2
   check "the background download pauses while the drive does not answer and resumes once it does" \
-    eventually paused_then_resumed
+    eventually_or_show "$WORK/staged.log" paused_then_resumed
   check "the pause says why" grep -qE '^@paused reason=(offline|unreachable)$' "$WORK/staged.log"
   check "the resumed background download gets the rest of the startup list" until_cached staged $(later_list)
   check "run --wait reports the resumed background download until it is done" eventually \
@@ -2000,7 +2005,7 @@ EOF
   check "a session whose background download paused ends normally" staged_end
   LOST_AFTER=2 background_run forever
   check "a background download the drive never lets resume stops with network-lost" \
-    eventually grep -qx '@background-error transfer.network-lost' "$WORK/staged.log"
+    eventually_or_show "$WORK/staged.log" grep -qx '@background-error transfer.network-lost' "$WORK/staged.log"
   check "the stopped background download paused first" test "$(background_events)" = "@paused @background-error "
   check "the stopped background download does not end the session" kill -0 "$staged"
   rm -f "$DOWN"

@@ -928,19 +928,21 @@ nfs_mount() { mount -t nfs -o "tcp,port=$1,mountport=$1,locallocks${3:+,$3}" loc
 # rclone's NFS server answers one request at a time per connection: downloads go over connections of their own
 # so a slow band never holds up the others, nor the reads of the app in use.
 open_lanes() {
-  local port i lane pids=""
+  local port i dir up pids=""
   LANE_COUNT=0
   uses_rclone && port=$(cat "$(drive_port_file)" 2>/dev/null) && [ -n "$port" ] || return 0
+  mkdir -p "$(lanes_dir)" && dir=$(cd "$(lanes_dir)" && pwd -P) || return 0
+  up=$(mount | sed -n "s|.* on $dir/\([0-9][0-9]*\) (.*|\1|p")
   for i in $(seq 1 "$APPS_IN_DRIVE_PARALLEL"); do
-    lane="$(lanes_dir)/$i"
-    is_mounted "$lane" && continue
-    mkdir -p "$lane" || return 0
-    nfs_mount "$port" "$lane" nobrowse,rdonly &
+    printf '%s\n' "$up" | grep -qx "$i" && continue
+    mkdir -p "$dir/$i" || return 0
+    nfs_mount "$port" "$dir/$i" nobrowse,rdonly &
     pids="$pids $!"
   done
   for i in $pids; do wait "$i" || true; done
+  [ -z "$pids" ] || up=$(mount | sed -n "s|.* on $dir/\([0-9][0-9]*\) (.*|\1|p")
   for i in $(seq 1 "$APPS_IN_DRIVE_PARALLEL"); do
-    is_mounted "$(lanes_dir)/$i" || break
+    printf '%s\n' "$up" | grep -qx "$i" || break
     LANE_COUNT=$i
   done
 }
