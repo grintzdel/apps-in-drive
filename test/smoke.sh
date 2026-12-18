@@ -1345,6 +1345,29 @@ check "once an update checks out, the version before it leaves the drive" fails 
 check "after an update that checked out there is nothing to roll back to" \
   fails_with "rollback.none name=hello-world" "$BIN" rollback hello-world
 
+safety_copy_is_small() {
+  local said total
+  said=$(sed -n 's/^Keeping a copy of the \([0-9]*\) parts .*/\1/p' "$1")
+  total=$(ls "$(stored_bands)" | wc -l | tr -d ' ')
+  echo "copied ${said:-nothing} of $total bands"
+  test -n "$said" && test "$said" -gt 0 -a "$said" -lt $((total / 2))
+}
+content_of "$WORK/before-keep.bin"
+before_keep_sums=$(cat "$SUMS")
+MNT=$("$BIN" mount hello-world)
+head -c 2000000 /dev/urandom | dd of="$MNT/$BLOB" bs=1000000 seek=6 conv=notrunc 2>/dev/null
+"$BIN" eject hello-world >/dev/null
+APPS_IN_DRIVE_KEEP_PREVIOUS=1 "$BIN" keep-changes hello-world 2>"$WORK/keep-copy.log" >/dev/null
+check "before writing, keep-changes copies only the parts of the image it writes into, not the whole image" \
+  safety_copy_is_small "$WORK/keep-copy.log"
+check "the version before keep-changes can be kept on the drive" has_previous_field
+check "the version kept by keep-changes holds only the parts that changed" only_changed_bands_kept
+check "rollback after keep-changes goes back to the image as it was" "$BIN" rollback hello-world
+check "rollback after keep-changes restores the fingerprint from before it" test "$(cat "$SUMS")" = "$before_keep_sums"
+content_of "$WORK/after-keep-rollback.bin"
+check "rollback after keep-changes restores the exact old content" cmp "$WORK/before-keep.bin" "$WORK/after-keep-rollback.bin"
+APPS_IN_DRIVE_KEEP_PREVIOUS= "$BIN" rollback hello-world >/dev/null 2>&1
+
 SESSIONS="$APPS_IN_DRIVE_HOME/state/tally.sessions"
 session() { sed -n "$1p" "$SESSIONS" | cut -f"$2"; }
 last_session() { tail -n 1 "$SESSIONS" | cut -f"$1"; }

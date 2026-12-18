@@ -477,12 +477,26 @@ volume_files() {
   (cd "$1" && find . -mindepth 1 \( -path './.*' -prune \) -o -exec stat -f '%N %z %Fm %Fc %p %Y' {} +) | LC_ALL=C sort
 }
 
+bands_of_runs() {
+  awk -F'\t' -v band="$2" '{ last = int((($1 + $2) * 512 - 1) / band)
+    for (b = int($1 * 512 / band); b <= last; b++) printf "bands/%x\n", b }' "$1" | LC_ALL=C sort -u
+}
+
 keep_current_version() {
-  local name=$1 copy
+  local name=$1 runs=${2:-} copy work band
   copy=$(update_copy "$name")
-  rm -f "$(version_work "$name" update)"-*
+  work=$(version_work "$name" update)
+  rm -f "$work"-*
   store_purge "$copy"
-  if uses_rclone; then
+  if [ -n "$runs" ]; then
+    band=$(/usr/libexec/PlistBuddy -c 'Print :band-size' "$(image_dir "$name")/Info.plist") || return 1
+    image_sums "$(image_store "$name")" >"$work-old" || return 1
+    sums_paths "$work-old" | LC_ALL=C sort >"$work-all"
+    { LC_ALL=C comm -12 <(bands_of_runs "$runs" "$band") "$work-all"; grep -v '^bands/' "$work-all" || true; } >"$work-copied"
+    info "Keeping a copy of the $(grep -c '^bands/' "$work-copied" || true) parts of $name the changes go into, in case writing them stops halfway…"
+    step backup
+    store_files copy "$(image_store "$name")" "$copy/image" "$work-copied" || return 1
+  elif uses_rclone; then
     info "Keeping a copy of the current version of $name on the drive, in case the update goes wrong…"
     rclone copy "$(image_store "$name")" "$copy/image" --transfers "$APPS_IN_DRIVE_PARALLEL" || return 1
   else
@@ -502,7 +516,7 @@ finish_update() {
     write_sums "$name"
     return 0
   fi
-  image_sums "$copy/image" >"$work-old"
+  [ -s "$work-old" ] || image_sums "$copy/image" >"$work-old"
   image_sums "$(image_store "$name")" >"$work-new"
   sums_diff "$work-old" "$work-new" >"$work-changed"
   sums_missing "$work-new" "$work-old" >"$work-added"
@@ -528,6 +542,7 @@ finish_update() {
 
 compact_image() {
   info "Giving the free space inside the image of $1 back to the drive…"
+  step compacting
   hdi compact -batteryallowed "$(image_dir "$1")" >/dev/null || info "warning: the free space inside the image of $1 could not be given back to the drive"
 }
 
@@ -568,7 +583,12 @@ keep_previous() {
   local name=$1 copy=$2 work=$3 previous
   previous=$(previous_store "$name")
   { cat "$work-changed"; sums_paths "$work-old" | grep -v '^bands/'; } | LC_ALL=C sort -u >"$work-keep"
-  sums_paths "$work-old" | LC_ALL=C sort -u | LC_ALL=C comm -23 - "$work-keep" >"$work-drop"
+  if [ -f "$work-copied" ]; then LC_ALL=C sort -u "$work-copied"; else sums_paths "$work-old" | LC_ALL=C sort -u; fi >"$work-held"
+  if [ -n "$(sums_paths "$work-old" | LC_ALL=C sort -u | LC_ALL=C comm -12 "$work-keep" - | LC_ALL=C comm -23 - "$work-held")" ]; then
+    store_purge "$copy"
+    return 1
+  fi
+  LC_ALL=C comm -23 "$work-held" "$work-keep" >"$work-drop"
   store_files delete "$copy/image" "" "$work-drop" &&
     store_put "$work-old" "$copy/image.md5" &&
     store_purge "$previous" &&
@@ -2522,7 +2542,7 @@ apply_changes() {
 write_blocks() {
   local name=$1 work=$2 out disk rc=0
   lock_acquire "$name"
-  if ! follow_image_version "$name" || ! keep_current_version "$name"; then
+  if ! follow_image_version "$name" || ! keep_current_version "$name" "$work/runs"; then
     lock_release "$name"
     return 1
   fi
@@ -2542,13 +2562,23 @@ write_blocks() {
   shadow_tool write "$(raw_device "$disk")" "$work/runs" "$work/blocks" "${APPS_IN_DRIVE_STEPS:-}" || rc=2
   hdi detach -quiet "$disk" 2>/dev/null || hdi detach -quiet -force "$disk" 2>/dev/null || rc=2
   rm -f "$(keeper_record "$name").hold"
-  [ "$rc" != 0 ] || compact_image "$name"
   wait_uploads "$name"
   finish_update "$name"
   lock_release "$name"
   [ "$rc" = 0 ] || return "$rc"
   check_image "$name" || fail update.check-failed name="$name" "the modified image does not match its checksums: apps-in-drive rollback $name goes back to the version before"
   drop_previous "$name"
+  give_space_back "$name"
+}
+
+give_space_back() {
+  [ -z "$(store_cat "$(previous_store "$1")/image.md5")" ] || return 0
+  lock_acquire "$1"
+  compact_image "$1"
+  wait_uploads "$1"
+  write_sums "$1"
+  lock_release "$1"
+  check_image "$1" || fail check.failed name="$1" bad="$CHECK_BAD" "$CHECK_BAD image file(s) missing or different on the drive after compacting"
 }
 
 cmd_keep_changes() {

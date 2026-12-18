@@ -4991,6 +4991,16 @@
         }
       }
     },
+    "Giving the space the app no longer uses back to the drive" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libération sur le drive de la place que l'app n'utilise plus"
+          }
+        }
+      }
+    },
     "Go on from what is downloaded" : {
       "localizations" : {
         "fr" : {
@@ -5417,6 +5427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conservation de %@ en entier sur ce Mac…"
+          }
+        }
+      }
+    },
+    "Keeping a copy of the parts the changes go into" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie de sécurité des parties que les modifications remplacent"
           }
         }
       }
