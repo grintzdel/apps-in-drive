@@ -45,6 +45,13 @@ import Testing
     #expect(UpdateSaving.text(line: "@saving left=40", arguments: ["keep-changes", "lol"]) == "Sending the changes to the drive · 40 parts left")
   }
 
+  @Test func puttingTheChangesOnTheDriveSaysWhatItDoesBeforeAndAfterWritingThem() {
+    let keep = ["keep-changes", "lol"]
+    #expect(UpdateSaving.text(line: "@backup", arguments: keep) == "Keeping a copy of the parts the changes go into")
+    #expect(UpdateSaving.text(line: "@compacting", arguments: keep) == "Giving the space the app no longer uses back to the drive")
+    #expect(UpdateSaving.text(line: "@backup", arguments: ["run", "lol", "--update"]) == nil)
+  }
+
   @Test func aFailedCopySaysHowMuchTemporaryDataIsLeft() {
     #expect(
       error("move.copy-failed name=goland bytes=6200000000").text(app: "GoLand")
