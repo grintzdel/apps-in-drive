@@ -2024,6 +2024,7 @@ EOF
     sh -c '"$0" clean broken >/dev/null && test ! -e "$1" && test ! -e "$2"' "$BIN" "$APPS_IN_DRIVE_HOME/staging/broken" "$WORK/remote/broken"
 
   export APPS_IN_DRIVE_LAUNCH_QUIET=8
+  EVENTUALLY_TRIES=120
   background_run() {
     "$BIN" evict staged >/dev/null 2>&1
     rm -f "$WORK/staged-a" "$WORK/staged-go"
@@ -2043,10 +2044,8 @@ EOF
     awk -F'[ =]' '$1 == "@background" && $3 > 0 && $3 == $5 { found = 1 } END { exit !found }' "$WORK/staged.log"
   check "a session whose background download paused ends normally" staged_end
   LOST_AFTER=2 background_run forever
-  EVENTUALLY_TRIES=120
   check "a background download the drive never lets resume stops with network-lost" \
     eventually_or_show "$WORK/staged.log" grep -qx '@background-error transfer.network-lost' "$WORK/staged.log"
-  unset EVENTUALLY_TRIES
   check "the stopped background download paused first" test "$(background_events)" = "@paused @background-error "
   check "the stopped background download does not end the session" kill -0 "$staged"
   rm -f "$DOWN"
@@ -2054,7 +2053,7 @@ EOF
   check "that session ejects the image" test "$(field_of staged 7)" = 0
   check "that launch watch leaves nothing behind" \
     sh -c '! ls "$0"/state/staged.watcher* "$0"/state/staged.deferred 2>/dev/null | grep -q .' "$APPS_IN_DRIVE_HOME"
-  unset APPS_IN_DRIVE_LAUNCH_QUIET
+  unset APPS_IN_DRIVE_LAUNCH_QUIET EVENTUALLY_TRIES
 fi
 "$BIN" pack "$SRC" --name doomed --band-mb 1 >/dev/null
 "$BIN" link doomed "$WORK/Doomed.app" >/dev/null
