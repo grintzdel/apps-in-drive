@@ -1368,6 +1368,22 @@ content_of "$WORK/after-keep-rollback.bin"
 check "rollback after keep-changes restores the exact old content" cmp "$WORK/before-keep.bin" "$WORK/after-keep-rollback.bin"
 APPS_IN_DRIVE_KEEP_PREVIOUS= "$BIN" rollback hello-world >/dev/null 2>&1
 
+junk_on_drive() { find "$(stored_dir hello-world)" -name '._*' -not -path '*/previous/*' | grep .; }
+printf 'xattrs' >"$(stored_bands)/._0"
+printf 'xattrs' >"$(stored_dir hello-world)/._image"
+check "a ._ file macOS leaves on the drive does not fail the check" "$BIN" verify hello-world
+printf '%s  bands/._0\n' "$(printf xattrs | md5 -q)" >>"$SUMS"
+LC_ALL=C sort -k2 -o "$SUMS" "$SUMS"
+md5 -q "$SUMS" >"$APPS_IN_DRIVE_HOME/state/hello-world.image-version"
+check "a fingerprint that still lists a ._ file checks out" "$BIN" verify hello-world
+"$BIN" tidy hello-world >"$WORK/tidy.log" 2>&1
+check "tidy removes the ._ files macOS left on the drive" fails junk_on_drive
+check "tidy takes them out of the fingerprint" fails grep -q '\._' "$SUMS"
+check "after tidy the image checks out" "$BIN" verify hello-world
+check "after tidy this Mac still takes the image as the one it knows" fails grep -q 'changed on the drive' "$WORK/tidy.log"
+"$BIN" verify hello-world >"$WORK/after-tidy.log" 2>&1
+check "after tidy nothing is downloaded again" fails grep -q 'changed on the drive' "$WORK/after-tidy.log"
+
 SESSIONS="$APPS_IN_DRIVE_HOME/state/tally.sessions"
 session() { sed -n "$1p" "$SESSIONS" | cut -f"$2"; }
 last_session() { tail -n 1 "$SESSIONS" | cut -f"$1"; }
