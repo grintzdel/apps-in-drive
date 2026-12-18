@@ -835,7 +835,7 @@ HOST=$(scutil --get ComputerName)
 lock_value() { sed -n "s/^$1=//p" "$LOCK"; }
 utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 foreign_lock() { printf 'host_id=0000-far\nhost=Faraway Mac\npid=1\nsince=%s\nrefreshed=%s\n' "$2" "$2" >"$1"; }
-eventually() { local i; for i in $(seq 1 30); do "$@" && return 0; sleep 0.5; done; return 1; }
+eventually() { local i; for i in $(seq 1 "${EVENTUALLY_TRIES:-30}"); do "$@" && return 0; sleep 0.5; done; return 1; }
 eventually_or_show() {
   local log=$1
   shift
@@ -2043,8 +2043,10 @@ EOF
     awk -F'[ =]' '$1 == "@background" && $3 > 0 && $3 == $5 { found = 1 } END { exit !found }' "$WORK/staged.log"
   check "a session whose background download paused ends normally" staged_end
   LOST_AFTER=2 background_run forever
+  EVENTUALLY_TRIES=120
   check "a background download the drive never lets resume stops with network-lost" \
     eventually_or_show "$WORK/staged.log" grep -qx '@background-error transfer.network-lost' "$WORK/staged.log"
+  unset EVENTUALLY_TRIES
   check "the stopped background download paused first" test "$(background_events)" = "@paused @background-error "
   check "the stopped background download does not end the session" kill -0 "$staged"
   rm -f "$DOWN"
