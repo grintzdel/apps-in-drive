@@ -100,6 +100,7 @@ KEEP_PREVIOUS="${APPS_IN_DRIVE_KEEP_PREVIOUS:-}"
 SESSION_GRACE=5
 LAUNCH_QUIET="${APPS_IN_DRIVE_LAUNCH_QUIET:-10}"
 LAUNCH_MAX="${APPS_IN_DRIVE_LAUNCH_MAX:-120}"
+RECENT_SESSIONS="${APPS_IN_DRIVE_RECENT_SESSIONS:-5}"
 OFFLINE_WAIT="${APPS_IN_DRIVE_OFFLINE_WAIT:-86400}"
 RETRY_EVERY="${APPS_IN_DRIVE_RETRY_EVERY:-10}"
 BUSY_WAIT="${APPS_IN_DRIVE_BUSY_WAIT:-120}"
@@ -1208,27 +1209,33 @@ prefetch_cap_kb() {
   printf '%s\n' "$cap"
 }
 
-whole_app_bands() {
-  local name=$1 cap all fit n m
-  all=$(cloud_bands "$name")
+bands_that_fit() {
+  local name=$1 cap
   cap=""
   if uses_rclone; then cap=$(prefetch_cap_kb "$name"); fi
-  if [ -z "$cap" ] || [ -z "$all" ]; then
-    printf '%s' "$all"
+  if [ -z "$cap" ]; then
+    cat
     return 0
   fi
-  fit=$({
+  {
     if [ -f "$(launch_file "$name")" ]; then tag launch <"$(launch_file "$name")"; fi
     if [ -f "$(profile_file "$name")" ]; then tag startup <"$(profile_file "$name")"; fi
-    printf '%s\n' "$all" | tr '\n' '\0' | xargs -0 stat -f 'band%t%z%t%N'
+    awk NF | tr '\n' '\0' | xargs -0 stat -f 'band%t%z%t%N'
   } | awk -F'\t' '$1 == "launch" { l[$2] = 1; next } $1 == "startup" { s[$2] = 1; next }
       { b = $3; sub(/.*\//, "", b); printf "%d\t%d\t%s\n", (b in l) ? 0 : (b in s) ? 1 : 2, int(($2 + 1023) / 1024), $3 }' |
     LC_ALL=C sort -s -t "$(printf '\t')" -k1,1n |
-    awk -F'\t' -v cap="$cap" -v used="$(local_kb "$name")" 'over || used + $2 > cap { over = 1; next } { used += $2; print $3 }')
+    awk -F'\t' -v cap="$cap" -v used="$(local_kb "$name")" 'over || used + $2 > cap { over = 1; next } { used += $2; print $3 }'
+}
+
+whole_app_bands() {
+  local name=$1 all fit n m
+  all=$(cloud_bands "$name")
+  if [ -z "$all" ]; then return 0; fi
+  fit=$(printf '%s\n' "$all" | bands_that_fit "$name")
   n=$(printf '%s\n' "$all" | count_lines)
   m=$(printf '%s' "$fit" | count_lines)
   [ "$m" = "$n" ] ||
-    info "$name: only $m of its $n bands not on this Mac fit in the cache ($(human_kb "$cap")), startup bands first: the others download as they are read"
+    info "$name: only $m of its $n bands not on this Mac fit in the cache ($(human_kb "$(prefetch_cap_kb "$name")")), startup bands first: the others download as they are read"
   printf '%s' "$fit"
 }
 
@@ -1338,38 +1345,48 @@ bands_read_since() {
 }
 
 record_session() {
-  local name=$1 marker profile session learned
+  local name=$1 marker session reads
   marker=$(session_marker "$name")
-  profile=$(profile_file "$name")
   [ -f "$marker" ] || return 0
   session=$(sed -n 1p "$marker")
   if [ "$session" = normal ]; then
-    learned="$APPS_IN_DRIVE_HOME/state/$name.startup-bands"
-    { bands_read_since "$name" "$marker"; if [ -f "$profile" ]; then cat "$profile"; fi; } |
-      { LC_ALL=C grep -xE '[0-9a-f]+' || true; } | sort -u >"$learned"
-    if [ -s "$learned" ] && ! cmp -s "$learned" "$profile"; then
-      # rclone 1.76 gives a file renamed over another the old file's modtime mid-upload, failing or garbling the upload.
-      if uses_rclone; then cat "$learned" >"$profile"; else mv "$learned" "$profile"; fi
-    fi
-    rm -f "$learned"
-    if [ -s "$(launch_reads "$name")" ]; then
-      learn_launch_bands "$name"
-    fi
+    reads="$APPS_IN_DRIVE_HOME/state/$name.session-reads"
+    bands_read_since "$name" "$marker" | band_names | sort -u >"$reads"
+    if [ -s "$reads" ]; then learn_recent_reads "$(profile_file "$name")" "$reads"; fi
+    rm -f "$reads"
+    if [ -s "$(launch_reads "$name")" ]; then learn_recent_reads "$(launch_file "$name")" "$(launch_reads "$name")"; fi
   fi
   rm -f "$(launch_reads "$name")"
   [ "$session" = writable ] || touch "$(verified_marker "$name")"
   rm -f "$marker"
 }
 
-learn_launch_bands() {
-  local name=$1 known learned
-  known=$(launch_file "$name")
-  learned="$APPS_IN_DRIVE_HOME/state/$name.launch-bands"
-  { cat "$(launch_reads "$name")"; if [ -f "$known" ]; then cat "$known"; fi; } | band_names | sort -u >"$learned"
-  if ! cmp -s "$learned" "$known"; then
-    if uses_rclone; then cat "$learned" >"$known"; else mv "$learned" "$known"; fi
-  fi
-  rm -f "$learned"
+learn_recent_reads() {
+  local list=$1 reads=$2 ages="$1.ages" work
+  work=$(mktemp "${TMPDIR:-/tmp}/apps-in-drive-learn.XXXXXX")
+  {
+    if [ -f "$ages" ]; then tag age <"$ages"; fi
+    if [ -f "$list" ]; then tag known <"$list"; fi
+    tag read <"$reads"
+  } | awk -F'\t' -v keep="$RECENT_SESSIONS" '
+    $2 !~ /^[0-9a-f]+$/ { next }
+    $1 == "age" { age[$2] = $3 + 0; next }
+    $1 == "known" { known[$2] = 1; next }
+    $1 == "read" { read[$2] = 1 }
+    END {
+      for (b in read) print b "\t0"
+      for (b in known) if (!(b in read) && age[b] + 1 < keep) print b "\t" (age[b] + 1)
+    }' | LC_ALL=C sort >"$work.ages"
+  cut -f1 "$work.ages" >"$work"
+  replace_on_drive "$work" "$list"
+  replace_on_drive "$work.ages" "$ages"
+  rm -f "$work" "$work.ages"
+}
+
+replace_on_drive() {
+  ! cmp -s "$1" "$2" || return 0
+  # rclone 1.76 gives a file renamed over another the old file's modtime mid-upload, failing or garbling the upload.
+  if uses_rclone; then cat "$1" >"$2"; else cp "$1" "$2.tmp" && mv "$2.tmp" "$2"; fi
 }
 
 stats_file() { printf '%s/state/%s.session-stats' "$APPS_IN_DRIVE_HOME" "$1"; }
@@ -1475,17 +1492,19 @@ limit_drops() {
     shrink_candidates "$name" "$keep" | tag drop
     { grep -rlE '"Dirty": *true' "$meta" 2>/dev/null || true; } | sed 's#.*/##' | tag dirty
     if [ -f "$startup" ]; then tag startup <"$startup"; fi
+    if [ -f "$(launch_file "$name")" ]; then tag launch <"$(launch_file "$name")"; fi
     cache_atimes "$name" | tag atime
     find "$data" -type f -exec stat -f 'size%t%b%t%N' {} + 2>/dev/null
   } | awk -F'\t' '
     $1 == "drop" { drop[$2] = 1; next }
     $1 == "dirty" { dirty[$2] = 1; next }
     $1 == "startup" { startup[$2] = 1; next }
+    $1 == "launch" { launch[$2] = 1; next }
     $1 == "atime" { atime[$2] = $3; next }
     $1 == "size" {
       b = $3; sub(/.*\//, "", b)
       if (b in drop) next
-      printf "%d\t%s\t%d\t%s\n", (b in dirty) ? 0 : (b in startup) ? 1 : 2, (b in atime) ? atime[b] : 0, int(($2 + 1) / 2), b
+      printf "%d\t%s\t%d\t%s\n", (b in dirty) ? 0 : (b in launch) ? 1 : (b in startup) ? 2 : 3, (b in atime) ? atime[b] : 0, int(($2 + 1) / 2), b
     }' | LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2,2nr |
     awk -F'\t' -v max="$limit" '$1 > 0 && (over || used + $3 > max) { over = 1; print $4; next } { used += $3 }'
 }
@@ -2085,12 +2104,12 @@ cmd_mount() {
     retry_transfer "$stays" hydrate_whole_app "$name" "Keeping the whole app on this Mac" "$prefetched"
   elif [ -n "${DEFER_AFTER_LAUNCH:-}" ] && [ -f "$(launch_file "$name")" ]; then
     local startup
-    startup=$(startup_cloud_bands "$name")
+    startup=$(startup_cloud_bands "$name" | bands_that_fit "$name")
     prefetched=$(printf '%s' "$startup" | bands_in "$(launch_file "$name")")
     if [ -n "$startup" ]; then printf '%s\n' "$startup" | bands_not_in "$(launch_file "$name")" >"$(deferred_file "$name")"; fi
     printf '%s' "$prefetched" | hydrate_list "Prefetching what the app reads at launch"
   else
-    prefetched=$(startup_cloud_bands "$name")
+    prefetched=$(startup_cloud_bands "$name" | bands_that_fit "$name")
     printf '%s' "$prefetched" | hydrate_list "Prefetching startup bands"
   fi
   reset_access_times "$name"

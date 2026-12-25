@@ -61,8 +61,9 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 │   ├── image/          only the bands that update changed or removed, and the small files of the image
 │   └── image.md5       checksum of every band of that version
 ├── apps-in-drive.conf  app name, bundle id, version, launcher
-├── startup-bands       bands read in earlier sessions, prefetched in parallel at the next launch
-└── launch-bands        the part of them read while the app was launching, which holds up the launch
+├── startup-bands       bands read in the last sessions, prefetched in parallel at the next launch
+├── launch-bands        the part of them read while the app was launching, which holds up the launch
+└── *.ages              for each band of those lists, how many sessions in a row the app went without reading it
 
 ~/Library/Application Support/apps-in-drive/
 ├── drive.conf          drive settings (no keys)
@@ -106,6 +107,9 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
 
 - After each session, the cache keeps only the bands the app read: its startup list. Bands read for the macOS check
   of the first launch leave the cache when the app quits, so the next session learns what the app really reads.
+- The startup list and the launch list hold what the app read in its last 5 sessions: a band the app goes 5 sessions
+  in a row without reading leaves the list, and then the cache. A session that reads a whole app once (a launcher
+  checking every file of a game) only keeps it on the Mac for those 5 sessions.
 - A session learns the bands it reads even when they were already in the cache, from the access time rclone keeps for
   each band. The Mac's NFS client answers a second read of a band from its own memory without asking rclone, so bands
   the drive already served since it started (a `prefetch`, a deep `verify`, a session that kept the whole app) stay in
@@ -116,9 +120,11 @@ For an existing rclone remote that points to an S3 or R2 bucket, "Move the keys 
   never shrinks it. The drive-wide cache limit still applies: the download stops at what the drive cache holds.
 - **Cache limit** (`set <name> cache-limit 2G`, `none` to remove it; sizes in K, M, G or T, such as `500M` or
   `1.5G`) caps what one app keeps on this Mac. Each time its cache shrinks (after a session, after `prefetch`), the
-  cache keeps its startup bands first, then its other bands, both most recently read first, and drops the rest once
-  the limit is reached. A lower limit applies at once when no app is open, and otherwise when the app is ejected or
-  the other apps are done. The startup list itself is not shortened: bands left out are downloaded again at launch.
+  cache keeps the bands the app reads while it launches first, then its other startup bands, then its other bands,
+  each most recently read first, and drops the rest once the limit is reached. A lower limit applies at once when no
+  app is open, and otherwise when the app is ejected or the other apps are done. A launch, and the download that
+  follows it in the background, only bring back the startup bands that fit under the limit, launch bands first: the
+  others download when the app reads them.
   An app kept whole ignores its limit until it goes back to `set <name> cache read`. The limit is per Mac and only on
   rclone drives: on iCloud Drive, macOS decides which bands stay on the Mac, and the space of bands removed with
   `brctl evict` only comes back once the iCloud Drive processes restart.

@@ -693,6 +693,31 @@ if [ "$BACKEND" = rclone ]; then
   read_blob_tail
   check "without a cache limit a session keeps the whole startup list again" kept_startup_list hello-world
   check "once the limit is removed the cache holds more than it allowed" test "$(app_cache_kb hello-world)" -gt "$limit"
+
+  "$BIN" evict hello-world >/dev/null 2>&1
+  "$BIN" set hello-world cache-limit "${limit}K" >/dev/null 2>&1
+  "$BIN" mount hello-world >/dev/null 2>"$WORK/limited-launch.log"
+  check "a launch under a cache limit prefetches only the startup bands that fit in it" \
+    sh -c 'cat "$0"; n=$(sed -n "s/^Prefetching startup bands: \([0-9]*\) bands.*/\1/p" "$0"); test "${n:-0}" -gt 0 -a "${n:-0}" -lt "$1"' \
+    "$WORK/limited-launch.log" "$(startup_count hello-world)"
+  "$BIN" eject hello-world >/dev/null
+  "$BIN" set hello-world cache-limit none >/dev/null 2>&1
+
+  "$BIN" stop >/dev/null
+  stale=$(non_startup_band 1)
+  printf '%s\n' "$stale" >>"$(stored_dir hello-world)/startup-bands"
+  export APPS_IN_DRIVE_RECENT_SESSIONS=2
+  "$BIN" mount hello-world >/dev/null
+  "$BIN" eject hello-world >/dev/null
+  check "the startup list keeps a block the app did not read in its last session" \
+    grep -qx "$stale" "$(stored_dir hello-world)/startup-bands"
+  "$BIN" mount hello-world >/dev/null
+  "$BIN" eject hello-world >/dev/null
+  check "the startup list forgets a block the app did not read in its last sessions" \
+    fails grep -qx "$stale" "$(stored_dir hello-world)/startup-bands"
+  check "the startup list keeps the blocks the app reads every session" test "$(startup_count hello-world)" -gt 0
+  check "a block the startup list forgot leaves the Mac" none_cached hello-world "$stale"
+  unset APPS_IN_DRIVE_RECENT_SESSIONS
 fi
 
 check "writable mount refuses to drop pending local writes" fails "$BIN" mount hello-world --writable
@@ -1614,6 +1639,31 @@ if [ "$BACKEND" = rclone ]; then
   staged_end
   unset APPS_IN_DRIVE_STEPS
   check "a launch whose reads came from the prefetch keeps the launch list" test "$(launch_list)" = "$launch_before"
+
+  unread=$(comm -23 <(ls "$(stored_dir staged)/image/bands" | sort) <(sort "$(stored_dir staged)/startup-bands") | head -n 1)
+  printf '%s\n' "$unread" >>"$(stored_dir staged)/launch-bands"
+  export APPS_IN_DRIVE_RECENT_SESSIONS=1
+  staged_run
+  launch_settled
+  staged_end
+  unset APPS_IN_DRIVE_RECENT_SESSIONS
+  check "the launch list forgets what the app did not read while it launched in its last sessions" \
+    fails grep -qx "$unread" "$(stored_dir staged)/launch-bands"
+  check "the launch list keeps what the app read while it launched" test -s "$(stored_dir staged)/launch-bands"
+
+  "$BIN" evict staged >/dev/null 2>&1
+  limit=$(($(launch_list | wc -l) * 1024 + 512))
+  "$BIN" set staged cache-limit "${limit}K" >/dev/null 2>&1
+  staged_run
+  launch_settled
+  check "a launch under a cache limit downloads nothing in the background past the limit" \
+    eventually sh -c 'test ! -e "$0" || ! kill -0 "$(cat "$0")" 2>/dev/null' "$APPS_IN_DRIVE_HOME/state/staged.watcher"
+  check "a launch under a cache limit still prefetches everything the app reads while it launches" \
+    sh -c 'test -z "$(comm -23 <(sort "$1") <(find "$0/cache/vfs" -path "*/staged/image/bands/*" -type f | sed "s#.*/##" | sort))"' \
+    "$APPS_IN_DRIVE_HOME" "$(stored_dir staged)/launch-bands"
+  check "and the background download stays under the limit" under_limit staged "$limit"
+  staged_end
+  "$BIN" set staged cache-limit none >/dev/null 2>&1
 fi
 unset APPS_IN_DRIVE_LAUNCH_QUIET
 
